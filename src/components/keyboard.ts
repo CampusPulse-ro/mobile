@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Keyboard, Platform, type ScrollView, type TextInput, type View } from 'react-native'
 
+import { space } from '@/theme'
+
 type Shown = { top: number }
 
 /**
@@ -55,8 +57,9 @@ function measure(
 
 /**
  * Scrolls `scroll` so the top of `field` sits just below the ScrollView's top: Android doesn't bring
- * a focused field into view when the screen isn't shrunk for the keyboard. Its top, not its bottom,
- * so a long text's start and cursor aren't pushed off. `content` is a View wrapping the ScrollView's
+ * a focused field into view when the screen isn't shrunk for the keyboard. Give a multiline field a
+ * `maxHeight`, so it fits above the keyboard and scrolls its text (and cursor) inside itself
+ * instead of growing past the keyboard. `content` is a View wrapping the ScrollView's
  * content, `contentTop` its offset in the ScrollView (its `onLayout` y): the field is measured
  * against it, since React Native doesn't type the ScrollView's own content view.
  */
@@ -68,6 +71,6 @@ export function scrollToField(
 ) {
   if (!scroll || !content || !field) return
   field.measureLayout(content, (_x, y) =>
-    scroll.scrollTo({ y: Math.max(0, contentTop + y - 8), animated: true }),
+    scroll.scrollTo({ y: Math.max(0, contentTop + y - space.sm), animated: true }),
   )
 }

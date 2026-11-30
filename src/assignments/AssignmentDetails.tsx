@@ -674,6 +674,9 @@ const styles = StyleSheet.create({
   input: {
     ...type.body,
     minHeight: 160,
+    // A long answer scrolls inside the field (Android keeps the cursor in view there) instead of
+    // growing taller than the space above the keyboard (#57).
+    maxHeight: 280,
     padding: space.md,
     borderRadius: radius.md,
     borderWidth: 1,

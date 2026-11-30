@@ -255,7 +255,8 @@ const styles = StyleSheet.create({
     color: color.ink,
   },
   inputProblem: { borderColor: color.warn },
-  notes: { minHeight: 96 },
+  // A long note scrolls inside the field, so the field fits above the keyboard and its cursor shows.
+  notes: { minHeight: 96, maxHeight: 200 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   problem: { ...type.bodySmall, color: color.warn },
   actions: { gap: space.sm },
