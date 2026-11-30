@@ -11,15 +11,18 @@ import { campusInstant } from './dates'
 
 /**
  * One class in a day's list: the time on the left, then a card with the subject, kind, room and
- * teacher. The class going on now is outlined in the accent colour; finished ones are dimmed.
+ * teacher, and where the room is when `location` is given (Today gives it for the class going on
+ * now or next). The class going on now is outlined in the accent colour; finished ones are dimmed.
  */
 export function ClassRow({
   occurrence,
   timing,
+  location = null,
   onPress,
 }: {
   occurrence: Occurrence
   timing: ClassTiming
+  location?: string | null
   onPress: () => void
 }) {
   const { t } = useTranslation()
@@ -34,6 +37,7 @@ export function ClassRow({
     format.timeRange(startsAt, endsAt),
     occurrence.subject,
     details,
+    location,
     occurrence.teacher,
     now ? t('timetable.now') : timing === 'past' ? t('timetable.finished') : null,
   ]
@@ -59,6 +63,7 @@ export function ClassRow({
       <View style={[styles.card, now && styles.cardNow]}>
         <Text style={styles.subject}>{occurrence.subject}</Text>
         {details ? <Text style={styles.details}>{details}</Text> : null}
+        {location ? <Text style={styles.details}>{location}</Text> : null}
         {occurrence.teacher ? <Text style={styles.teacher}>{occurrence.teacher}</Text> : null}
         {occurrence.note ? <Text style={styles.teacher}>{occurrence.note}</Text> : null}
         {now ? <Pill label={t('timetable.now')} accent /> : null}

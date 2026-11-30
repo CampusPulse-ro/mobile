@@ -10,10 +10,12 @@ import { color, space, type } from '@/theme'
 import type { Occurrence } from './api'
 import { useClassText } from './classes'
 import { campusInstant, campusNoon } from './dates'
+import { openDirections, useLocationText } from './location'
 
 /**
- * A class's details in a bottom sheet: time and date, room, teacher, notes, and its Campus Virtual
- * course when it has one. Open while `occurrence` is set; `onClose` clears it.
+ * A class's details in a bottom sheet: time and date, room and where it is (building, floor,
+ * Directions), teacher, notes, and its Campus Virtual course when it has one. Open while
+ * `occurrence` is set; `onClose` clears it.
  */
 export function ClassSheet({
   occurrence,
@@ -37,6 +39,8 @@ function Details({ occurrence, onClose }: { occurrence: Occurrence; onClose: () 
   const endsAt = campusInstant(occurrence.date, occurrence.endsAt)
   const day = campusNoon(occurrence.date)
   const url = occurrence.campusVirtualUrl
+  const where = useLocationText()(occurrence.roomLocation)
+  const building = occurrence.roomLocation?.building ?? null
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -59,6 +63,9 @@ function Details({ occurrence, onClose }: { occurrence: Occurrence; onClose: () 
       {occurrence.room ? (
         <SheetField value={occurrence.room} label={t('timetable.detail.room')} />
       ) : null}
+      {where && building ? (
+        <SheetField value={where} label={`${building.name} · ${building.address}`} />
+      ) : null}
       {occurrence.teacher ? (
         <SheetField value={occurrence.teacher} label={t('timetable.detail.teacher')} />
       ) : null}
@@ -73,6 +80,13 @@ function Details({ occurrence, onClose }: { occurrence: Occurrence; onClose: () 
       ) : null}
 
       <View style={styles.actions}>
+        {building ? (
+          <Button
+            label={t('location.directions')}
+            variant={url ? 'secondary' : 'primary'}
+            onPress={() => void openDirections(building)}
+          />
+        ) : null}
         {url ? (
           <Button label={t('timetable.detail.openCampusVirtual')} onPress={() => openLink(url)} />
         ) : null}

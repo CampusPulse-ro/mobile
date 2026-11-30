@@ -20,6 +20,7 @@
     "breakAbout": "Classes start again on {{date}}.",
     "weekend": "It's the weekend.",
     "next": "Next: {{day}} at {{time}}, {{subject}}.",
+    "nextAt": "Next: {{day}} at {{time}}, {{subject}} ({{place}}).",
     "groupFromAnotherSemester": "Your group is from another semester. Pick your group for this one.",
     "groupNoLongerOffered": "Your group isn't in the current timetable any more. Pick it again.",
     "pickGroupAgain": "Pick my group again",
@@ -53,6 +54,14 @@
       "list": "List",
       "week": "Week"
     }
+  },
+  "location": {
+    "floor": "floor {{n}}",
+    "groundFloor": "ground floor",
+    "likelyBuilding": "probably {{name}}",
+    "withFloor": "{{building}}, {{floor}}",
+    "withLikelyFloor": "{{building}}, probably {{floor}}",
+    "directions": "Directions"
   },
   "profile": {
     "title": "Profile",
