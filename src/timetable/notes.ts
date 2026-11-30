@@ -46,5 +46,8 @@ const MARKERS_AT_START = /^[\s*\-–—•.]+/
 const MARKERS_AT_END = /[\s*]+$/
 /** The sheet's notation legend (Romanian, with or without diacritics). */
 const NOTATION = /^nota[tţț]ii\b/i
-/** A heading word of the sheet, with the punctuation after it. */
-const HEADING = /^(legend[aă]?|observa[tţț]ii|vezi legend[aă]?)\b[\s:.,-]*/i
+/**
+ * A heading word of the sheet, with the punctuation after it. The word's end is checked with the
+ * Romanian letters spelled out: `\b` doesn't count "ă" as a letter, so "Legendă" ended at "Legend".
+ */
+const HEADING = /^(legend[aă]?|observa[tţț]ii|vezi legend[aă]?)(?![a-z0-9ăâîșşțţ])[\s:.,-]*/i

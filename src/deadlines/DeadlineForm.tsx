@@ -44,12 +44,14 @@ export function DeadlineForm({ deadline }: { deadline?: ManualDeadline }) {
   const frame = useRef<View>(null)
   const scroll = useRef<ScrollView>(null)
   const keyboard = useKeyboardOverlap(frame)
-  // Notes is the last field: while it's being typed in, the form is kept scrolled to the end, so
-  // the field and the button are above the keyboard (Android doesn't scroll it into view itself).
+  // Notes is the last field, so the keyboard covers it. Android doesn't scroll it into view (the
+  // screen isn't shrunk), so its top is brought up when it gets focus, and again once the padding
+  // for the keyboard is there. Its top, not the end: a long note would hide the cursor.
   const notesFocused = useRef(false)
-  const showEnd = () => {
-    if (notesFocused.current && keyboard > 0) scroll.current?.scrollToEnd({ animated: true })
-  }
+  const notesTop = useRef(0)
+  useEffect(() => {
+    if (keyboard > 0 && notesFocused.current) bringUp(scroll, notesTop.current)
+  }, [keyboard])
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/deadlines'))
 
@@ -90,7 +92,6 @@ export function DeadlineForm({ deadline }: { deadline?: ManualDeadline }) {
       <ScrollView
         ref={scroll}
         contentContainerStyle={[styles.content, { paddingBottom: space.xxl + keyboard }]}
-        onContentSizeChange={showEnd}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
@@ -166,14 +167,19 @@ export function DeadlineForm({ deadline }: { deadline?: ManualDeadline }) {
           }}
         />
 
-        <View style={styles.field}>
+        <View
+          style={styles.field}
+          onLayout={(event) => {
+            notesTop.current = event.nativeEvent.layout.y
+          }}
+        >
           <Text style={styles.label}>{t('deadlines.form.notes')}</Text>
           <TextInput
             value={notes}
             onChangeText={setNotes}
             onFocus={() => {
               notesFocused.current = true
-              showEnd()
+              bringUp(scroll, notesTop.current)
             }}
             onBlur={() => {
               notesFocused.current = false
@@ -218,19 +224,32 @@ function useKeyboardOverlap(view: RefObject<View | null>): number {
   const [overlap, setOverlap] = useState(0)
   useEffect(() => {
     if (Platform.OS !== 'android') return
+    // The measurement answers later: one that arrives after the keyboard closed (or opened again)
+    // belongs to an old keyboard and is dropped.
+    let shownAt = 0
     const shown = Keyboard.addListener('keyboardDidShow', (event) => {
-      const { screenY, height } = event.endCoordinates
-      view.current?.measureInWindow((_x, y, _width, viewHeight) =>
-        setOverlap(Math.min(height, Math.max(0, y + viewHeight - screenY))),
-      )
+      const at = ++shownAt
+      // From the keyboard's top, not its reported height, which leaves out the navigation bar.
+      const { screenY } = event.endCoordinates
+      view.current?.measureInWindow((_x, y, _width, height) => {
+        if (at === shownAt) setOverlap(Math.min(height, Math.max(0, y + height - screenY)))
+      })
     })
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setOverlap(0))
+    const hidden = Keyboard.addListener('keyboardDidHide', () => {
+      shownAt++
+      setOverlap(0)
+    })
     return () => {
       shown.remove()
       hidden.remove()
     }
   }, [view])
   return overlap
+}
+
+/** Scrolls the form so a field whose top is at `top` sits at the top of the screen. */
+function bringUp(scroll: RefObject<ScrollView | null>, top: number) {
+  scroll.current?.scrollTo({ y: Math.max(0, top - space.sm), animated: true })
 }
 
 /** The subjects in the student's timetable for the next four weeks, to pick a course from. */
