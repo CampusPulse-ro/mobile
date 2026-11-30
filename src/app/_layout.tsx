@@ -139,6 +139,7 @@ function Routes() {
         <Stack.Screen name="deadlines" />
         <Stack.Screen name="deadline/new" />
         <Stack.Screen name="deadline/[id]" />
+        <Stack.Screen name="add-email" />
       </Stack.Protected>
       {/* Open whenever signed in, so "Pick my group again" can come back to it. */}
       <Stack.Protected guard={signedIn}>

@@ -390,7 +390,7 @@
       "sending": "Sending…",
       "invalid": "That doesn't look like an email address.",
       "tooMany": "You've asked for several codes for this address. Try again in {{minutes}} min.",
-      "tooManyNetwork": "Too many codes were asked for from this network. Try again later.",
+      "tooManyNetwork": "Too many codes were asked for from this network. Try again in {{minutes}} min.",
       "unavailable": "The email couldn't be sent right now. Try again in a few minutes, or continue with UPT."
     },
     "code": {
@@ -400,12 +400,26 @@
       "checking": "Checking the code…",
       "invalid": "That code isn't right, or it has expired. Check the latest email.",
       "burned": "Too many wrong tries: this code doesn't work any more. Send a new one.",
-      "tooManyTries": "Too many tries. Wait a minute, then try again.",
+      "tooManyTries": "Too many tries. Try again in {{minutes}} min.",
       "resend": "Send a new code",
       "resendIn": "Send a new code in {{seconds}} s",
       "resent": "A new code is on its way. Only the latest one works.",
       "spam": "No email? Check your spam folder.",
       "otherEmail": "Use another email"
+    },
+    "upt": {
+      "unlinkedTitle": "You unlinked this UPT account",
+      "unlinkedAbout": "This UPT account used to be connected to {{email}}. Reconnect it, or create a new CampusPulse account?",
+      "reconnect": "Reconnect it",
+      "reconnectAbout": "We'll email a code to {{email}} to check it's you.",
+      "makeNew": "Make a new account",
+      "newTitle": "Make a new account?",
+      "newConfirm": "Your account with {{email}} stays as it is, and you can still sign in to it with a code sent to that address. This UPT account will belong to the new one.",
+      "newConfirmButton": "Make a new account",
+      "cancel": "Cancel",
+      "codeTitle": "Reconnect your UPT account",
+      "expired": "UPT's sign-in has expired. Go back and continue with UPT again.",
+      "alreadyLinked": "That account has another UPT account linked now, so this one can't be reconnected. Make a new account instead, or sign in to that one with your email."
     }
   },
   "account": {
@@ -418,7 +432,7 @@
     "uptLinked": "Linked.",
     "uptLinkedTo": "Linked to this UPT account:",
     "uptNotLinked": "Not linked. Link it to get your deadlines and Campus Virtual here.",
-    "uptOnly": "It's how you sign in, so it stays linked.",
+    "uptOnly": "To unlink UPT, add an email first: you'd sign in with it instead.",
     "link": "Link UPT",
     "linked": "Your UPT account is linked.",
     "unlink": "Unlink UPT",
@@ -432,8 +446,14 @@
     "uptRefused": "UPT's sign-in couldn't be verified, so nothing was linked. Try again.",
     "uptUnavailable": "Linking UPT doesn't work right now. Try again later.",
     "linkFailed": "Linking didn't finish. Try again.",
-    "wait": "Too many tries. Wait a minute, then try again.",
-    "offerCampusVirtual": "Connect Campus Virtual now to see your courses' deadlines here."
+    "wait": "Too many tries. Try again in {{minutes}} min.",
+    "offerCampusVirtual": "Connect Campus Virtual now to see your courses' deadlines here.",
+    "addEmail": "Add an email",
+    "addEmailTitle": "Add an email",
+    "addEmailAbout": "We'll email you a 6-digit code to check it's yours. Then you can also sign in with a code sent to it, and unlink UPT if you want.",
+    "addEmailCodeTitle": "Enter the code",
+    "emailInUse": "Another CampusPulse account already uses this address.",
+    "emailAlreadyVerified": "This account already has an email."
   },
   "nudge": {
     "text": "Link your UPT account to get your deadlines automatically",

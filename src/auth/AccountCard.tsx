@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native'
@@ -8,6 +9,7 @@ import { Button, Heading, Muted } from '@/components/ui'
 import { color, radius, space, type } from '@/theme'
 
 import { uptIdentity, useLinkUpt, useMe, useUnlinkUpt } from './account'
+import { waitMinutes } from './CodeFlow'
 
 type Message = { ok: boolean; text: string }
 
@@ -24,6 +26,7 @@ export function AccountCard({
   onSignOut: () => void
 }) {
   const { t } = useTranslation()
+  const router = useRouter()
   const me = useMe()
   const link = useLinkUpt()
   const unlink = useUnlinkUpt()
@@ -38,7 +41,9 @@ export function AccountCard({
     if (kind === 'already-linked') return t('account.alreadyLinked')
     if (kind === 'microsoft-token-invalid') return t('account.uptRefused')
     if (error instanceof ApiError && error.status === 503) return t('account.uptUnavailable')
-    if (error instanceof ApiError && error.status === 429) return t('account.wait')
+    if (error instanceof ApiError && error.status === 429) {
+      return t('account.wait', { minutes: waitMinutes(error) })
+    }
     if (error instanceof ApiError) return t('api.serverError')
     // Not an answer from our API: no connection, or Microsoft's page ended in an error.
     return isUnreachable(error) ? t('api.unreachable') : t('account.linkFailed')
@@ -68,7 +73,7 @@ export function AccountCard({
             problemType(error) === 'last-sign-in-method'
               ? t('account.lastMethod')
               : error instanceof ApiError && error.status === 429
-                ? t('account.wait')
+                ? t('account.wait', { minutes: waitMinutes(error) })
                 : error instanceof ApiError
                   ? t('api.serverError')
                   : t('api.unreachable'),
@@ -120,7 +125,15 @@ export function AccountCard({
           <View style={styles.method}>
             <Text style={styles.methodTitle}>{t('account.emailMethod')}</Text>
             <Muted>{email ? t('account.emailAbout') : t('account.noEmail')}</Muted>
-            {email ? <Address value={email} /> : null}
+            {email ? (
+              <Address value={email} />
+            ) : (
+              <Button
+                label={t('account.addEmail')}
+                variant="secondary"
+                onPress={() => router.push('/add-email')}
+              />
+            )}
           </View>
 
           <View style={styles.method}>

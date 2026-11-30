@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
+import { currentLanguage } from '@/i18n'
 
 import { microsoftAccessToken } from './microsoft'
 
@@ -59,4 +60,17 @@ export function useUnlinkUpt() {
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: meKey }),
   })
+}
+
+/**
+ * Adding an email to an account that has none (one made with UPT whose address another account
+ * has): a code to the address, then `verifyAddedEmail`. Until then UPT can't be unlinked
+ * (`last-sign-in-method`): it's the only way in. `email-in-use`: another account has the address.
+ */
+export async function sendAddEmailCode(email: string) {
+  return unwrap(await api.POST('/me/email/start', { body: { email, language: currentLanguage() } }))
+}
+
+export async function verifyAddedEmail(email: string, code: string): Promise<Me> {
+  return unwrap(await api.POST('/me/email/verify', { body: { email, code } }))
 }

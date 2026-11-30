@@ -121,9 +121,12 @@ async function exchangeMicrosoftSession(): Promise<Recovered | 'ended' | null> {
   }
 
   const result = await plainApi.POST('/auth/microsoft', {
-    body: { accessToken: microsoft.accessToken },
+    body: { accessToken: microsoft.accessToken, createNew: false },
   })
-  if (result.response.status === 401) {
+  // Microsoft's token refused (422 since api #69, 401 before), or a UPT account the student
+  // unlinked (409 `upt-previously-linked`): only an interactive "Continue with UPT" can go on, where
+  // the student chooses to reconnect it or make a new account.
+  if ([401, 409, 422].includes(result.response.status)) {
     await clearMicrosoftRefreshToken().catch(() => undefined)
     return 'ended'
   }
@@ -187,6 +190,11 @@ export async function accessTokenAfterUnauthorized(sent: string): Promise<string
 /** The API refused a token it was just given: this session doesn't work, sign out. */
 export async function sessionRefused(token: string): Promise<void> {
   if (state.status === 'signedIn' && keeper.isCurrent(token)) await signOut('expired')
+}
+
+/** The API says the account of this token is gone (`404 account-gone`): deleted, maybe elsewhere. */
+export async function sessionGone(token: string): Promise<void> {
+  if (state.status === 'signedIn' && keeper.isCurrent(token)) await signOut('accountGone')
 }
 
 /** Starts the session a sign-in returned (`signIn.ts`). */
