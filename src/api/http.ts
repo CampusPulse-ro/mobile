@@ -51,8 +51,9 @@ export function fetchWithTimeout(request: Request): Promise<Response> {
 const BEARER = /^Bearer (.+)$/
 
 /**
- * A 401 about the token the request carried: the API's bare challenge. A 401 with a problem body is
- * the endpoint's own answer about something else (a Microsoft token refused while linking UPT).
+ * A 401 about the token the request carried: the API's bare challenge. Since api #69 every 401
+ * means our token (a refused Microsoft token is a 422); a 401 with a problem body is still left
+ * alone, as an endpoint's own answer.
  */
 function tokenRefused(response: Response): boolean {
   return (
@@ -62,29 +63,51 @@ function tokenRefused(response: Response): boolean {
 }
 
 /**
+ * The account behind the token doesn't exist (any more): `404 account-gone`, on every per-student
+ * endpoint (api #69). Read from a copy, so the caller still gets the body.
+ */
+async function accountGone(response: Response): Promise<boolean> {
+  if (response.status !== 404) return false
+  if (!(response.headers.get('Content-Type') ?? '').includes('application/problem+json'))
+    return false
+  const body: unknown = await response
+    .clone()
+    .json()
+    .catch(() => null)
+  return (body as { type?: unknown } | null)?.type === 'account-gone'
+}
+
+/**
  * `fetchWithTimeout` for requests that carry the session's access token: when the API refuses the
  * token, it asks the session for a fresh one (one refresh) and retries the request once. The token
  * may have expired on the way, or the phone's clock is off. Refused again with a fresh token, the
- * session doesn't work: `refused` signs out.
+ * session doesn't work: `refused` signs out. An `account-gone` answer (the account was deleted,
+ * maybe on another device) signs out too, with that reason (`gone`).
  */
 export function fetchWithSession(session: {
   afterUnauthorized: (sent: string) => Promise<string | null>
   refused: (token: string) => Promise<void>
+  gone: (token: string) => Promise<void>
 }) {
+  const answered = async (response: Response, token: string) => {
+    // Signing out can fail on the phone (storage): the caller still gets the API's answer.
+    if (await accountGone(response)) await session.gone(token).catch(() => undefined)
+    return response
+  }
   return async (request: Request): Promise<Response> => {
     const sent = BEARER.exec(request.headers.get('Authorization') ?? '')?.[1]
     if (!sent) return fetchWithTimeout(request)
     // A request's body can be sent only once: keep a copy for the retry.
     const retry = request.clone()
     const response = await fetchWithTimeout(request)
-    if (!tokenRefused(response)) return response
+    if (!tokenRefused(response)) return answered(response, sent)
 
     const fresh = await session.afterUnauthorized(sent)
     if (!fresh) return response
     retry.headers.set('Authorization', `Bearer ${fresh}`)
     const retried = await fetchWithTimeout(retry)
     if (tokenRefused(retried)) await session.refused(fresh)
-    return retried
+    return answered(retried, fresh)
   }
 }
 

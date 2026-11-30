@@ -109,6 +109,14 @@ CampusPulse has its own accounts (the API's README, "Sign-in"). Code: `src/auth/
   401 (the request is retried once). Only one refresh runs at a time: the API rotates refresh tokens
   and treats one shown twice as stolen. A refresh the API refuses signs out. `src/auth/tokens.ts`
   holds that logic without React Native imports, so it can run against the stage API on its own.
+- **A UPT account the student unlinked** doesn't sign in to that account on its own (api #69):
+  "Continue with UPT" answers `upt-previously-linked`, and the student chooses to reconnect it (a code
+  to that account's address) or make a new account (`src/auth/UptReconnect.tsx`). An account without
+  an email adds one on Profile (`/add-email`) before it can unlink UPT. The code steps are shared
+  (`src/auth/CodeFlow.tsx`).
+- **`404 account-gone`** on any request (the account was deleted, maybe elsewhere) signs out with that
+  reason. A bare 401 (the API's challenge) is about our token: refreshed once, then signed out; a
+  refused Microsoft token is a 422.
 - **Phones signed in by 0.1.3** hold a Microsoft refresh token instead. The first time the app needs
   a token, it exchanges that session once for ours and deletes it (`src/auth/legacy.ts`). If that
   exchange creates an account (`isNew`), the student had deleted theirs: the new one is deleted again

@@ -370,7 +370,8 @@
     "unofficial": "CampusPulse este un proiect studențesc, nu o aplicație oficială UPT.",
     "notice": {
       "accountGone": "Contul tău a fost șters, așa că ai fost deconectat.",
-      "expired": "Sesiunea a expirat. Conectează-te din nou."
+      "expired": "Sesiunea a expirat. Conectează-te din nou.",
+      "uptUnlinked": "Contul tău UPT a fost dezasociat de contul CampusPulse. Continuă cu UPT ca să-l reconectezi sau conectează-te cu emailul."
     },
     "account": "Cont",
     "signOut": "Deconectează-te",
@@ -390,7 +391,7 @@
       "sending": "Se trimite…",
       "invalid": "Nu pare a fi o adresă de email.",
       "tooMany": "Ai cerut mai multe coduri pentru această adresă. Încearcă din nou peste {{minutes}} min.",
-      "tooManyNetwork": "Din această rețea s-au cerut prea multe coduri. Încearcă mai târziu.",
+      "tooManyNetwork": "Din această rețea s-au cerut prea multe coduri. Încearcă din nou peste {{minutes}} min.",
       "unavailable": "Emailul nu a putut fi trimis acum. Încearcă din nou peste câteva minute sau continuă cu UPT."
     },
     "code": {
@@ -400,12 +401,30 @@
       "checking": "Se verifică codul…",
       "invalid": "Codul nu e corect sau a expirat. Verifică ultimul email.",
       "burned": "Prea multe încercări greșite: codul nu mai funcționează. Cere unul nou.",
-      "tooManyTries": "Prea multe încercări. Așteaptă un minut, apoi încearcă din nou.",
+      "tooManyTries": "Prea multe încercări. Încearcă din nou peste {{minutes}} min.",
       "resend": "Trimite un cod nou",
       "resendIn": "Trimite un cod nou peste {{seconds}} s",
       "resent": "Un cod nou e pe drum. Doar cel mai recent funcționează.",
       "spam": "N-a venit emailul? Uită-te și în dosarul Spam.",
-      "otherEmail": "Folosește alt email"
+      "otherEmail": "Folosește alt email",
+      "unavailable": "Emailul nu a putut fi trimis acum. Încearcă din nou peste câteva minute."
+    },
+    "upt": {
+      "unlinkedTitle": "Ai dezasociat acest cont UPT",
+      "unlinkedAbout": "Acest cont UPT era asociat cu {{email}}. Îl reconectezi sau îți faci un cont CampusPulse nou?",
+      "reconnect": "Reconectează-l",
+      "reconnectAbout": "Îți trimitem un cod la {{email}} ca să verificăm că ești tu.",
+      "makeNew": "Fă un cont nou",
+      "newTitle": "Faci un cont nou?",
+      "newConfirm": "Contul tău cu {{email}} rămâne cum e și te poți conecta în continuare la el cu un cod trimis la acea adresă. Contul UPT va aparține celui nou.",
+      "newConfirmButton": "Fă un cont nou",
+      "cancel": "Anulează",
+      "codeTitle": "Reconectează contul UPT",
+      "expired": "Autentificarea UPT a expirat. Întoarce-te și continuă din nou cu UPT.",
+      "alreadyLinked": "Acel cont are acum asociat alt cont UPT, așa că acesta nu poate fi reconectat. Fă un cont nou sau conectează-te la acela cu emailul.",
+      "unlinkedAboutNoHint": "Acest cont UPT era asociat cu un cont CampusPulse. Îl reconectezi sau îți faci un cont CampusPulse nou?",
+      "reconnectAboutNoHint": "Îți trimitem un cod la adresa acelui cont ca să verificăm că ești tu.",
+      "newConfirmNoHint": "Celălalt cont rămâne cum e și te poți conecta în continuare la el cu un cod trimis la adresa lui. Contul UPT va aparține celui nou."
     }
   },
   "account": {
@@ -418,7 +437,7 @@
     "uptLinked": "Asociat.",
     "uptLinkedTo": "Asociat cu acest cont UPT:",
     "uptNotLinked": "Neasociat. Asociază-l ca să-ți vezi aici termenele și Campus Virtual.",
-    "uptOnly": "Cu el te conectezi, așa că rămâne asociat.",
+    "uptOnly": "Ca să dezasociezi contul UPT, adaugă întâi un email: te vei conecta cu el.",
     "link": "Asociază contul UPT",
     "linked": "Contul tău UPT e asociat.",
     "unlink": "Dezasociază contul UPT",
@@ -432,8 +451,15 @@
     "uptRefused": "Autentificarea UPT nu a putut fi verificată, așa că nu s-a asociat nimic. Încearcă din nou.",
     "uptUnavailable": "Asocierea cu UPT nu funcționează acum. Încearcă mai târziu.",
     "linkFailed": "Asocierea nu s-a încheiat. Încearcă din nou.",
-    "wait": "Prea multe încercări. Așteaptă un minut, apoi încearcă din nou.",
-    "offerCampusVirtual": "Conectează acum Campus Virtual ca să vezi aici termenele de la cursuri."
+    "wait": "Prea multe încercări. Încearcă din nou peste {{minutes}} min.",
+    "offerCampusVirtual": "Conectează acum Campus Virtual ca să vezi aici termenele de la cursuri.",
+    "addEmail": "Adaugă un email",
+    "addEmailTitle": "Adaugă un email",
+    "addEmailAbout": "Îți trimitem pe email un cod de 6 cifre ca să verificăm că e al tău. Apoi te poți conecta și cu un cod trimis la el și poți dezasocia contul UPT, dacă vrei.",
+    "addEmailCodeTitle": "Introdu codul",
+    "addEmailFailed": "Emailul nu a fost adăugat. Încearcă din nou.",
+    "emailInUse": "Alt cont CampusPulse folosește deja această adresă.",
+    "emailAlreadyVerified": "Acest cont are deja un email."
   },
   "nudge": {
     "text": "Asociază-ți contul UPT ca termenele să apară automat",

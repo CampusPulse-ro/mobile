@@ -26,7 +26,7 @@ import { isRefusedByMicrosoft, refreshMicrosoft } from './microsoft'
 import { createTokenKeeper, type Recovered, type TokenResponse } from './tokens'
 
 export type SessionStatus = 'loading' | 'signedOut' | 'signedIn'
-export type SignOutNotice = 'accountGone' | 'expired' | null
+export type SignOutNotice = 'accountGone' | 'expired' | 'uptUnlinked' | null
 
 type State = { status: SessionStatus; notice: SignOutNotice }
 
@@ -121,11 +121,20 @@ async function exchangeMicrosoftSession(): Promise<Recovered | 'ended' | null> {
   }
 
   const result = await plainApi.POST('/auth/microsoft', {
-    body: { accessToken: microsoft.accessToken },
+    body: { accessToken: microsoft.accessToken, createNew: false },
   })
-  if (result.response.status === 401) {
+  // Microsoft's token refused (422 since api #69, 401 before): the session is over.
+  if (result.response.status === 401 || result.response.status === 422) {
     await clearMicrosoftRefreshToken().catch(() => undefined)
     return 'ended'
+  }
+  // A UPT account the student unlinked (409 `upt-previously-linked`, api #69): only "Continue with
+  // UPT" can go on, where the student chooses to reconnect it or make a new account. Signed out
+  // with that reason, not "expired".
+  if (result.response.status === 409) {
+    await clearMicrosoftRefreshToken().catch(() => undefined)
+    await signOut('uptUnlinked')
+    return null
   }
   const tokens = unwrap(result)
   if (tokens.isNew) {
@@ -187,6 +196,11 @@ export async function accessTokenAfterUnauthorized(sent: string): Promise<string
 /** The API refused a token it was just given: this session doesn't work, sign out. */
 export async function sessionRefused(token: string): Promise<void> {
   if (state.status === 'signedIn' && keeper.isCurrent(token)) await signOut('expired')
+}
+
+/** The API says the account of this token is gone (`404 account-gone`): deleted, maybe elsewhere. */
+export async function sessionGone(token: string): Promise<void> {
+  if (state.status === 'signedIn' && keeper.isCurrent(token)) await signOut('accountGone')
 }
 
 /** Starts the session a sign-in returned (`signIn.ts`). */

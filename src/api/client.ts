@@ -5,7 +5,12 @@
  */
 import createClient from 'openapi-fetch'
 
-import { accessTokenAfterUnauthorized, getAccessToken, sessionRefused } from '@/auth/session'
+import {
+  accessTokenAfterUnauthorized,
+  getAccessToken,
+  sessionGone,
+  sessionRefused,
+} from '@/auth/session'
 import { apiBase } from '@/config'
 
 import { fetchWithSession } from './http'
@@ -19,6 +24,7 @@ export const api = createClient<paths>({
   fetch: fetchWithSession({
     afterUnauthorized: accessTokenAfterUnauthorized,
     refused: sessionRefused,
+    gone: sessionGone,
   }),
 })
 
