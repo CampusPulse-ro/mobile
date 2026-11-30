@@ -151,6 +151,8 @@ function ReminderLeadChoice() {
             <Pressable
               key={String(value)}
               accessibilityRole="radio"
+              // Its label, so Android doesn't keep reading "busy" after a save (see `Button`).
+              accessibilityLabel={label}
               accessibilityState={{
                 checked: selected,
                 busy: saving === value,

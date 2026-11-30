@@ -70,6 +70,8 @@ export function ActionButton({
   return (
     <Pressable
       accessibilityRole="button"
+      // Its label, so Android doesn't keep reading "busy" after it (see `Button`).
+      accessibilityLabel={label}
       accessibilityState={{ busy, disabled: off }}
       disabled={off}
       onPress={onPress}

@@ -114,23 +114,21 @@ export function AccountCard({
         <>
           <View>
             <Text style={styles.name}>{me.data.displayName}</Text>
-            {email ? <Muted>{email}</Muted> : null}
+            {email ? <Address value={email} /> : null}
           </View>
 
           <View style={styles.method}>
             <Text style={styles.methodTitle}>{t('account.emailMethod')}</Text>
-            <Muted>{email ? t('account.emailAbout', { email }) : t('account.noEmail')}</Muted>
+            <Muted>{email ? t('account.emailAbout') : t('account.noEmail')}</Muted>
+            {email ? <Address value={email} /> : null}
           </View>
 
           <View style={styles.method}>
             <Text style={styles.methodTitle}>{t('account.uptMethod')}</Text>
             {upt ? (
               <>
-                <Muted>
-                  {upt.email
-                    ? t('account.uptLinkedAs', { email: upt.email })
-                    : t('account.uptLinked')}
-                </Muted>
+                <Muted>{upt.email ? t('account.uptLinkedTo') : t('account.uptLinked')}</Muted>
+                {upt.email ? <Address value={upt.email} /> : null}
                 {email ? (
                   <Button
                     label={t('account.unlink')}
@@ -181,6 +179,19 @@ export function AccountCard({
   )
 }
 
+/**
+ * An email address on one line of its own: Android wraps text at a `.`, which broke addresses in the
+ * middle ("sebastian / .boghiu@…"). One too long for the card is shortened in the middle, and a
+ * screen reader still reads it whole.
+ */
+function Address({ value }: { value: string }) {
+  return (
+    <Text numberOfLines={1} ellipsizeMode="middle" style={styles.address}>
+      {value}
+    </Text>
+  )
+}
+
 const styles = StyleSheet.create({
   card: {
     backgroundColor: color.raised,
@@ -199,6 +210,7 @@ const styles = StyleSheet.create({
     borderTopColor: color.line,
   },
   methodTitle: { ...type.label, color: color.ink },
+  address: { color: color.inkMuted, fontSize: 15 },
   message: { ...type.bodySmall },
   ok: { color: color.success },
   problem: { ...type.bodySmall, color: color.warn },

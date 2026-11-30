@@ -66,6 +66,10 @@ export function Heading({ children }: { children: ReactNode }) {
 /**
  * A full-width button, at least 44 high. `primary` for the main action, `secondary` for the rest.
  * While `busy` it shows a spinner and can't be pressed.
+ *
+ * Its label is also its accessibility label: on Android, React Native writes `busy` into the view's
+ * description and only rewrites it while there's something to write, so a button without a label
+ * was read as "busy" for good after its first busy moment.
  */
 export function Button({
   label,
@@ -81,6 +85,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ busy, disabled: busy }}
       disabled={busy}
       onPress={onPress}

@@ -1,6 +1,7 @@
 export * from './api'
 export * from './classes'
 export * from './dates'
+export { meaningfulNotes } from './notes'
 export { ClassRow } from './ClassRow'
 export { ClassSheet } from './ClassSheet'
 export { WeekGrid } from './WeekGrid'

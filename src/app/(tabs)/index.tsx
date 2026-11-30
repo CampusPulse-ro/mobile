@@ -29,6 +29,7 @@ import {
   classTiming,
   dayOff,
   isWeekend,
+  meaningfulNotes,
   sortClasses,
   useClassText,
   useMyTimetable,
@@ -176,7 +177,8 @@ export default function TodayScreen() {
     )
   }
 
-  const notes = hasGroup ? (timetable.data?.notes ?? []) : []
+  // Only the notes that mean something to a student: the sheet's legends and footnotes are left out.
+  const notes = hasGroup ? meaningfulNotes(timetable.data?.notes ?? []) : []
 
   return (
     <Screen>
@@ -222,9 +224,9 @@ export default function TodayScreen() {
         {notes.length > 0 ? (
           <View style={styles.notes}>
             <Text style={styles.notesHeading}>{t('today.notes')}</Text>
-            {notes.map((note, index) => (
-              <Text key={`${index}-${note.text}`} style={styles.note}>
-                {note.text}
+            {notes.map((note) => (
+              <Text key={note} style={styles.note}>
+                {note}
               </Text>
             ))}
           </View>
