@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet } from 'react-native'
+import { BackHandler, ScrollView, StyleSheet } from 'react-native'
 
 import { problemType } from '@/api/client'
 import { meKey, sendAddEmailCode, verifyAddedEmail } from '@/auth/account'
@@ -22,11 +22,21 @@ export default function AddEmailScreen() {
   const [sent, setSent] = useState<{ sent: CodeSent; email: string } | null>(null)
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/profile'))
+  // Android's Back goes one step back too: from the code to the address.
+  useEffect(() => {
+    if (!sent) return
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setSent(null)
+      return true
+    })
+    return () => subscription.remove()
+  }, [sent])
   const send = async (email: string) => codeSent(email, await sendAddEmailCode(email))
   const describe = (error: unknown): string | null => {
     const kind = problemType(error)
     if (kind === 'email-in-use') return t('account.emailInUse')
     if (kind === 'email-already-verified') return t('account.emailAlreadyVerified')
+    if (kind === 'email-unavailable') return t('auth.code.unavailable')
     return null
   }
 

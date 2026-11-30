@@ -51,6 +51,8 @@ export function UptReconnect({
     const kind = problemType(error)
     if (kind === 'microsoft-token-invalid') return t('auth.upt.expired')
     if (kind === 'already-linked') return t('auth.upt.alreadyLinked')
+    if (kind === 'microsoft-unavailable') return t('auth.uptUnavailable')
+    if (kind === 'email-unavailable') return t('auth.code.unavailable')
     return null
   }
 
@@ -84,9 +86,11 @@ export function UptReconnect({
         describe(error) ??
           (error instanceof ApiError && error.status === 429
             ? t('auth.code.tooManyTries', { minutes: waitMinutes(error) })
-            : isUnreachable(error)
-              ? t('auth.unreachable')
-              : t('auth.failed')),
+            : error instanceof ApiError && error.status === 503
+              ? t('auth.uptUnavailable')
+              : isUnreachable(error)
+                ? t('auth.unreachable')
+                : t('auth.failed')),
       )
       setBusy(null)
     }
@@ -95,7 +99,7 @@ export function UptReconnect({
   const confirmNew = () =>
     Alert.alert(
       t('auth.upt.newTitle'),
-      t('auth.upt.newConfirm', { email: emailHint }),
+      emailHint ? t('auth.upt.newConfirm', { email: emailHint }) : t('auth.upt.newConfirmNoHint'),
       [
         { text: t('auth.upt.cancel'), style: 'cancel', isPreferred: true },
         { text: t('auth.upt.newConfirmButton'), onPress: () => void makeNew() },
@@ -124,7 +128,11 @@ export function UptReconnect({
       <Text accessibilityRole="header" style={codeStyles.heading}>
         {t('auth.upt.unlinkedTitle')}
       </Text>
-      <Text style={codeStyles.about}>{t('auth.upt.unlinkedAbout', { email: emailHint })}</Text>
+      <Text style={codeStyles.about}>
+        {emailHint
+          ? t('auth.upt.unlinkedAbout', { email: emailHint })
+          : t('auth.upt.unlinkedAboutNoHint')}
+      </Text>
       {problem ? (
         <Text accessibilityLiveRegion="polite" style={codeStyles.problem}>
           {problem}
@@ -137,7 +145,11 @@ export function UptReconnect({
           if (!busy) void reconnect()
         }}
       />
-      <Muted>{t('auth.upt.reconnectAbout', { email: emailHint })}</Muted>
+      <Muted>
+        {emailHint
+          ? t('auth.upt.reconnectAbout', { email: emailHint })
+          : t('auth.upt.reconnectAboutNoHint')}
+      </Muted>
       <Button
         label={t('auth.upt.makeNew')}
         variant="secondary"

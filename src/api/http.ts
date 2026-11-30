@@ -90,7 +90,8 @@ export function fetchWithSession(session: {
   gone: (token: string) => Promise<void>
 }) {
   const answered = async (response: Response, token: string) => {
-    if (await accountGone(response)) await session.gone(token)
+    // Signing out can fail on the phone (storage): the caller still gets the API's answer.
+    if (await accountGone(response)) await session.gone(token).catch(() => undefined)
     return response
   }
   return async (request: Request): Promise<Response> => {

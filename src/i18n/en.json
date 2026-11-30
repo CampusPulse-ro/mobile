@@ -370,7 +370,8 @@
     "unofficial": "CampusPulse is a student project, not an official UPT app.",
     "notice": {
       "accountGone": "Your account was deleted, so you've been signed out.",
-      "expired": "Your session expired. Sign in again."
+      "expired": "Your session expired. Sign in again.",
+      "uptUnlinked": "Your UPT account was unlinked from your CampusPulse account. Continue with UPT to reconnect it, or sign in with your email."
     },
     "account": "Account",
     "signOut": "Sign out",
@@ -405,7 +406,8 @@
       "resendIn": "Send a new code in {{seconds}} s",
       "resent": "A new code is on its way. Only the latest one works.",
       "spam": "No email? Check your spam folder.",
-      "otherEmail": "Use another email"
+      "otherEmail": "Use another email",
+      "unavailable": "The email couldn't be sent right now. Try again in a few minutes."
     },
     "upt": {
       "unlinkedTitle": "You unlinked this UPT account",
@@ -419,7 +421,10 @@
       "cancel": "Cancel",
       "codeTitle": "Reconnect your UPT account",
       "expired": "UPT's sign-in has expired. Go back and continue with UPT again.",
-      "alreadyLinked": "That account has another UPT account linked now, so this one can't be reconnected. Make a new account instead, or sign in to that one with your email."
+      "alreadyLinked": "That account has another UPT account linked now, so this one can't be reconnected. Make a new account instead, or sign in to that one with your email.",
+      "unlinkedAboutNoHint": "This UPT account used to be connected to a CampusPulse account. Reconnect it, or create a new CampusPulse account?",
+      "reconnectAboutNoHint": "We'll email a code to that account's address to check it's you.",
+      "newConfirmNoHint": "Your other account stays as it is, and you can still sign in to it with a code sent to its address. This UPT account will belong to the new one."
     }
   },
   "account": {

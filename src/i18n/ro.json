@@ -370,7 +370,8 @@
     "unofficial": "CampusPulse este un proiect studențesc, nu o aplicație oficială UPT.",
     "notice": {
       "accountGone": "Contul tău a fost șters, așa că ai fost deconectat.",
-      "expired": "Sesiunea a expirat. Conectează-te din nou."
+      "expired": "Sesiunea a expirat. Conectează-te din nou.",
+      "uptUnlinked": "Contul tău UPT a fost dezasociat de contul CampusPulse. Continuă cu UPT ca să-l reconectezi sau conectează-te cu emailul."
     },
     "account": "Cont",
     "signOut": "Deconectează-te",
@@ -405,7 +406,8 @@
       "resendIn": "Trimite un cod nou peste {{seconds}} s",
       "resent": "Un cod nou e pe drum. Doar cel mai recent funcționează.",
       "spam": "N-a venit emailul? Uită-te și în dosarul Spam.",
-      "otherEmail": "Folosește alt email"
+      "otherEmail": "Folosește alt email",
+      "unavailable": "Emailul nu a putut fi trimis acum. Încearcă din nou peste câteva minute."
     },
     "upt": {
       "unlinkedTitle": "Ai dezasociat acest cont UPT",
@@ -419,7 +421,10 @@
       "cancel": "Anulează",
       "codeTitle": "Reconectează contul UPT",
       "expired": "Autentificarea UPT a expirat. Întoarce-te și continuă din nou cu UPT.",
-      "alreadyLinked": "Acel cont are acum asociat alt cont UPT, așa că acesta nu poate fi reconectat. Fă un cont nou sau conectează-te la acela cu emailul."
+      "alreadyLinked": "Acel cont are acum asociat alt cont UPT, așa că acesta nu poate fi reconectat. Fă un cont nou sau conectează-te la acela cu emailul.",
+      "unlinkedAboutNoHint": "Acest cont UPT era asociat cu un cont CampusPulse. Îl reconectezi sau îți faci un cont CampusPulse nou?",
+      "reconnectAboutNoHint": "Îți trimitem un cod la adresa acelui cont ca să verificăm că ești tu.",
+      "newConfirmNoHint": "Celălalt cont rămâne cum e și te poți conecta în continuare la el cu un cod trimis la adresa lui. Contul UPT va aparține celui nou."
     }
   },
   "account": {

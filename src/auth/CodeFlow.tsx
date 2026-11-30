@@ -41,8 +41,14 @@ export function waitMinutes(error: unknown): number {
 /** The shared messages: why a code couldn't be sent, or why one was refused. */
 export function useCodeMessages() {
   const { t } = useTranslation()
+  // The server's own failure, no connection, or something on the phone (storage after a valid
+  // code, an unexpected answer): each says so.
   const fallback = (error: unknown) =>
-    isUnreachable(error) ? t('auth.unreachable') : t('api.serverError')
+    error instanceof ApiError
+      ? t('api.serverError')
+      : isUnreachable(error)
+        ? t('auth.unreachable')
+        : t('auth.failed')
   return {
     sendProblem: (error: unknown, describe?: Describe): string => {
       const own = describe?.(error)

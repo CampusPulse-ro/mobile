@@ -26,7 +26,7 @@ import { isRefusedByMicrosoft, refreshMicrosoft } from './microsoft'
 import { createTokenKeeper, type Recovered, type TokenResponse } from './tokens'
 
 export type SessionStatus = 'loading' | 'signedOut' | 'signedIn'
-export type SignOutNotice = 'accountGone' | 'expired' | null
+export type SignOutNotice = 'accountGone' | 'expired' | 'uptUnlinked' | null
 
 type State = { status: SessionStatus; notice: SignOutNotice }
 
@@ -123,12 +123,18 @@ async function exchangeMicrosoftSession(): Promise<Recovered | 'ended' | null> {
   const result = await plainApi.POST('/auth/microsoft', {
     body: { accessToken: microsoft.accessToken, createNew: false },
   })
-  // Microsoft's token refused (422 since api #69, 401 before), or a UPT account the student
-  // unlinked (409 `upt-previously-linked`): only an interactive "Continue with UPT" can go on, where
-  // the student chooses to reconnect it or make a new account.
-  if ([401, 409, 422].includes(result.response.status)) {
+  // Microsoft's token refused (422 since api #69, 401 before): the session is over.
+  if (result.response.status === 401 || result.response.status === 422) {
     await clearMicrosoftRefreshToken().catch(() => undefined)
     return 'ended'
+  }
+  // A UPT account the student unlinked (409 `upt-previously-linked`, api #69): only "Continue with
+  // UPT" can go on, where the student chooses to reconnect it or make a new account. Signed out
+  // with that reason, not "expired".
+  if (result.response.status === 409) {
+    await clearMicrosoftRefreshToken().catch(() => undefined)
+    await signOut('uptUnlinked')
+    return null
   }
   const tokens = unwrap(result)
   if (tokens.isNew) {

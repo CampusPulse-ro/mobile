@@ -115,7 +115,8 @@ CampusPulse has its own accounts (the API's README, "Sign-in"). Code: `src/auth/
   an email adds one on Profile (`/add-email`) before it can unlink UPT. The code steps are shared
   (`src/auth/CodeFlow.tsx`).
 - **`404 account-gone`** on any request (the account was deleted, maybe elsewhere) signs out with that
-  reason; a 401 always means our session, a refused Microsoft token is a 422.
+  reason. A bare 401 (the API's challenge) is about our token: refreshed once, then signed out; a
+  refused Microsoft token is a 422.
 - **Phones signed in by 0.1.3** hold a Microsoft refresh token instead. The first time the app needs
   a token, it exchanges that session once for ours and deletes it (`src/auth/legacy.ts`). If that
   exchange creates an account (`isNew`), the student had deleted theirs: the new one is deleted again

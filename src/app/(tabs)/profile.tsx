@@ -186,7 +186,11 @@ function DeleteAccount() {
     setBusy(true)
     try {
       const result = await api.DELETE('/me')
-      if (!result.response.ok) throw new ApiError(result.response.status, result.error)
+      // 404: already gone (deleted elsewhere): what the student asked for, and the session has
+      // already signed out with that reason.
+      if (!result.response.ok && result.response.status !== 404) {
+        throw new ApiError(result.response.status, result.error)
+      }
       // DELETE /me removed every device with the account; just drop the tokens.
       await signOut('accountGone')
     } catch {
