@@ -47,10 +47,21 @@ export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   maxAge: OFFLINE_FOR_MS,
   // Bump CACHE_SHAPE when a stored query's data changes shape, so an old copy is never read.
   buster: `${Constants.expoConfig?.version ?? ''}:${CACHE_SHAPE}`,
-  dehydrateOptions: {
-    shouldDehydrateQuery: (query: Query) =>
-      query.state.status === 'success' && STORED_ROOTS.has(String(query.queryKey[0])),
-  },
+  dehydrateOptions: { shouldDehydrateQuery: worthStoring },
+}
+
+/**
+ * Whether a query goes into the stored copy: while it has data, also after a refetch failed (being
+ * offline is exactly when the copy is needed; checking `status === 'success'` dropped a query from
+ * it after one failed refetch, #58), and only for a week after it was last loaded, so storing it
+ * again and again can't keep old data alive. Same rule as the web app (web #65).
+ */
+export function worthStoring(query: Query): boolean {
+  return (
+    query.state.data !== undefined &&
+    Date.now() - query.state.dataUpdatedAt < OFFLINE_FOR_MS &&
+    STORED_ROOTS.has(String(query.queryKey[0]))
+  )
 }
 
 /** Removes the stored copy of the cache (on sign-out, with `queryClient.clear()`). */
