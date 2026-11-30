@@ -1,7 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
 import { focusManager, QueryClient, type Query } from '@tanstack/react-query'
-import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-client'
+import type {
+  PersistedClient,
+  PersistQueryClientOptions,
+} from '@tanstack/react-query-persist-client'
 import Constants from 'expo-constants'
 import { AppState, Platform } from 'react-native'
 
@@ -40,6 +43,8 @@ const persister = createAsyncStoragePersister({
   storage: AsyncStorage,
   key: 'campuspulse.queryCache',
   throttleTime: 1000,
+  serialize: (client) => JSON.stringify(asStored(client)),
+  deserialize: (stored) => asRestored(JSON.parse(stored) as PersistedClient),
 })
 
 export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
@@ -54,7 +59,8 @@ export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
  * Whether a query goes into the stored copy: while it has data, also after a refetch failed (being
  * offline is exactly when the copy is needed; checking `status === 'success'` dropped a query from
  * it after one failed refetch, #58), and only for a week after it was last loaded, so storing it
- * again and again can't keep old data alive. Same rule as the web app (web #65).
+ * again and again can't keep old data alive. Same rule as the web app (web #65). `asStored` then
+ * stores it as the success its data was.
  */
 export function worthStoring(query: Query): boolean {
   return (
@@ -67,4 +73,40 @@ export function worthStoring(query: Query): boolean {
 /** Removes the stored copy of the cache (on sign-out, with `queryClient.clear()`). */
 export async function forgetStoredCache(): Promise<void> {
   await persister.removeClient()
+}
+
+/**
+ * A query stored after a failed refetch is stored as the success its data came from: no error, no
+ * failure count. Restored with `status: 'error'` and an error that JSON turned into a plain object,
+ * it would show "couldn't refresh" on a launch where nothing failed, miss every `instanceof` check
+ * (an expired Campus Virtual connection read as a plain failure), and fail `isSuccess` checks that
+ * have data to show. It also keeps error bodies out of the stored copy.
+ */
+function asStored(client: PersistedClient): PersistedClient {
+  const queries = client.clientState.queries.map((query) =>
+    query.state.status === 'error'
+      ? {
+          ...query,
+          state: {
+            ...query.state,
+            status: 'success' as const,
+            error: null,
+            fetchFailureCount: 0,
+            fetchFailureReason: null,
+          },
+        }
+      : query,
+  )
+  return { ...client, clientState: { ...client.clientState, queries } }
+}
+
+/**
+ * `maxAge` only looks at when the whole copy was saved: a query is also dropped when its own data
+ * is more than a week old, so a copy saved late in a query's week doesn't stretch it to two.
+ */
+function asRestored(client: PersistedClient): PersistedClient {
+  const queries = client.clientState.queries.filter(
+    (query) => Date.now() - query.state.dataUpdatedAt < OFFLINE_FOR_MS,
+  )
+  return { ...client, clientState: { ...client.clientState, queries } }
 }
