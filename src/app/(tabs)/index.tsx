@@ -144,7 +144,10 @@ export default function TodayScreen() {
   const next = classes.find((occurrence) => classTiming(occurrence, now) !== 'past') ?? null
   const heading = (occurrence: Occurrence) =>
     classTiming(occurrence, now) === 'now' ||
-    (next !== null && occurrence.date === next.date && occurrence.startsAt === next.startsAt)
+    (next !== null &&
+      classTiming(occurrence, now) !== 'past' &&
+      occurrence.date === next.date &&
+      occurrence.startsAt === next.startsAt)
 
   let body
   if (settings.isPending) {
