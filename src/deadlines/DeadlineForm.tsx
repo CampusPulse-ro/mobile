@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import { ApiError, problemType } from '@/api/client'
 import { BackHeader } from '@/assignments/parts'
@@ -41,6 +41,7 @@ export function DeadlineForm({ deadline }: { deadline?: ManualDeadline }) {
   const [missingTitle, setMissingTitle] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const subjects = useSubjects()
+  const keyboard = useKeyboardHeight()
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/deadlines'))
 
@@ -78,7 +79,7 @@ export function DeadlineForm({ deadline }: { deadline?: ManualDeadline }) {
 
   return (
     <ScrollView
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: space.xxl + keyboard }]}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >
@@ -96,6 +97,8 @@ export function DeadlineForm({ deadline }: { deadline?: ManualDeadline }) {
             if (value.trim() !== '') setMissingTitle(false)
           }}
           autoFocus={!deadline}
+          returnKeyType="done"
+          submitBehavior="blurAndSubmit"
           maxLength={DEADLINE_LIMITS.title}
           placeholder={t('deadlines.form.titlePlaceholder')}
           placeholderTextColor={color.inkMuted}
@@ -114,6 +117,8 @@ export function DeadlineForm({ deadline }: { deadline?: ManualDeadline }) {
         <TextInput
           value={course}
           onChangeText={setCourse}
+          returnKeyType="done"
+          submitBehavior="blurAndSubmit"
           maxLength={DEADLINE_LIMITS.course}
           placeholder={t('deadlines.form.coursePlaceholder')}
           placeholderTextColor={color.inkMuted}
@@ -131,7 +136,10 @@ export function DeadlineForm({ deadline }: { deadline?: ManualDeadline }) {
                 key={subject}
                 label={subject}
                 selected={course.trim() === subject}
-                onPress={() => setCourse(course.trim() === subject ? '' : subject)}
+                onPress={() => {
+                  Keyboard.dismiss()
+                  setCourse(course.trim() === subject ? '' : subject)
+                }}
               />
             ))}
           </View>
@@ -178,6 +186,28 @@ export function DeadlineForm({ deadline }: { deadline?: ManualDeadline }) {
       </View>
     </ScrollView>
   )
+}
+
+/**
+ * How much of the screen the keyboard covers, on Android (0 on iOS, where the ScrollView's
+ * `automaticallyAdjustKeyboardInsets` does it). The app draws edge to edge, so Android doesn't
+ * shrink the screen for the keyboard: without this, the form's button stayed under it, and a tap
+ * there landed on the keyboard.
+ */
+function useKeyboardHeight(): number {
+  const [height, setHeight] = useState(0)
+  useEffect(() => {
+    if (Platform.OS !== 'android') return
+    const shown = Keyboard.addListener('keyboardDidShow', (event) =>
+      setHeight(event.endCoordinates.height),
+    )
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setHeight(0))
+    return () => {
+      shown.remove()
+      hidden.remove()
+    }
+  }, [])
+  return height
 }
 
 /** The subjects in the student's timetable for the next four weeks, to pick a course from. */

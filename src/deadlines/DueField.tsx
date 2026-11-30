@@ -2,7 +2,7 @@ import DateTimePicker from '@expo/ui/community/datetime-picker'
 import { getCalendars } from 'expo-localization'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { useDateTimeFormat } from '@/i18n/format'
 import { color, radius, space, type } from '@/theme'
@@ -28,6 +28,12 @@ export function DueField({
   const { t } = useTranslation()
   const format = useDateTimeFormat()
   const [open, setOpen] = useState<'date' | 'time' | null>(null)
+  // The keyboard goes first: closing a dialog gives focus back to the field that had it, so the
+  // keyboard came back up over the form's button after every pick.
+  const openPicker = (which: 'date' | 'time') => {
+    Keyboard.dismiss()
+    setOpen(which)
+  }
   const instant = campusInstant(date, time)
   const value = asPhoneTime(date, time)
   const is24Hour = getCalendars()[0]?.uses24hourClock ?? true
@@ -69,12 +75,12 @@ export function DueField({
         <FieldButton
           label={t('deadlines.form.date')}
           value={format.date(instant)}
-          onPress={() => setOpen('date')}
+          onPress={() => openPicker('date')}
         />
         <FieldButton
           label={t('deadlines.form.time')}
           value={format.time(instant)}
-          onPress={() => setOpen('time')}
+          onPress={() => openPicker('time')}
         />
       </View>
       {/* Each dialog opens when it's mounted, and is unmounted again when it answers. */}
