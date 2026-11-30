@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, View, type TextInput } from 'react-native'
 
 import {
   AssignmentDetails,
@@ -13,7 +13,7 @@ import {
   useSubmission,
 } from '@/assignments'
 import { CampusVirtualExpiredError } from '@/campusVirtual'
-import { useKeyboardOverlap } from '@/components/keyboard'
+import { scrollToField, useKeyboardOverlap } from '@/components/keyboard'
 import { EmptyState, LoadingState } from '@/components/States'
 import { Button, Screen } from '@/components/ui'
 import { color, space } from '@/theme'
@@ -39,8 +39,24 @@ export default function AssignmentScreen() {
   const rules = id === null ? null : (assignments.data?.find((a) => a.id === id) ?? null)
   const cmid = rules?.cmid ?? idParam(params.cmid)
   const [refreshing, setRefreshing] = useState(false)
+  // On Android the screen isn't shrunk for the keyboard (#57): the content is padded by the part
+  // it covers, and the online-text field, while focused, is scrolled into view above it.
   const frame = useRef<View>(null)
-  const keyboard = useKeyboardOverlap(frame)
+  const scroll = useRef<ScrollView>(null)
+  const content = useRef<View>(null)
+  const contentTop = useRef(0)
+  const editor = useRef<TextInput | null>(null)
+  const { overlap: keyboard, onLayout } = useKeyboardOverlap(frame)
+  useEffect(() => {
+    if (keyboard > 0)
+      scrollToField(scroll.current, content.current, contentTop.current, editor.current)
+  }, [keyboard])
+  const onTextFocus = (input: TextInput | null) => {
+    editor.current = input
+    if (input && keyboard > 0) {
+      scrollToField(scroll.current, content.current, contentTop.current, input)
+    }
+  }
 
   // Pull to read both again: after an uncertain write, this is how to see what Campus Virtual holds.
   const refresh = async () => {
@@ -52,7 +68,7 @@ export default function AssignmentScreen() {
   let body
   if (rules) {
     // Found: shown even when a later reload of the list fails, so nothing typed is lost.
-    body = <AssignmentDetails rules={rules} submission={submission} />
+    body = <AssignmentDetails rules={rules} submission={submission} onTextFocus={onTextFocus} />
   } else if (assignments.isPending && id !== null) {
     body = <LoadingState />
   } else if (assignments.error instanceof CampusVirtualExpiredError || assignments.data === null) {
@@ -79,8 +95,9 @@ export default function AssignmentScreen() {
 
   return (
     <Screen>
-      <View ref={frame} style={styles.frame}>
+      <View ref={frame} style={styles.frame} onLayout={onLayout}>
         <ScrollView
+          ref={scroll}
           // Padded by the keyboard on Android, so Save stays reachable while the text is edited (#57).
           contentContainerStyle={[styles.content, { paddingBottom: space.xxl + keyboard }]}
           keyboardShouldPersistTaps="handled"
@@ -95,12 +112,20 @@ export default function AssignmentScreen() {
             />
           }
         >
-          <BackHeader
-            title={rules?.name ?? t('assignments.assignment')}
-            subtitle={rules ? text.course(rules) : undefined}
-            fallback="/assignments"
-          />
-          {body}
+          <View
+            ref={content}
+            style={styles.inner}
+            onLayout={(event) => {
+              contentTop.current = event.nativeEvent.layout.y
+            }}
+          >
+            <BackHeader
+              title={rules?.name ?? t('assignments.assignment')}
+              subtitle={rules ? text.course(rules) : undefined}
+              fallback="/assignments"
+            />
+            {body}
+          </View>
         </ScrollView>
       </View>
     </Screen>
@@ -112,7 +137,6 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: space.lg,
     paddingTop: space.sm,
-    paddingBottom: space.xxl,
-    gap: space.lg,
   },
+  inner: { gap: space.lg },
 })

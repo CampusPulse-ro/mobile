@@ -52,9 +52,12 @@ function allowedNow(rules: AssignmentRules, state: SubmissionState) {
 export function AssignmentDetails({
   rules,
   submission,
+  onTextFocus,
 }: {
   rules: AssignmentRules
   submission: UseQueryResult<SubmissionState | null>
+  /** The online-text field got focus (null: lost it), for the screen to scroll it into view. */
+  onTextFocus?: (input: TextInput | null) => void
 }) {
   const { t } = useTranslation()
   const now = useNow().getTime()
@@ -71,7 +74,13 @@ export function AssignmentDetails({
       <>
         {submission.isError ? <Text style={styles.stale}>{t('states.refreshFailed')}</Text> : null}
         <Submission rules={rules} state={state} now={now} />
-        <Actions rules={rules} state={state} now={now} onOutcome={setOutcome} />
+        <Actions
+          rules={rules}
+          state={state}
+          now={now}
+          onOutcome={setOutcome}
+          onTextFocus={onTextFocus}
+        />
       </>
     )
   } else if (submission.isPending) {
@@ -206,11 +215,13 @@ function Actions({
   state,
   now,
   onOutcome,
+  onTextFocus,
 }: {
   rules: AssignmentRules
   state: SubmissionState
   now: number
   onOutcome: (outcome: Outcome | null) => void
+  onTextFocus?: (input: TextInput | null) => void
 }) {
   const { t } = useTranslation()
   const text = useAssignmentText()
@@ -224,6 +235,7 @@ function Actions({
   const [pickerNote, setPickerNote] = useState<string | null>(null)
   // Set from the first tap until its confirmation is shown: a second tap in between does nothing.
   const confirming = useRef(false)
+  const editor = useRef<TextInput>(null)
 
   const can = allowedActions(rules, state, now)
   const busy = checking !== null || save.isPending || grade.isPending
@@ -451,6 +463,9 @@ function Actions({
                 <Text style={styles.warn}>{t('assignments.edit.formattedText')}</Text>
               ) : null}
               <TextInput
+                ref={editor}
+                onFocus={() => onTextFocus?.(editor.current)}
+                onBlur={() => onTextFocus?.(null)}
                 multiline
                 value={currentText}
                 onChangeText={setDraftText}

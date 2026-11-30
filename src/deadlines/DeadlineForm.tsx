@@ -44,7 +44,7 @@ export function DeadlineForm({ deadline }: { deadline?: ManualDeadline }) {
   const subjects = useSubjects()
   const frame = useRef<View>(null)
   const scroll = useRef<ScrollView>(null)
-  const keyboard = useKeyboardOverlap(frame)
+  const { overlap: keyboard, onLayout } = useKeyboardOverlap(frame)
   // Notes is the last field, so the keyboard covers it. Android doesn't scroll it into view (the
   // screen isn't shrunk), so its top is brought up when it gets focus, and again once the padding
   // for the keyboard is there. Its top, not the end: a long note would hide the cursor.
@@ -89,7 +89,7 @@ export function DeadlineForm({ deadline }: { deadline?: ManualDeadline }) {
   }
 
   return (
-    <View ref={frame} style={styles.frame}>
+    <View ref={frame} style={styles.frame} onLayout={onLayout}>
       <ScrollView
         ref={scroll}
         contentContainerStyle={[styles.content, { paddingBottom: space.xxl + keyboard }]}
@@ -239,7 +239,6 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: space.lg,
     paddingTop: space.sm,
-    paddingBottom: space.xxl,
     gap: space.lg,
   },
   field: { gap: space.sm },
