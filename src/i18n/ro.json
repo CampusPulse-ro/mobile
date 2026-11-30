@@ -457,6 +457,7 @@
     "addEmailTitle": "Adaugă un email",
     "addEmailAbout": "Îți trimitem pe email un cod de 6 cifre ca să verificăm că e al tău. Apoi te poți conecta și cu un cod trimis la el și poți dezasocia contul UPT, dacă vrei.",
     "addEmailCodeTitle": "Introdu codul",
+    "addEmailFailed": "Emailul nu a fost adăugat. Încearcă din nou.",
     "emailInUse": "Alt cont CampusPulse folosește deja această adresă.",
     "emailAlreadyVerified": "Acest cont are deja un email."
   },

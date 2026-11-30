@@ -457,6 +457,7 @@
     "addEmailTitle": "Add an email",
     "addEmailAbout": "We'll email you a 6-digit code to check it's yours. Then you can also sign in with a code sent to it, and unlink UPT if you want.",
     "addEmailCodeTitle": "Enter the code",
+    "addEmailFailed": "The email wasn't added. Try again.",
     "emailInUse": "Another CampusPulse account already uses this address.",
     "emailAlreadyVerified": "This account already has an email."
   },

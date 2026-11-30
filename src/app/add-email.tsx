@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler, ScrollView, StyleSheet } from 'react-native'
 
-import { problemType } from '@/api/client'
+import { ApiError, isUnreachable, problemType } from '@/api/client'
 import { meKey, sendAddEmailCode, verifyAddedEmail } from '@/auth/account'
 import { codeSent, CodeStep, EmailStep, type CodeSent } from '@/auth/CodeFlow'
 import { Screen } from '@/components/ui'
@@ -37,6 +37,8 @@ export default function AddEmailScreen() {
     if (kind === 'email-in-use') return t('account.emailInUse')
     if (kind === 'email-already-verified') return t('account.emailAlreadyVerified')
     if (kind === 'email-unavailable') return t('auth.code.unavailable')
+    // Not the server's answer and not the connection: the phone (not a sign-in, so its own words).
+    if (!(error instanceof ApiError) && !isUnreachable(error)) return t('account.addEmailFailed')
     return null
   }
 

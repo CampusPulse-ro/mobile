@@ -51,7 +51,9 @@ export function UptReconnect({
     const kind = problemType(error)
     if (kind === 'microsoft-token-invalid') return t('auth.upt.expired')
     if (kind === 'already-linked') return t('auth.upt.alreadyLinked')
-    if (kind === 'microsoft-unavailable') return t('auth.uptUnavailable')
+    if (kind === 'microsoft-unavailable' || kind === 'sign-in-unavailable') {
+      return t('auth.uptUnavailable')
+    }
     if (kind === 'email-unavailable') return t('auth.code.unavailable')
     return null
   }
