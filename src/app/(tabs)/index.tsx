@@ -32,6 +32,7 @@ import {
   meaningfulNotes,
   sortClasses,
   useClassText,
+  useLocationText,
   useMyTimetable,
   useNow,
   useSemester,
@@ -49,6 +50,7 @@ export default function TodayScreen() {
   const router = useRouter()
   const format = useDateTimeFormat()
   const text = useClassText()
+  const locationText = useLocationText()
   const now = useNow()
   const today = campusToday(now)
   const settings = useSettings()
@@ -119,13 +121,33 @@ export default function TodayScreen() {
   }
 
   const nextClass = sortClasses(upcoming.data?.occurrences ?? [])[0]
+  // Where the next class is: its room and, when known, its building and floor.
+  const nextPlace = nextClass
+    ? [nextClass.room, locationText(nextClass.roomLocation)].filter(Boolean).join(', ')
+    : ''
   const nextLine = nextClass
-    ? t('today.next', {
-        day: format.date(campusNoon(nextClass.date)),
-        time: format.time(campusInstant(nextClass.date, nextClass.startsAt)),
-        subject: nextClass.subject,
-      })
+    ? nextPlace
+      ? t('today.nextAt', {
+          day: format.date(campusNoon(nextClass.date)),
+          time: format.time(campusInstant(nextClass.date, nextClass.startsAt)),
+          subject: nextClass.subject,
+          place: nextPlace,
+        })
+      : t('today.next', {
+          day: format.date(campusNoon(nextClass.date)),
+          time: format.time(campusInstant(nextClass.date, nextClass.startsAt)),
+          subject: nextClass.subject,
+        })
     : null
+  // The classes going on now, or else the next ones today (all that start then: parallel subgroups
+  // or an optional class): where the student is heading. Those show where they are.
+  const next = classes.find((occurrence) => classTiming(occurrence, now) !== 'past') ?? null
+  const heading = (occurrence: Occurrence) =>
+    classTiming(occurrence, now) === 'now' ||
+    (next !== null &&
+      classTiming(occurrence, now) !== 'past' &&
+      occurrence.date === next.date &&
+      occurrence.startsAt === next.startsAt)
 
   let body
   if (settings.isPending) {
@@ -170,6 +192,7 @@ export default function TodayScreen() {
             key={classKey(occurrence)}
             occurrence={occurrence}
             timing={classTiming(occurrence, now)}
+            location={heading(occurrence) ? locationText(occurrence.roomLocation) : null}
             onPress={() => setSelected(occurrence)}
           />
         ))}

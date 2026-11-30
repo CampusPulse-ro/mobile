@@ -20,6 +20,7 @@
     "breakAbout": "Orele reîncep {{date}}.",
     "weekend": "E weekend.",
     "next": "Următoarea: {{day}}, la {{time}}, {{subject}}.",
+    "nextAt": "Următoarea: {{day}}, la {{time}}, {{subject}} ({{place}}).",
     "groupFromAnotherSemester": "Grupa ta este dintr-un alt semestru. Alege-ți grupa pentru semestrul acesta.",
     "groupNoLongerOffered": "Grupa ta nu mai apare în orarul actual. Alege-o din nou.",
     "pickGroupAgain": "Alege din nou grupa",
@@ -53,6 +54,15 @@
       "list": "Listă",
       "week": "Săptămână"
     }
+  },
+  "location": {
+    "floor": "etajul {{n}}",
+    "groundFloor": "parter",
+    "basement": "subsol",
+    "likelyBuilding": "probabil {{name}}",
+    "withFloor": "{{building}}, {{floor}}",
+    "withLikelyFloor": "{{building}}, probabil {{floor}}",
+    "directions": "Direcții"
   },
   "profile": {
     "title": "Profil",
