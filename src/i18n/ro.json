@@ -58,6 +58,7 @@
   "location": {
     "floor": "etajul {{n}}",
     "groundFloor": "parter",
+    "basement": "subsol",
     "likelyBuilding": "probabil {{name}}",
     "withFloor": "{{building}}, {{floor}}",
     "withLikelyFloor": "{{building}}, probabil {{floor}}",

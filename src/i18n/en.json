@@ -58,6 +58,7 @@
   "location": {
     "floor": "floor {{n}}",
     "groundFloor": "ground floor",
+    "basement": "basement",
     "likelyBuilding": "probably {{name}}",
     "withFloor": "{{building}}, {{floor}}",
     "withLikelyFloor": "{{building}}, probably {{floor}}",

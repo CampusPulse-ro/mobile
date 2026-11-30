@@ -63,8 +63,16 @@ function Details({ occurrence, onClose }: { occurrence: Occurrence; onClose: () 
       {occurrence.room ? (
         <SheetField value={occurrence.room} label={t('timetable.detail.room')} />
       ) : null}
-      {where && building ? (
-        <SheetField value={where} label={`${building.name} · ${building.address}`} />
+      {where && occurrence.roomLocation ? (
+        <SheetField
+          value={where}
+          // A building that's only likely is said to be, here too.
+          label={`${
+            occurrence.roomLocation.buildingConfidence === 'likely'
+              ? t('location.likelyBuilding', { name: occurrence.roomLocation.building.name })
+              : occurrence.roomLocation.building.name
+          } · ${occurrence.roomLocation.building.address}`}
+        />
       ) : null}
       {occurrence.teacher ? (
         <SheetField value={occurrence.teacher} label={t('timetable.detail.teacher')} />

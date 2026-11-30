@@ -139,8 +139,12 @@ export default function TodayScreen() {
           subject: nextClass.subject,
         })
     : null
-  // The class going on now, or else the next one today: the one a student is heading to.
-  const heading = classes.find((occurrence) => classTiming(occurrence, now) !== 'past') ?? null
+  // The classes going on now, or else the next ones today (all that start then: parallel subgroups
+  // or an optional class): where the student is heading. Those show where they are.
+  const next = classes.find((occurrence) => classTiming(occurrence, now) !== 'past') ?? null
+  const heading = (occurrence: Occurrence) =>
+    classTiming(occurrence, now) === 'now' ||
+    (next !== null && occurrence.date === next.date && occurrence.startsAt === next.startsAt)
 
   let body
   if (settings.isPending) {
@@ -185,7 +189,7 @@ export default function TodayScreen() {
             key={classKey(occurrence)}
             occurrence={occurrence}
             timing={classTiming(occurrence, now)}
-            location={occurrence === heading ? locationText(occurrence.roomLocation) : null}
+            location={heading(occurrence) ? locationText(occurrence.roomLocation) : null}
             onPress={() => setSelected(occurrence)}
           />
         ))}
