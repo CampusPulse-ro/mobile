@@ -49,8 +49,12 @@ export function EmailSignIn({ onCancel }: { onCancel: () => void }) {
         // The account moved its email away from this address (api #76): say where it signs in now.
         if (problemType(error) !== 'account-uses-another-email') return null
         const hint =
-          error instanceof ApiError ? (error.body as { emailHint?: unknown }).emailHint : ''
-        return t('auth.code.movedTo', { email: typeof hint === 'string' ? hint : '' })
+          error instanceof ApiError
+            ? (error.body as { emailHint?: unknown } | null | undefined)?.emailHint
+            : null
+        return typeof hint === 'string' && hint !== ''
+          ? t('auth.code.movedTo', { email: hint })
+          : t('auth.code.movedNoHint')
       }}
       otherLabel={t('auth.code.otherEmail')}
       onResent={(next) => setSent({ ...sent, sent: next })}

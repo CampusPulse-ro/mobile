@@ -418,7 +418,8 @@
       "spam": "No email? Check your spam folder.",
       "otherEmail": "Use another email",
       "unavailable": "The email couldn't be sent right now. Try again in a few minutes.",
-      "movedTo": "Your account now signs in with {{email}} (or Continue with UPT)."
+      "movedTo": "Your account now signs in with {{email}} (or with Continue with UPT, if your UPT account is linked).",
+      "movedNoHint": "Your account now signs in with another address (or with Continue with UPT, if your UPT account is linked)."
     },
     "upt": {
       "unlinkedTitle": "You unlinked this UPT account",
@@ -487,7 +488,11 @@
       "changed": "Your account's email changed in the meantime. Start again.",
       "noEmail": "This account has no email yet: add one instead.",
       "linkFirst": "Your email is your UPT address and UPT isn't linked, so we'd also send a code there, and UPT mail often files our codes as Junk. Link UPT first: then only the new address needs a code.",
-      "linkFirstButton": "Link UPT first"
+      "linkFirstButton": "Link UPT first",
+      "wrongOrBurned": "That code isn't right, or it can't be used any more. If it keeps failing, send new codes.",
+      "check": "Check the codes",
+      "startAgain": "Your account changed in the meantime. Go back and start again.",
+      "failed": "The email wasn't changed. Try again."
     }
   },
   "nudge": {

@@ -41,31 +41,33 @@ export default function ChangeEmailScreen() {
             leave()
           }}
           onCancel={leave}
+          aside={
+            linkFirst ? (
+              <View style={styles.note}>
+                <Text style={styles.noteText}>{t('account.change.linkFirst')}</Text>
+                {linkProblem ? <Text style={styles.problem}>{linkProblem}</Text> : null}
+                <Button
+                  label={t('account.change.linkFirstButton')}
+                  variant="secondary"
+                  busy={link.isPending}
+                  onPress={() => {
+                    setLinkProblem(null)
+                    link.mutate(undefined, {
+                      onError: (error) =>
+                        setLinkProblem(
+                          problemType(error) === 'identity-in-use'
+                            ? t('account.identityInUse')
+                            : problemType(error) === 'already-linked'
+                              ? t('account.alreadyLinked')
+                              : t('account.linkFailed'),
+                        ),
+                    })
+                  }}
+                />
+              </View>
+            ) : null
+          }
         />
-        {linkFirst ? (
-          <View style={styles.note}>
-            <Text style={styles.noteText}>{t('account.change.linkFirst')}</Text>
-            {linkProblem ? <Text style={styles.problem}>{linkProblem}</Text> : null}
-            <Button
-              label={t('account.change.linkFirstButton')}
-              variant="secondary"
-              busy={link.isPending}
-              onPress={() => {
-                setLinkProblem(null)
-                link.mutate(undefined, {
-                  onError: (error) =>
-                    setLinkProblem(
-                      problemType(error) === 'identity-in-use'
-                        ? t('account.identityInUse')
-                        : problemType(error) === 'already-linked'
-                          ? t('account.alreadyLinked')
-                          : t('account.linkFailed'),
-                    ),
-                })
-              }}
-            />
-          </View>
-        ) : null}
       </>
     )
   }

@@ -418,7 +418,8 @@
       "spam": "N-a venit emailul? Uită-te și în dosarul Spam.",
       "otherEmail": "Folosește alt email",
       "unavailable": "Emailul nu a putut fi trimis acum. Încearcă din nou peste câteva minute.",
-      "movedTo": "Contul tău se conectează acum cu {{email}} (sau cu „Continuă cu UPT”)."
+      "movedTo": "Contul tău se conectează acum cu {{email}} (sau cu „Continuă cu UPT”, dacă ai asociat contul UPT).",
+      "movedNoHint": "Contul tău se conectează acum cu altă adresă (sau cu „Continuă cu UPT”, dacă ai asociat contul UPT)."
     },
     "upt": {
       "unlinkedTitle": "Ai dezasociat acest cont UPT",
@@ -487,7 +488,11 @@
       "changed": "Între timp, adresa contului s-a schimbat. Începe din nou.",
       "noEmail": "Contul nu are încă un email: adaugă unul.",
       "linkFirst": "Adresa ta e cea de UPT și contul UPT nu e asociat, așa că am trimite un cod și acolo, iar emailul UPT pune des codurile noastre în Junk. Asociază întâi contul UPT: atunci doar noua adresă are nevoie de cod.",
-      "linkFirstButton": "Asociază întâi contul UPT"
+      "linkFirstButton": "Asociază întâi contul UPT",
+      "wrongOrBurned": "Codul nu e corect sau nu mai poate fi folosit. Dacă tot nu merge, cere coduri noi.",
+      "check": "Verifică codurile",
+      "startAgain": "Între timp, contul s-a schimbat. Întoarce-te și începe din nou.",
+      "failed": "Emailul nu a fost schimbat. Încearcă din nou."
     }
   },
   "nudge": {

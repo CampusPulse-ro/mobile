@@ -112,8 +112,10 @@ async function signInNow(accessToken: string) {
 }
 
 async function start(tokens: TokenResponse) {
-  // A new account made with its UPT address: the setup offers a personal one for codes.
-  offerPersonalEmail(tokens.isNew && tokens.user.emailIsUpt)
+  // A new account made by "Continue with UPT" with its UPT address: the setup offers a personal one
+  // for codes. Not one made by an email code to a UPT address (no UPT linked: its change would need
+  // a second code, to that same Junk-prone mailbox).
+  offerPersonalEmail(tokens.isNew && tokens.user.emailIsUpt && tokens.user.uptLinked)
   await beginSession(tokens)
   // The sign-in already says who this is: Profile and the UPT banner need no request for it.
   queryClient.setQueryData(meKey, tokens.user)

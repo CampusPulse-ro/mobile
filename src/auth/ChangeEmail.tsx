@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Text, TextInput, View } from 'react-native'
+import { BackHandler, Text, TextInput, View } from 'react-native'
 
-import { ApiError, problemType } from '@/api/client'
+import { ApiError, isUnreachable, problemType } from '@/api/client'
 import { ActionButton } from '@/assignments/parts'
 
 import { startEmailChange, verifyEmailChange, type Me } from './account'
@@ -32,6 +32,7 @@ export function ChangeEmailFlow({
   current,
   onChanged,
   onCancel,
+  aside,
 }: {
   title: string
   about: string
@@ -39,11 +40,23 @@ export function ChangeEmailFlow({
   current: string
   onChanged: (me: Me) => void
   onCancel: () => void
+  /** Shown under the address step only (Profile's "Link UPT first"). */
+  aside?: ReactNode
 }) {
   const { t } = useTranslation()
   const [sent, setSent] = useState<Sent | null>(null)
   // The last start's whole answer: EmailStep reports only where the code went.
   const pending = useRef<Sent | null>(null)
+
+  // Android's Back goes from a code step back to the address, as on the other code flows.
+  useEffect(() => {
+    if (!sent) return
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setSent(null)
+      return true
+    })
+    return () => subscription.remove()
+  }, [sent])
 
   const describe = (error: unknown): string | null => {
     const kind = problemType(error)
@@ -52,6 +65,10 @@ export function ChangeEmailFlow({
     if (kind === 'email-changed') return t('account.change.changed')
     if (kind === 'no-email') return t('account.change.noEmail')
     if (kind === 'email-unavailable') return t('auth.code.unavailable')
+    // UPT was unlinked (or linked) since the codes were sent: the codes asked for changed.
+    if (kind === 'current-code-required') return t('account.change.startAgain')
+    // Not the server's answer and not the connection: the phone.
+    if (!(error instanceof ApiError) && !isUnreachable(error)) return t('account.change.failed')
     return null
   }
 
@@ -62,18 +79,21 @@ export function ChangeEmailFlow({
 
   if (!sent) {
     return (
-      <EmailStep
-        title={title}
-        about={about}
-        send={async (email) => {
-          const next = await send(email)
-          pending.current = next
-          return next.sent
-        }}
-        describe={describe}
-        onSent={() => setSent(pending.current)}
-        onBack={onCancel}
-      />
+      <>
+        <EmailStep
+          title={title}
+          about={about}
+          send={async (email) => {
+            const next = await send(email)
+            pending.current = next
+            return next.sent
+          }}
+          describe={describe}
+          onSent={() => setSent(pending.current)}
+          onBack={onCancel}
+        />
+        {aside}
+      </>
     )
   }
 
@@ -135,6 +155,8 @@ function TwoCodesStep({
   const [problem, setProblem] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
   const [sending, setSending] = useState(false)
+  // A burned code can't be used any more: its field waits for new codes.
+  const [burned, setBurned] = useState<Partial<Record<Field, boolean>>>({})
   const [now, setNow] = useState(() => Date.now())
   const newInput = useRef<TextInput>(null)
   const currentInput = useRef<TextInput>(null)
@@ -155,22 +177,28 @@ function TwoCodesStep({
       )
     } catch (error) {
       const kind = problemType(error)
+      // A body can be missing (a bare 401, a proxy's error): never read through it unchecked.
       const listed =
-        error instanceof ApiError ? (error.body as { wrongCodes?: unknown }).wrongCodes : null
+        error instanceof ApiError
+          ? (error.body as { wrongCodes?: unknown } | null | undefined)?.wrongCodes
+          : null
       const fields = (Array.isArray(listed) ? listed : []).filter(
         (field): field is Field => field === 'code' || field === 'currentCode',
       )
       if (fields.length > 0) {
-        const burned = (field: Field) =>
-          kind === (field === 'code' ? 'code-burned' : 'current-code-burned')
-        setWrong(
-          Object.fromEntries(
-            fields.map((field) => [
-              field,
-              burned(field) ? t('account.change.burned') : t('account.change.wrong'),
-            ]),
-          ),
-        )
+        // The type names only the first wrong code (the new address's first): only that field's
+        // state is known. Another listed field may be wrong or burned, and its text says both.
+        const named: Field =
+          kind === 'invalid-code' || kind === 'code-burned' ? 'code' : 'currentCode'
+        const burnedNow = kind === 'code-burned' || kind === 'current-code-burned'
+        const text = (field: Field) =>
+          field !== named
+            ? t('account.change.wrongOrBurned')
+            : burnedNow
+              ? t('account.change.burned')
+              : t('account.change.wrong')
+        setWrong(Object.fromEntries(fields.map((field) => [field, text(field)])))
+        if (burnedNow) setBurned((before) => ({ ...before, [named]: true }))
         setCodes((before) => ({ ...before, ...Object.fromEntries(fields.map((f) => [f, ''])) }))
         ;(fields.includes('code') ? newInput : currentInput).current?.focus()
       } else {
@@ -200,6 +228,7 @@ function TwoCodesStep({
     try {
       const next = await resend()
       setCodes({ code: '', currentCode: '' })
+      setBurned({})
       setNow(Date.now())
       onResent(next)
       newInput.current?.focus()
@@ -236,6 +265,7 @@ function TwoCodesStep({
         value={codes.code}
         onChange={(digits) => change('code', digits)}
         problem={wrong.code ?? null}
+        editable={!burned.code}
         autoFocus
       />
       <CodeInput
@@ -244,6 +274,7 @@ function TwoCodesStep({
         value={codes.currentCode}
         onChange={(digits) => change('currentCode', digits)}
         problem={wrong.currentCode ?? null}
+        editable={!burned.currentCode}
       />
       {checking ? (
         <Text accessibilityLiveRegion="polite" style={codeStyles.about}>
@@ -255,6 +286,15 @@ function TwoCodesStep({
           {problem}
         </Text>
       ) : null}
+      {/* Both fields full and no check running (after a dropped connection, say): check again. */}
+      <ActionButton
+        label={t('account.change.check')}
+        disabled={
+          checking || codes.code.length < CODE_DIGITS || codes.currentCode.length < CODE_DIGITS
+        }
+        busy={checking}
+        onPress={() => void check(codes)}
+      />
       <ActionButton
         label={
           wait > 0 ? t('account.change.resendIn', { seconds: wait }) : t('account.change.resend')
