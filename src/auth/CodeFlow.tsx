@@ -6,6 +6,8 @@ import { ApiError, isUnreachable, problemType } from '@/api/client'
 import { ActionButton } from '@/assignments/parts'
 import { color, radius, space, type } from '@/theme'
 
+import { wrongCodes } from './refusals'
+
 /**
  * The steps every one-time-code flow shares: signing in by email, reconnecting a UPT account, and
  * adding an email to an account. An address (`EmailStep`), then the 6-digit code (`CodeStep`). Each
@@ -211,10 +213,14 @@ export function CodeStep({
       // Done: whoever opened this step moves on.
     } catch (error) {
       setCode('')
-      if (problemType(error) === 'code-burned') setBurned(true)
+      // Burned, or (a change-email code, api #78) expired: only a new code helps.
+      const spent =
+        problemType(error) === 'code-burned' ||
+        wrongCodes(error).some((w) => w.field === 'code' && w.sendNew)
+      if (spent) setBurned(true)
       setProblem(messages.verifyProblem(error, describe))
       setChecking(false)
-      if (problemType(error) === 'invalid-code') input.current?.focus()
+      if (!spent && problemType(error) === 'invalid-code') input.current?.focus()
     }
   }
 

@@ -6,6 +6,7 @@ import { ApiError, isUnreachable, problemType } from '@/api/client'
 import { ActionButton } from '@/assignments/parts'
 
 import { startEmailChange, verifyEmailChange, type Me } from './account'
+import { wrongCodes, type CodeField } from './refusals'
 import {
   BackLink,
   CODE_DIGITS,
@@ -65,6 +66,10 @@ export function ChangeEmailFlow({
     if (kind === 'email-changed') return t('account.change.changed')
     if (kind === 'no-email') return t('account.change.noEmail')
     if (kind === 'email-unavailable') return t('auth.code.unavailable')
+    // The one code expired, was used or had too many wrong tries: only a new one helps.
+    if (wrongCodes(error).some((w) => w.field === 'code' && w.sendNew)) {
+      return t('account.change.sendNewOne')
+    }
     // UPT was unlinked (or linked) since the codes were sent: the codes asked for changed.
     if (kind === 'current-code-required') return t('account.change.startAgain')
     // Not the server's answer and not the connection: the phone.
@@ -125,7 +130,7 @@ export function ChangeEmailFlow({
   )
 }
 
-type Field = 'code' | 'currentCode'
+type Field = CodeField
 
 /**
  * Both codes at once: from the new address and from the current one. Sent as soon as both have six
@@ -176,32 +181,33 @@ function TwoCodesStep({
         }),
       )
     } catch (error) {
-      const kind = problemType(error)
-      // A body can be missing (a bare 401, a proxy's error): never read through it unchecked.
-      const listed =
-        error instanceof ApiError
-          ? (error.body as { wrongCodes?: unknown } | null | undefined)?.wrongCodes
-          : null
-      const fields = (Array.isArray(listed) ? listed : []).filter(
-        (field): field is Field => field === 'code' || field === 'currentCode',
-      )
-      if (fields.length > 0) {
-        // The type names only the first wrong code (the new address's first): only that field's
-        // state is known. Another listed field may be wrong or burned, and its text says both.
-        const named: Field =
-          kind === 'invalid-code' || kind === 'code-burned' ? 'code' : 'currentCode'
-        const burnedNow = kind === 'code-burned' || kind === 'current-code-burned'
-        const text = (field: Field) =>
-          field !== named
-            ? t('account.change.wrongOrBurned')
-            : burnedNow
-              ? t('account.change.burned')
-              : t('account.change.wrong')
-        setWrong(Object.fromEntries(fields.map((field) => [field, text(field)])))
-        if (burnedNow) setBurned((before) => ({ ...before, [named]: true }))
-        setCodes((before) => ({ ...before, ...Object.fromEntries(fields.map((f) => [f, ''])) }))
-        // Focus the first listed field that can still take a code (not one this answer burned).
-        const open = fields.find((field) => field !== named || !burnedNow)
+      // Each wrong code says its own state (api #78): send new codes, or check the code.
+      const listed = wrongCodes(error)
+      if (listed.length > 0) {
+        // One code needs new codes: retyping the other can't help (both are needed, and new codes
+        // replace both), so a mistyped one says so too and takes no focus.
+        const spent = listed.some((w) => w.sendNew)
+        setWrong(
+          Object.fromEntries(
+            listed.map(({ field, sendNew }) => [
+              field,
+              sendNew
+                ? t('account.change.sendNew')
+                : spent
+                  ? t('account.change.wrongSendNew')
+                  : t('account.change.wrong'),
+            ]),
+          ),
+        )
+        setBurned((before) => ({
+          ...before,
+          ...Object.fromEntries(listed.filter((w) => w.sendNew).map((w) => [w.field, true])),
+        }))
+        setCodes((before) => ({
+          ...before,
+          ...Object.fromEntries(listed.map((w) => [w.field, ''])),
+        }))
+        const open = spent ? undefined : listed[0]?.field
         if (open) (open === 'code' ? newInput : currentInput).current?.focus()
       } else {
         setProblem(messages.verifyProblem(error, describe))
