@@ -7,7 +7,7 @@
  * its own (api #69): "Continue with UPT" then answers `upt-previously-linked`, and the student
  * chooses to reconnect it to that account (a code to its email) or to make a new account.
  */
-import { ApiError, plainApi, problemType, unwrap } from '@/api/http'
+import { plainApi, problemType, unwrap } from '@/api/http'
 import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { currentLanguage, type Language } from '@/i18n'
@@ -15,6 +15,7 @@ import { currentLanguage, type Language } from '@/i18n'
 import { meKey } from './account'
 import { microsoftAccessToken } from './microsoft'
 import { offerPersonalEmail } from './personalEmail'
+import { previousAccountHint } from './refusals'
 import { beginSession } from './session'
 import type { TokenResponse } from './tokens'
 
@@ -54,14 +55,8 @@ async function signInWithUptToken(accessToken: string): Promise<UptSignIn> {
     return { kind: 'signedIn' }
   } catch (error) {
     if (problemType(error) !== 'upt-previously-linked') throw error
-    return { kind: 'previouslyLinked', accessToken, emailHint: emailHint(error) }
+    return { kind: 'previouslyLinked', accessToken, emailHint: previousAccountHint(error) }
   }
-}
-
-/** The masked address of the account a UPT account was unlinked from ("s***@gmail.com"). */
-function emailHint(error: unknown): string {
-  const hint = error instanceof ApiError ? (error.body as { emailHint?: unknown }).emailHint : null
-  return typeof hint === 'string' ? hint : ''
 }
 
 /** "Make a new account": a new CampusPulse account for this UPT account. */

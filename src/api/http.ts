@@ -8,7 +8,13 @@ import createClient from 'openapi-fetch'
 
 import { apiBase } from '@/config'
 
-import type { paths } from './schema'
+import type { components, paths } from './schema'
+
+/** Every problem `type` the API documents (its contract's `ProblemType`). */
+export type ProblemType = components['schemas']['ProblemType']
+
+/** Every error body (RFC 9457). The schemas with extension fields build on it: auth/refusals.ts. */
+export type ProblemDetails = components['schemas']['ProblemDetails']
 
 /** How long a request may take. React Native sets no timeout on Android (iOS: 60 s). */
 const TIMEOUT_MS = 15_000
@@ -74,7 +80,7 @@ async function accountGone(response: Response): Promise<boolean> {
     .clone()
     .json()
     .catch(() => null)
-  return (body as { type?: unknown } | null)?.type === 'account-gone'
+  return (body as Partial<ProblemDetails> | null)?.type === 'account-gone'
 }
 
 /**
@@ -119,12 +125,13 @@ export const plainApi = createClient<paths>({ baseUrl: apiBase, fetch: fetchWith
 
 /**
  * A response from our API that wasn't a success (the server answered, with an error status).
- * `type` is the ProblemDetails `type` the API documents per endpoint (`invalid-code`,
- * `identity-in-use`…): branch on it, never on the title or detail. `retryAfter` is the 429's
- * `Retry-After`, in seconds.
+ * `type` is the ProblemDetails `type`, one of the contract's `ProblemType` (`invalid-code`,
+ * `identity-in-use`…): branch on it, never on the title or detail, so a renamed type fails the
+ * typecheck. A type the contract doesn't list (a proxy's answer) matches no branch. `retryAfter` is
+ * the 429's `Retry-After`, in seconds.
  */
 export class ApiError extends Error {
-  readonly type: string | null
+  readonly type: ProblemType | null
   readonly retryAfter: number | null
 
   constructor(
@@ -134,7 +141,7 @@ export class ApiError extends Error {
   ) {
     super(`API responded ${status}`)
     this.name = 'ApiError'
-    const type = (body as { type?: unknown } | null)?.type
+    const type = (body as Partial<ProblemDetails> | null)?.type
     this.type = typeof type === 'string' ? type : null
     const seconds = Number(retryAfter)
     this.retryAfter =
@@ -167,6 +174,6 @@ export function isUnreachable(error: unknown): boolean {
 }
 
 /** The ProblemDetails `type` of an error, when the API answered with one. */
-export function problemType(error: unknown): string | null {
+export function problemType(error: unknown): ProblemType | null {
   return error instanceof ApiError ? error.type : null
 }
