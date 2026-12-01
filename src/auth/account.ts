@@ -74,3 +74,26 @@ export async function sendAddEmailCode(email: string) {
 export async function verifyAddedEmail(email: string, code: string): Promise<Me> {
   return unwrap(await api.POST('/me/email/verify', { body: { email, code } }))
 }
+
+/**
+ * Replacing the account's email with another (api #76; a personal one, since codes to UPT's
+ * Outlook land in Junk). A code goes to the new address and, when `currentCodeRequired` (no UPT
+ * linked), one to the current address too; `verifyEmailChange` takes both.
+ */
+export async function startEmailChange(email: string) {
+  return unwrap(
+    await api.POST('/me/email/change/start', { body: { email, language: currentLanguage() } }),
+  )
+}
+
+export async function verifyEmailChange(input: {
+  email: string
+  code: string
+  currentCode?: string
+}): Promise<Me> {
+  return unwrap(
+    await api.POST('/me/email/change/verify', {
+      body: { ...input, language: currentLanguage() },
+    }),
+  )
+}

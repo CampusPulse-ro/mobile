@@ -23,6 +23,7 @@ import {
   saveMicrosoftRefreshToken,
 } from './legacy'
 import { isRefusedByMicrosoft, refreshMicrosoft } from './microsoft'
+import { offerPersonalEmail } from './personalEmail'
 import { createTokenKeeper, type Recovered, type TokenResponse } from './tokens'
 
 export type SessionStatus = 'loading' | 'signedOut' | 'signedIn'
@@ -218,6 +219,7 @@ export async function beginSession(tokens: TokenResponse): Promise<void> {
  * session is also ended on the server (without waiting: offline, it ends on this phone anyway).
  */
 export async function signOut(notice: SignOutNotice = null): Promise<void> {
+  offerPersonalEmail(false)
   try {
     const refreshToken = await keeper.forget()
     if (refreshToken && notice === null) {
