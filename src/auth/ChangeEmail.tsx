@@ -200,7 +200,9 @@ function TwoCodesStep({
         setWrong(Object.fromEntries(fields.map((field) => [field, text(field)])))
         if (burnedNow) setBurned((before) => ({ ...before, [named]: true }))
         setCodes((before) => ({ ...before, ...Object.fromEntries(fields.map((f) => [f, ''])) }))
-        ;(fields.includes('code') ? newInput : currentInput).current?.focus()
+        // Focus the first listed field that can still take a code (not one this answer burned).
+        const open = fields.find((field) => field !== named || !burnedNow)
+        if (open) (open === 'code' ? newInput : currentInput).current?.focus()
       } else {
         setProblem(messages.verifyProblem(error, describe))
       }
