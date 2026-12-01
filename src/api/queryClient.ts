@@ -52,7 +52,15 @@ export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   maxAge: OFFLINE_FOR_MS,
   // Bump CACHE_SHAPE when a stored query's data changes shape, so an old copy is never read.
   buster: `${Constants.expoConfig?.version ?? ''}:${CACHE_SHAPE}`,
-  dehydrateOptions: { shouldDehydrateQuery: worthStoring },
+  dehydrateOptions: {
+    shouldDehydrateQuery: worthStoring,
+    // Writes are never stored (#65), as on the web. A stored write comes back after a restart with
+    // no function to send it (only queries are rebuilt), so it could only fail later, unseen. And a
+    // write must not be replayed on its own: a Campus Virtual change runs only from a tap behind a
+    // confirmation, checked against a fresh read, and resending a deadline could add it twice. A
+    // write made with no connection fails at once and says so, and the student taps again.
+    shouldDehydrateMutation: () => false,
+  },
 }
 
 /**
