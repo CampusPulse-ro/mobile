@@ -21,6 +21,10 @@ export const queryClient = new QueryClient({
       // Kept in memory as long as it's kept on disk, or the stored copy would be dropped early.
       gcTime: OFFLINE_FOR_MS,
     },
+    // A write runs at once even when TanStack thinks the phone is offline (the web build, or NetInfo
+    // one day): without a connection it fails and the screen says so, instead of waiting, unseen,
+    // in a queue that isn't kept (#65).
+    mutations: { networkMode: 'always' },
   },
 })
 
@@ -52,7 +56,15 @@ export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   maxAge: OFFLINE_FOR_MS,
   // Bump CACHE_SHAPE when a stored query's data changes shape, so an old copy is never read.
   buster: `${Constants.expoConfig?.version ?? ''}:${CACHE_SHAPE}`,
-  dehydrateOptions: { shouldDehydrateQuery: worthStoring },
+  dehydrateOptions: {
+    shouldDehydrateQuery: worthStoring,
+    // Writes are never stored (#65), as on the web. A stored write comes back after a restart with
+    // no function to send it (only queries are rebuilt), so it could only fail later, unseen. And a
+    // write must not be replayed on its own: a Campus Virtual change runs only from a tap behind a
+    // confirmation, checked against a fresh read, and resending a deadline could add it twice. A
+    // write made with no connection fails at once and says so, and the student taps again.
+    shouldDehydrateMutation: () => false,
+  },
 }
 
 /**
@@ -108,5 +120,6 @@ function asRestored(client: PersistedClient): PersistedClient {
   const queries = client.clientState.queries.filter(
     (query) => Date.now() - query.state.dataUpdatedAt < OFFLINE_FOR_MS,
   )
-  return { ...client, clientState: { ...client.clientState, queries } }
+  // A copy saved before #65 may still hold a write: never restored, it could only fail unseen.
+  return { ...client, clientState: { ...client.clientState, queries, mutations: [] } }
 }
