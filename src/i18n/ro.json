@@ -418,8 +418,10 @@
       "spam": "N-a venit emailul? Uită-te și în dosarul Spam.",
       "otherEmail": "Folosește alt email",
       "unavailable": "Emailul nu a putut fi trimis acum. Încearcă din nou peste câteva minute.",
-      "movedTo": "Contul tău se conectează acum cu {{email}} (sau cu „Continuă cu UPT”, dacă ai asociat contul UPT).",
-      "movedNoHint": "Contul tău se conectează acum cu altă adresă (sau cu „Continuă cu UPT”, dacă ai asociat contul UPT)."
+      "movedTo": "Contul tău se conectează acum cu {{email}}.",
+      "movedNoHint": "Contul tău se conectează acum cu altă adresă.",
+      "movedToUpt": "Contul tău se conectează acum cu {{email}} (sau cu „Continuă cu UPT”).",
+      "movedNoHintUpt": "Contul tău se conectează acum cu altă adresă (sau cu „Continuă cu UPT”)."
     },
     "upt": {
       "unlinkedTitle": "Ai dezasociat acest cont UPT",
@@ -480,8 +482,7 @@
       "twoCodesTitle": "Introdu ambele coduri",
       "twoCodesAbout": "Am trimis un cod la {{email}} și unul la adresa ta actuală, {{current}}, ca să confirmăm că ești tu. Sunt valabile {{minutes}} minute.",
       "codeFrom": "Codul trimis la {{email}}",
-      "wrong": "Codul nu e corect sau a expirat.",
-      "burned": "Prea multe încercări greșite pentru acest cod. Cere coduri noi.",
+      "wrong": "Codul nu e corect: verifică-l și scrie-l din nou.",
       "resend": "Trimite coduri noi",
       "resendIn": "Trimite coduri noi peste {{seconds}} s",
       "unchanged": "Aceasta e deja adresa contului tău.",
@@ -489,10 +490,11 @@
       "noEmail": "Contul nu are încă un email: adaugă unul.",
       "linkFirst": "Adresa ta e cea de UPT și contul UPT nu e asociat, așa că am trimite un cod și acolo, iar emailul UPT pune des codurile noastre în Junk. Asociază întâi contul UPT: atunci doar noua adresă are nevoie de cod.",
       "linkFirstButton": "Asociază întâi contul UPT",
-      "wrongOrBurned": "Codul nu e corect sau nu mai poate fi folosit. Dacă tot nu merge, cere coduri noi.",
       "check": "Verifică codurile",
       "startAgain": "Între timp, contul s-a schimbat. Întoarce-te și începe din nou.",
-      "failed": "Emailul nu a fost schimbat. Încearcă din nou."
+      "failed": "Emailul nu a fost schimbat. Încearcă din nou.",
+      "sendNew": "Codul nu mai poate fi folosit (a expirat sau a avut prea multe încercări greșite): cere coduri noi.",
+      "sendNewOne": "Codul nu mai poate fi folosit (a expirat sau a avut prea multe încercări greșite): cere unul nou."
     }
   },
   "nudge": {

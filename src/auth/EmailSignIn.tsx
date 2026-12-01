@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler } from 'react-native'
 
-import { ApiError, problemType } from '@/api/client'
+import { problemType } from '@/api/client'
 import { currentLanguage } from '@/i18n'
 
 import { codeSent, CodeStep, EmailStep, type CodeSent } from './CodeFlow'
+import { movedAccount } from './refusals'
 import { sendEmailCode, signInWithEmailCode } from './signIn'
 
 /**
@@ -48,13 +49,14 @@ export function EmailSignIn({ onCancel }: { onCancel: () => void }) {
       describe={(error) => {
         // The account moved its email away from this address (api #76): say where it signs in now.
         if (problemType(error) !== 'account-uses-another-email') return null
-        const hint =
-          error instanceof ApiError
-            ? (error.body as { emailHint?: unknown } | null | undefined)?.emailHint
-            : null
-        return typeof hint === 'string' && hint !== ''
-          ? t('auth.code.movedTo', { email: hint })
-          : t('auth.code.movedNoHint')
+        // "or Continue with UPT" only when the account has UPT linked (api #78).
+        const { emailHint, uptLinked } = movedAccount(error)
+        if (emailHint) {
+          return uptLinked
+            ? t('auth.code.movedToUpt', { email: emailHint })
+            : t('auth.code.movedTo', { email: emailHint })
+        }
+        return uptLinked ? t('auth.code.movedNoHintUpt') : t('auth.code.movedNoHint')
       }}
       otherLabel={t('auth.code.otherEmail')}
       onResent={(next) => setSent({ ...sent, sent: next })}

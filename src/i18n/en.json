@@ -418,8 +418,10 @@
       "spam": "No email? Check your spam folder.",
       "otherEmail": "Use another email",
       "unavailable": "The email couldn't be sent right now. Try again in a few minutes.",
-      "movedTo": "Your account now signs in with {{email}} (or with Continue with UPT, if your UPT account is linked).",
-      "movedNoHint": "Your account now signs in with another address (or with Continue with UPT, if your UPT account is linked)."
+      "movedTo": "Your account now signs in with {{email}}.",
+      "movedNoHint": "Your account now signs in with another address.",
+      "movedToUpt": "Your account now signs in with {{email}} (or Continue with UPT).",
+      "movedNoHintUpt": "Your account now signs in with another address (or Continue with UPT)."
     },
     "upt": {
       "unlinkedTitle": "You unlinked this UPT account",
@@ -480,8 +482,7 @@
       "twoCodesTitle": "Enter both codes",
       "twoCodesAbout": "We sent a code to {{email}}, and one to your current address, {{current}}, to confirm it's you. They work for {{minutes}} minutes.",
       "codeFrom": "Code sent to {{email}}",
-      "wrong": "That code isn't right, or it has expired.",
-      "burned": "Too many wrong tries for this code. Send new codes.",
+      "wrong": "That code isn't right: check it and type it again.",
       "resend": "Send new codes",
       "resendIn": "Send new codes in {{seconds}} s",
       "unchanged": "That's already your account's email.",
@@ -489,10 +490,11 @@
       "noEmail": "This account has no email yet: add one instead.",
       "linkFirst": "Your email is your UPT address and UPT isn't linked, so we'd also send a code there, and UPT mail often files our codes as Junk. Link UPT first: then only the new address needs a code.",
       "linkFirstButton": "Link UPT first",
-      "wrongOrBurned": "That code isn't right, or it can't be used any more. If it keeps failing, send new codes.",
       "check": "Check the codes",
       "startAgain": "Your account changed in the meantime. Go back and start again.",
-      "failed": "The email wasn't changed. Try again."
+      "failed": "The email wasn't changed. Try again.",
+      "sendNew": "This code can't be used any more (it expired, or had too many wrong tries): send new codes.",
+      "sendNewOne": "This code can't be used any more (it expired, or had too many wrong tries): send a new one."
     }
   },
   "nudge": {
