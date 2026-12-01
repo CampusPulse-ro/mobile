@@ -21,6 +21,10 @@ export const queryClient = new QueryClient({
       // Kept in memory as long as it's kept on disk, or the stored copy would be dropped early.
       gcTime: OFFLINE_FOR_MS,
     },
+    // A write runs at once even when TanStack thinks the phone is offline (the web build, or NetInfo
+    // one day): without a connection it fails and the screen says so, instead of waiting, unseen,
+    // in a queue that isn't kept (#65).
+    mutations: { networkMode: 'always' },
   },
 })
 
@@ -116,5 +120,6 @@ function asRestored(client: PersistedClient): PersistedClient {
   const queries = client.clientState.queries.filter(
     (query) => Date.now() - query.state.dataUpdatedAt < OFFLINE_FOR_MS,
   )
-  return { ...client, clientState: { ...client.clientState, queries } }
+  // A copy saved before #65 may still hold a write: never restored, it could only fail unseen.
+  return { ...client, clientState: { ...client.clientState, queries, mutations: [] } }
 }
