@@ -1,7 +1,6 @@
 /**
  * The extension fields some refusals carry in their problem body, read through the contract's
- * schemas (`/openapi/v1.json`), so a renamed field fails the typecheck. Still checked at runtime: a
- * body can be missing or another shape (a bare 401, a proxy's error).
+ * schemas (`/openapi/v1.json`), so a renamed field fails the typecheck.
  */
 import { ApiError } from '@/api/http'
 import type { components } from '@/api/schema'
@@ -13,11 +12,26 @@ export type CodeField = Schemas['WrongCode']['field']
 /** One wrong code of `/me/email/change/verify`: which field, and whether only new codes help. */
 export type WrongCode = { field: CodeField; sendNew: boolean }
 
-/** The error's body as the problem schema `T`, every field optional until checked. */
-function body<T>(error: unknown): Partial<T> | null {
+/**
+ * A problem schema's fields with every value still `unknown`: a body can be missing or another
+ * shape (a bare 401, a proxy's error), so each value is checked before use. The names are the
+ * contract's.
+ */
+type Unchecked<T> = { [K in keyof T]?: unknown }
+
+function body<T>(error: unknown): Unchecked<T> | null {
   if (!(error instanceof ApiError)) return null
   const value = error.body
-  return typeof value === 'object' && value !== null ? (value as Partial<T>) : null
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Unchecked<T>)
+    : null
+}
+
+/** Every field a wrong code can name: a field the contract adds or renames fails the typecheck. */
+const FIELDS: Record<CodeField, true> = { code: true, currentCode: true }
+
+function isCodeField(value: unknown): value is CodeField {
+  return typeof value === 'string' && FIELDS[value as CodeField] === true
 }
 
 /**
@@ -25,15 +39,14 @@ function body<T>(error: unknown): Partial<T> | null {
  * or `expired` (expired, used, never sent): only new codes help. Both false: it was mistyped.
  */
 export function wrongCodes(error: unknown): WrongCode[] {
-  const listed: unknown = body<Schemas['WrongCodesProblem']>(error)?.wrongCodes
+  const listed = body<Schemas['WrongCodesProblem']>(error)?.wrongCodes
   if (!Array.isArray(listed)) return []
   const out: WrongCode[] = []
-  for (const entry of listed) {
-    const item: Partial<Schemas['WrongCode']> =
-      typeof entry === 'object' && entry !== null ? (entry as Partial<Schemas['WrongCode']>) : {}
-    const field = item.field
-    if (field !== 'code' && field !== 'currentCode') continue
-    out.push({ field, sendNew: item.burned === true || item.expired === true })
+  for (const entry of listed as unknown[]) {
+    if (typeof entry !== 'object' || entry === null) continue
+    const item = entry as Unchecked<Schemas['WrongCode']>
+    if (!isCodeField(item.field)) continue
+    out.push({ field: item.field, sendNew: item.burned === true || item.expired === true })
   }
   return out
 }
@@ -44,10 +57,8 @@ export function wrongCodes(error: unknown): WrongCode[] {
  */
 export function movedAccount(error: unknown): { emailHint: string; uptLinked: boolean } {
   const details = body<Schemas['AccountUsesAnotherEmailProblem']>(error)
-  return {
-    emailHint: typeof details?.emailHint === 'string' ? details.emailHint : '',
-    uptLinked: details?.uptLinked === true,
-  }
+  const hint = details?.emailHint
+  return { emailHint: typeof hint === 'string' ? hint : '', uptLinked: details?.uptLinked === true }
 }
 
 /**
