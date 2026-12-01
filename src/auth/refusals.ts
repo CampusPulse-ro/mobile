@@ -1,7 +1,7 @@
 /**
  * The details some refusals carry in their problem body (api PR #78). They are ProblemDetails
  * extensions, not in the OpenAPI document, so they're read here by hand, defensively: a body can be
- * missing (a bare 401, a proxy's error) or older.
+ * missing or another shape (a bare 401, a proxy's error).
  */
 import { ApiError } from '@/api/http'
 

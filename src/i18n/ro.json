@@ -483,6 +483,7 @@
       "twoCodesAbout": "Am trimis un cod la {{email}} și unul la adresa ta actuală, {{current}}, ca să confirmăm că ești tu. Sunt valabile {{minutes}} minute.",
       "codeFrom": "Codul trimis la {{email}}",
       "wrong": "Codul nu e corect: verifică-l și scrie-l din nou.",
+      "wrongSendNew": "Codul nu e corect, iar celălalt nu mai poate fi folosit: cere coduri noi.",
       "resend": "Trimite coduri noi",
       "resendIn": "Trimite coduri noi peste {{seconds}} s",
       "unchanged": "Aceasta e deja adresa contului tău.",

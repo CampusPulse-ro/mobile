@@ -184,11 +184,18 @@ function TwoCodesStep({
       // Each wrong code says its own state (api #78): send new codes, or check the code.
       const listed = wrongCodes(error)
       if (listed.length > 0) {
+        // One code needs new codes: retyping the other can't help (both are needed, and new codes
+        // replace both), so a mistyped one says so too and takes no focus.
+        const spent = listed.some((w) => w.sendNew)
         setWrong(
           Object.fromEntries(
             listed.map(({ field, sendNew }) => [
               field,
-              sendNew ? t('account.change.sendNew') : t('account.change.wrong'),
+              sendNew
+                ? t('account.change.sendNew')
+                : spent
+                  ? t('account.change.wrongSendNew')
+                  : t('account.change.wrong'),
             ]),
           ),
         )
@@ -200,8 +207,7 @@ function TwoCodesStep({
           ...before,
           ...Object.fromEntries(listed.map((w) => [w.field, ''])),
         }))
-        // Focus the first wrong field that can still take a code.
-        const open = listed.find((w) => !w.sendNew)?.field
+        const open = spent ? undefined : listed[0]?.field
         if (open) (open === 'code' ? newInput : currentInput).current?.focus()
       } else {
         setProblem(messages.verifyProblem(error, describe))

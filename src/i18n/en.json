@@ -483,6 +483,7 @@
       "twoCodesAbout": "We sent a code to {{email}}, and one to your current address, {{current}}, to confirm it's you. They work for {{minutes}} minutes.",
       "codeFrom": "Code sent to {{email}}",
       "wrong": "That code isn't right: check it and type it again.",
+      "wrongSendNew": "That code isn't right, and the other one can't be used any more: send new codes.",
       "resend": "Send new codes",
       "resendIn": "Send new codes in {{seconds}} s",
       "unchanged": "That's already your account's email.",
