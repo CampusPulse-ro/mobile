@@ -417,7 +417,8 @@
       "resent": "Un cod nou e pe drum. Doar cel mai recent funcționează.",
       "spam": "N-a venit emailul? Uită-te și în dosarul Spam.",
       "otherEmail": "Folosește alt email",
-      "unavailable": "Emailul nu a putut fi trimis acum. Încearcă din nou peste câteva minute."
+      "unavailable": "Emailul nu a putut fi trimis acum. Încearcă din nou peste câteva minute.",
+      "movedTo": "Contul tău se conectează acum cu {{email}} (sau cu „Continuă cu UPT”)."
     },
     "upt": {
       "unlinkedTitle": "Ai dezasociat acest cont UPT",
@@ -469,7 +470,25 @@
     "addEmailCodeTitle": "Introdu codul",
     "addEmailFailed": "Emailul nu a fost adăugat. Încearcă din nou.",
     "emailInUse": "Alt cont CampusPulse folosește deja această adresă.",
-    "emailAlreadyVerified": "Acest cont are deja un email."
+    "emailAlreadyVerified": "Acest cont are deja un email.",
+    "changeEmail": "Schimbă emailul",
+    "change": {
+      "title": "Schimbă adresa de email",
+      "about": "Codurile de conectare vor merge la noua adresă. Îi trimitem un cod ca să verificăm că e a ta.",
+      "codeTitle": "Introdu codul",
+      "twoCodesTitle": "Introdu ambele coduri",
+      "twoCodesAbout": "Am trimis un cod la {{email}} și unul la adresa ta actuală, {{current}}, ca să confirmăm că ești tu. Sunt valabile {{minutes}} minute.",
+      "codeFrom": "Codul trimis la {{email}}",
+      "wrong": "Codul nu e corect sau a expirat.",
+      "burned": "Prea multe încercări greșite pentru acest cod. Cere coduri noi.",
+      "resend": "Trimite coduri noi",
+      "resendIn": "Trimite coduri noi peste {{seconds}} s",
+      "unchanged": "Aceasta e deja adresa contului tău.",
+      "changed": "Între timp, adresa contului s-a schimbat. Începe din nou.",
+      "noEmail": "Contul nu are încă un email: adaugă unul.",
+      "linkFirst": "Adresa ta e cea de UPT și contul UPT nu e asociat, așa că am trimite un cod și acolo, iar emailul UPT pune des codurile noastre în Junk. Asociază întâi contul UPT: atunci doar noua adresă are nevoie de cod.",
+      "linkFirstButton": "Asociază întâi contul UPT"
+    }
   },
   "nudge": {
     "text": "Asociază-ți contul UPT ca termenele să apară automat",
@@ -525,7 +544,12 @@
     },
     "skip": "Sari peste",
     "done": "Gata",
-    "saveFailed": "Alegerile nu au putut fi salvate. Încearcă din nou."
+    "saveFailed": "Alegerile nu au putut fi salvate. Încearcă din nou.",
+    "codes": {
+      "title": "Unde să-ți trimitem codurile de conectare?",
+      "about": "Emailul UPT le pune des în Junk; o adresă personală (Gmail…) merge mai bine. O poți schimba mai târziu din Profil.",
+      "skip": "Sari peste"
+    }
   },
   "states": {
     "loadFailed": "Nu s-a putut încărca",

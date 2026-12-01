@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet } from 'react-native'
 
@@ -7,6 +8,7 @@ import { Screen } from '@/components/ui'
 import { space } from '@/theme'
 import { useProgrammes, useSettings } from '@/timetable'
 import { ChoiceList, ChoiceRow } from '@/timetable/Choice'
+import { takePersonalEmailOffer } from '@/auth/personalEmail'
 import { SetupHeader } from '@/timetable/SetupHeader'
 
 /** Setup step 1: the programme. Tapping one goes on to its years and groups. */
@@ -16,6 +18,11 @@ export default function ProgrammeStep() {
   const programmes = useProgrammes()
   const settings = useSettings()
   const current = settings.data?.studyGroup?.programmeCode
+
+  // Right after a first "Continue with UPT": the optional sign-in codes step, before the timetable.
+  useEffect(() => {
+    if (takePersonalEmailOffer()) router.push('/setup/codes')
+  }, [router])
 
   let body
   if (programmes.isPending) {

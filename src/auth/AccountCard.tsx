@@ -126,7 +126,14 @@ export function AccountCard({
             <Text style={styles.methodTitle}>{t('account.emailMethod')}</Text>
             <Muted>{email ? t('account.emailAbout') : t('account.noEmail')}</Muted>
             {email ? (
-              <Address value={email} />
+              <>
+                <Address value={email} />
+                <Button
+                  label={t('account.changeEmail')}
+                  variant="secondary"
+                  onPress={() => router.push('/change-email')}
+                />
+              </>
             ) : (
               <Button
                 label={t('account.addEmail')}

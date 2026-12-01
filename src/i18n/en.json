@@ -417,7 +417,8 @@
       "resent": "A new code is on its way. Only the latest one works.",
       "spam": "No email? Check your spam folder.",
       "otherEmail": "Use another email",
-      "unavailable": "The email couldn't be sent right now. Try again in a few minutes."
+      "unavailable": "The email couldn't be sent right now. Try again in a few minutes.",
+      "movedTo": "Your account now signs in with {{email}} (or Continue with UPT)."
     },
     "upt": {
       "unlinkedTitle": "You unlinked this UPT account",
@@ -469,7 +470,25 @@
     "addEmailCodeTitle": "Enter the code",
     "addEmailFailed": "The email wasn't added. Try again.",
     "emailInUse": "Another CampusPulse account already uses this address.",
-    "emailAlreadyVerified": "This account already has an email."
+    "emailAlreadyVerified": "This account already has an email.",
+    "changeEmail": "Change email",
+    "change": {
+      "title": "Change your email",
+      "about": "Sign-in codes will go to the new address. We'll email it a code to check it's yours.",
+      "codeTitle": "Enter the code",
+      "twoCodesTitle": "Enter both codes",
+      "twoCodesAbout": "We sent a code to {{email}}, and one to your current address, {{current}}, to confirm it's you. They work for {{minutes}} minutes.",
+      "codeFrom": "Code sent to {{email}}",
+      "wrong": "That code isn't right, or it has expired.",
+      "burned": "Too many wrong tries for this code. Send new codes.",
+      "resend": "Send new codes",
+      "resendIn": "Send new codes in {{seconds}} s",
+      "unchanged": "That's already your account's email.",
+      "changed": "Your account's email changed in the meantime. Start again.",
+      "noEmail": "This account has no email yet: add one instead.",
+      "linkFirst": "Your email is your UPT address and UPT isn't linked, so we'd also send a code there, and UPT mail often files our codes as Junk. Link UPT first: then only the new address needs a code.",
+      "linkFirstButton": "Link UPT first"
+    }
   },
   "nudge": {
     "text": "Link your UPT account to get your deadlines automatically",
@@ -525,7 +544,12 @@
     },
     "skip": "Skip",
     "done": "Done",
-    "saveFailed": "Couldn't save your choices. Try again."
+    "saveFailed": "Couldn't save your choices. Try again.",
+    "codes": {
+      "title": "Where should we send your sign-in codes?",
+      "about": "Your UPT mail often files them as Junk; a personal address (Gmail…) works better. You can change it later on Profile.",
+      "skip": "Skip"
+    }
   },
   "states": {
     "loadFailed": "Couldn't load this",

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 
@@ -303,6 +303,60 @@ export function CodeStep({
   )
 }
 
+/** Keeps a typed or pasted code's digits ("123 456" and "123-456" are still the code). */
+export function codeDigits(value: string): string {
+  return value.replace(/\D/g, '').slice(0, CODE_LENGTH)
+}
+
+export const CODE_DIGITS = CODE_LENGTH
+
+/**
+ * One 6-digit code field with its label and, under it, what's wrong with it: for a step that asks
+ * for two codes at once (changing the email of an account without UPT).
+ */
+export function CodeInput({
+  label,
+  value,
+  onChange,
+  problem,
+  editable = true,
+  autoFocus = false,
+  inputRef,
+}: {
+  label: string
+  value: string
+  onChange: (digits: string) => void
+  problem: string | null
+  editable?: boolean
+  autoFocus?: boolean
+  inputRef?: RefObject<TextInput | null>
+}) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        ref={inputRef}
+        value={value}
+        onChangeText={(text) => onChange(codeDigits(text))}
+        editable={editable}
+        autoFocus={autoFocus}
+        keyboardType="number-pad"
+        autoComplete={Platform.OS === 'ios' ? 'one-time-code' : 'off'}
+        textContentType="oneTimeCode"
+        placeholder={'0'.repeat(CODE_LENGTH)}
+        placeholderTextColor={color.inkMuted}
+        accessibilityLabel={label}
+        style={[styles.input, styles.code, problem !== null && styles.inputProblem]}
+      />
+      {problem ? (
+        <Text accessibilityLiveRegion="polite" style={styles.problem}>
+          {problem}
+        </Text>
+      ) : null}
+    </View>
+  )
+}
+
 export function BackLink({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation()
   return (
@@ -330,6 +384,8 @@ const styles = StyleSheet.create({
   back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   backText: { ...type.label, color: color.accent },
   pressed: { opacity: 0.7 },
+  field: { gap: space.sm },
+  label: { ...type.label, color: color.ink },
   small: { ...type.caption, color: color.inkMuted },
   input: {
     ...type.body,

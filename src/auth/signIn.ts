@@ -14,6 +14,7 @@ import { currentLanguage, type Language } from '@/i18n'
 
 import { meKey } from './account'
 import { microsoftAccessToken } from './microsoft'
+import { offerPersonalEmail } from './personalEmail'
 import { beginSession } from './session'
 import type { TokenResponse } from './tokens'
 
@@ -111,6 +112,8 @@ async function signInNow(accessToken: string) {
 }
 
 async function start(tokens: TokenResponse) {
+  // A new account made with its UPT address: the setup offers a personal one for codes.
+  offerPersonalEmail(tokens.isNew && tokens.user.emailIsUpt)
   await beginSession(tokens)
   // The sign-in already says who this is: Profile and the UPT banner need no request for it.
   queryClient.setQueryData(meKey, tokens.user)
