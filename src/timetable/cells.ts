@@ -1,18 +1,13 @@
 /**
- * How a calendar cell looks (the web's `cells.ts`): its subject's colours resolved to concrete
- * values (React Native has no `color-mix`), and which design it uses. A course is raised (fill,
- * sheen, shadow); a lab, seminar or project is flat and tonal.
+ * How a calendar cell looks (the web's `cells.ts`, its refined design, Sebastian's pick): its
+ * subject's colours resolved to concrete values (React Native has no `color-mix`). A course is
+ * raised (fill, sheen, shadow); a lab, seminar or project is flat and tonal; a past class keeps a
+ * hint of its colour, and the class on now shades the part already gone.
  */
 import { subjectColor } from '@/components/Shape'
 import { alpha, mix } from '@/design/mix'
 import { classKind, type Cls } from '@/shared/timetable/model'
 import { color } from '@/theme'
-
-/**
- * `plus`: D's raised cell refined (the web's default): a past class keeps a hint of its colour,
- * the class on now shades the part already gone. `d`: prototype D's cell as it was.
- */
-export type CellVariant = 'plus' | 'd'
 
 export const cellKind = (c: Cls) => (classKind(c) === 'course' ? 'course' : 'activity')
 
@@ -27,8 +22,8 @@ export interface CellLook {
 
 const cache = new Map<string, CellLook>()
 
-export function cellLook(tone: number, past: boolean, variant: CellVariant): CellLook {
-  const key = `${tone}:${past}:${variant}`
+export function cellLook(tone: number, past: boolean): CellLook {
+  const key = `${tone}:${past}`
   const hit = cache.get(key)
   if (hit) return hit
   const c = subjectColor(tone, 'color')
@@ -38,7 +33,7 @@ export function cellLook(tone: number, past: boolean, variant: CellVariant): Cel
         fill: color.surfaceContainerHigh,
         tint: color.surfaceContainer,
         line: color.outline,
-        edge: variant === 'plus' ? alpha(c, 0.28) : color.outlineVariant,
+        edge: alpha(c, 0.28),
         sheen: 'transparent',
         ink: color.onSurfaceVariant,
       }

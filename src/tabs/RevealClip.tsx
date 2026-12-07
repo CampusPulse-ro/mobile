@@ -4,11 +4,12 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { springs } from '@/design/motion'
+import { color } from '@/theme'
 
 import { tabTransition, useTabTransition, whenMeasured } from './transition'
 
 /**
- * The `calendar` variant of Today ↔ Week: the calendar is shown through a window that starts as
+ * Today ↔ Week: the calendar is shown through a window that starts as
  * today's column over the height of Today's class list, and widens both ways to the whole grid
  * while the hours unfold (`spatialDefault`); the calendar itself never moves, so the cells move
  * with it. Week → Today runs it backwards. Only the window's frame animates.
@@ -37,7 +38,7 @@ export function RevealClip({ children, height }: { children: ReactNode; height?:
   // visit mounts Week now); if they aren't in time, the transition ends and Week just shows.
   const ran = useRef(0)
   useEffect(() => {
-    if (!t || t.variant !== 'calendar' || ran.current === t.id) return
+    if (!t || ran.current === t.id) return
     if (t.to !== 'week' && t.from !== 'week') return
     ran.current = t.id
     const toWeek = t.to === 'week'
@@ -117,6 +118,7 @@ export function RevealClip({ children, height }: { children: ReactNode; height?:
 
 const styles = StyleSheet.create({
   outer: { flex: 1 },
-  clip: { position: 'absolute', overflow: 'hidden' },
+  // Opaque: Week is see-through during the transition, and Today fades out under the window.
+  clip: { position: 'absolute', overflow: 'hidden', backgroundColor: color.surface },
   content: { position: 'absolute' },
 })

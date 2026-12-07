@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Icon } from '@/components/Icon'
 import type { Semester } from './api'
@@ -14,10 +14,10 @@ import {
   type Now,
   type SubjectLook,
 } from '@/shared/timetable/model'
+import { Text } from '@/components/Text'
 import { color, type } from '@/theme'
 
 import { Cell, hourLabel } from './Cell'
-import type { CellVariant } from './cells'
 
 export const HOUR = 48
 export const TIME_COLUMN = 30
@@ -43,13 +43,11 @@ export const WeekGrid = memo(function WeekGrid({
   looks,
   semester,
   now,
-  variant,
   text,
   lifted = null,
   onOpen,
   header = true,
   register,
-  hidden,
   lite = false,
 }: {
   days: string[]
@@ -57,15 +55,12 @@ export const WeekGrid = memo(function WeekGrid({
   looks: Map<string, SubjectLook>
   semester: Semester | null | undefined
   now: Now
-  variant: CellVariant
   text: GridText
   lifted?: string | null
   onOpen?: (c: Cls, view: View | null) => void
   header?: boolean
   /** Registers each cell's view and each day column's view (Today ↔ Week, flights). */
   register?: (key: string, view: View | null) => void
-  /** Hidden cells (their copy is flying). */
-  hidden?: Set<string>
   lite?: boolean
 }) {
   const hours = gridHours(classes)
@@ -137,8 +132,7 @@ export const WeekGrid = memo(function WeekGrid({
                       top={top(c.start) + 1}
                       height={top(c.end) - top(c.start) - 3}
                       lane={lane}
-                      variant={variant}
-                      lifted={lifted === c.key || (hidden?.has(c.key) ?? false)}
+                      lifted={lifted === c.key}
                       register={register ? (key, v) => register(`cell:${key}`, v) : undefined}
                       lite={lite}
                       kindShort={text.kindShort(c)}

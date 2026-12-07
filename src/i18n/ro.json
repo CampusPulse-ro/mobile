@@ -783,22 +783,6 @@
     "project": "Proiect",
     "facultative": "Facult."
   },
-  "design": {
-    "title": "Opțiuni de design",
-    "open": "Opțiuni de design",
-    "openAbout": "Versiuni de previzualizare: compară cele două designuri alese și pe web",
-    "about": "Două designuri sunt încă în comparație, pe web și pe telefon. Alege unul ca să-l încerci; celălalt dispare după ce se face alegerea.",
-    "transition": "Azi → Săptămâna",
-    "calendar": "Tot calendarul",
-    "calendarAbout": "Calendarul crește din coloana zilei de azi",
-    "cells": "Doar celulele",
-    "cellsAbout": "Orele de azi zboară în celulele lor (prototipul D)",
-    "cell": "Celulele calendarului",
-    "refined": "Rafinate",
-    "refinedAbout": "Orele trecute își păstrează o urmă de culoare; ora în desfășurare umbrește partea trecută",
-    "d": "Ca în prototipul D",
-    "dAbout": "Celula ridicată a lui D, așa cum era"
-  },
   "nativeCheck": {
     "title": "Verificare nativă",
     "about": "Fiecare componentă nativă a acestei versiuni, de mână (doar versiunile de previzualizare).",

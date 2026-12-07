@@ -1,12 +1,13 @@
 import { useRef, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import { Icon, type IconName } from '@/components/Icon'
 import { LiveDot } from '@/components/LiveDot'
 import { usePress } from '@/components/press'
 import { ShapeBadge } from '@/components/Shape'
+import { Text } from '@/components/Text'
 import { WavyProgress } from '@/components/WavyProgress'
 import { hhmm } from '@/shared/timetable/dates'
 import {

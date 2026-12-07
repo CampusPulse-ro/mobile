@@ -58,6 +58,11 @@ export function TabScreen({
       opacity.set(withDelay(380, withSpring(0, springs.effectsFast)))
       return
     }
+    if (special && !focused && name === 'index') {
+      // Today fades out under Week (see-through meanwhile) as Week's title takes its title's place.
+      opacity.set(withSpring(0, springs.effectsDefault))
+      return
+    }
     if (focused) {
       if (reduced) {
         scale.set(1)

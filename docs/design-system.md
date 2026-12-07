@@ -106,8 +106,10 @@ subject looks) drives these phone pieces:
 | `ClassRow`, `ClassSheet`                      | a class in a list; in detail, as a bottom sheet (`?class=` on Today and Week)                                            |
 | `WeekGrid`, `Cell` (`cells.ts`), `WeekAgenda` | the week as raised calendar cells in lanes with the now line, or as a list by day                                        |
 | `SetupPrompt`, `SetupHeader`, `Choice`        | the timetable setup's pieces                                                                                             |
-| `compare.ts`                                  | Design options (preview builds): the Today → Week transition and the cell variant being compared                         |
 
-Today ↔ Week (`src/tabs/transition.ts`, `RevealClip`, `CellFlights`): switching between the two tabs,
-the shown day becomes its column in the week. Today registers its list and rows, Week its columns and
-cells; the coordinator measures them once laid out and never stalls (no measure in time: a plain switch).
+Today ↔ Week (`src/tabs/transition.ts`, `RevealClip`): switching between the two tabs, the whole
+calendar grows out of the shown day's column while Today fades out under the see-through Week, whose
+title takes the place of Today's and whose Week/Agenda control fades in after it; backwards on the way
+back. Today registers its class list, Week its columns; the coordinator measures them once laid out and
+never stalls (no measure in time: a plain switch). Week renders in the background soon after the app
+opens, so its first visit runs the transition too. The cells are the web's refined raised cells.

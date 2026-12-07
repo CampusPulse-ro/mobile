@@ -424,9 +424,6 @@ function DayClasses({
       runs.push({ classes: [c], breakBefore: runs.length === 0 ? null : gap })
     else runs[runs.length - 1].classes.push(c)
   }
-  const register = shown
-    ? (key: string, view: View | null) => tabTransition.register(`today:row:${key}`, view)
-    : undefined
   return (
     <View>
       <View style={styles.section}>
@@ -495,7 +492,6 @@ function DayClasses({
                   now={now}
                   look={looks.get(shortOf(c.o))}
                   onOpen={onOpen}
-                  register={register}
                   first={i === 0}
                   last={i === run.classes.length - 1}
                 />

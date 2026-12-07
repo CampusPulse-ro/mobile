@@ -783,22 +783,6 @@
     "project": "Project",
     "facultative": "Facult."
   },
-  "design": {
-    "title": "Design options",
-    "open": "Design options",
-    "openAbout": "Preview builds: compare the two designs being chosen on the web too",
-    "about": "Two designs are still being compared, on the web as on the phone. Pick one to try it; the other goes once one is chosen.",
-    "transition": "Today → Week",
-    "calendar": "The whole calendar",
-    "calendarAbout": "The calendar grows out of today's column",
-    "cells": "Only the cells",
-    "cellsAbout": "Today's classes fly into their cells (prototype D)",
-    "cell": "Calendar cells",
-    "refined": "Refined",
-    "refinedAbout": "Past classes keep a hint of their colour; the class on now shades the part already gone",
-    "d": "As in prototype D",
-    "dAbout": "D's raised cell as it was"
-  },
   "nativeCheck": {
     "title": "Native check",
     "about": "Each native piece of this app version, by hand (preview builds only).",

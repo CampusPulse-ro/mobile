@@ -15,6 +15,9 @@ const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
  * A number whose digits roll to their new value (the web's NumberFlow, by hand): each digit is a
  * column of 0–9 moved to its value (`spatialDefault`), tabular, so the width never jumps. Under
  * "Remove animations" the digits change in place. Decorative: the card says the number in words.
+ * Never scaled with the system font size: the column moves in steps of `lineHeight`, and Android
+ * scales a text's line height even past `maxFontSizeMultiplier` (at 130 % the digits slid out of
+ * their slots). The badge it sits in is a fixed size anyway.
  */
 export function NumberRoll({ value, style }: { value: number; style: TextStyle }) {
   const text = String(Math.max(0, Math.round(value)))
@@ -55,12 +58,12 @@ function Digit({
   return (
     <View style={[styles.clip, { height: lineHeight }]}>
       {/* The widest digit sizes the box, so the column never changes width. */}
-      <Text style={[style, styles.ghost, { lineHeight }]} maxFontSizeMultiplier={1}>
+      <Text style={[style, styles.ghost, { lineHeight }]} allowFontScaling={false}>
         {'0'}
       </Text>
       <Animated.View style={[styles.column, column]}>
         {DIGITS.map((d) => (
-          <Text key={d} style={[style, { lineHeight }]} maxFontSizeMultiplier={1}>
+          <Text key={d} style={[style, { lineHeight }]} allowFontScaling={false}>
             {d}
           </Text>
         ))}

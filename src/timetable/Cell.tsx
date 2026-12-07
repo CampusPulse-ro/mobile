@@ -1,5 +1,5 @@
 import { memo, useRef } from 'react'
-import { Platform, Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native'
+import { Platform, Pressable, StyleSheet, View, type DimensionValue } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import Animated, {
   useAnimatedStyle,
@@ -9,13 +9,14 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { Icon } from '@/components/Icon'
+import { Text } from '@/components/Text'
 import { springs } from '@/design/motion'
 import { mix } from '@/design/mix'
 import { hhmm } from '@/shared/timetable/dates'
 import { classKind, KIND_ICON, shortOf, type Cls, type Phase } from '@/shared/timetable/model'
 import { color, shadow } from '@/theme'
 
-import { cellKind, cellLook, type CellVariant } from './cells'
+import { cellKind, cellLook } from './cells'
 
 export interface CellProps {
   c: Cls
@@ -26,7 +27,6 @@ export interface CellProps {
   top: number
   height: number
   lane: { lane: number; lanes: number }
-  variant: CellVariant
   /** Hidden while it is up in the class sheet as its header (the flight lands back here). */
   lifted?: boolean
   kindShort: string
@@ -54,7 +54,6 @@ export const Cell = memo(function Cell({
   top,
   height,
   lane,
-  variant,
   lifted = false,
   kindShort,
   noRoom,
@@ -65,7 +64,7 @@ export const Cell = memo(function Cell({
 }: CellProps) {
   const reduced = useReducedMotion()
   const pressed = useSharedValue(0)
-  const look = cellLook(tone, phase === 'past', variant)
+  const look = cellLook(tone, phase === 'past')
   const course = cellKind(c) === 'course'
   const gap = lane.lanes > 1 ? 2 : 0
   const left: DimensionValue = `${(lane.lane / lane.lanes) * 100}%`
@@ -75,7 +74,7 @@ export const Cell = memo(function Cell({
   const ref = useRef<View>(null)
 
   const press = useAnimatedStyle(() => ({
-    borderRadius: variant === 'plus' ? RADIUS - 3 * pressed.get() : RADIUS,
+    borderRadius: RADIUS - 3 * pressed.get(),
     transform: [{ scale: 1 - 0.02 * pressed.get() }],
   }))
 
@@ -131,7 +130,7 @@ export const Cell = memo(function Cell({
         ]}
       >
         {course && !lite && phase !== 'past' ? <Sheen color={look.ink} /> : null}
-        {now && variant === 'plus' ? (
+        {now ? (
           <View
             style={[
               styles.elapsed,

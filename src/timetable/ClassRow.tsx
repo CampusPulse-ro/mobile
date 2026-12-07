@@ -1,11 +1,12 @@
 import { memo, useRef } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useTranslation } from 'react-i18next'
 
 import { Icon } from '@/components/Icon'
 import { usePress } from '@/components/press'
 import { SubjectAvatar } from '@/components/Shape'
+import { Text } from '@/components/Text'
 import { hhmm } from '@/shared/timetable/dates'
 import {
   classKind,
@@ -30,7 +31,6 @@ export const ClassRow = memo(function ClassRow({
   now,
   look,
   onOpen,
-  register,
   first = false,
   last = false,
 }: {
@@ -38,8 +38,6 @@ export const ClassRow = memo(function ClassRow({
   now: Now
   look: SubjectLook | undefined
   onOpen: (c: Cls, view: View | null) => void
-  /** Registers the row's view (Today → Week's cells variant). */
-  register?: (key: string, view: View | null) => void
   first?: boolean
   last?: boolean
 }) {
@@ -58,10 +56,7 @@ export const ClassRow = memo(function ClassRow({
       {...press.handlers}
     >
       <View
-        ref={(view) => {
-          ref.current = view
-          register?.(c.key, view)
-        }}
+        ref={ref}
         collapsable={false}
         style={[
           styles.row,

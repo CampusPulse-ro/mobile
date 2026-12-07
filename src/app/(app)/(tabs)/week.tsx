@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, RefreshControl, StyleSheet, View } from 'react-native'
 import Animated, {
+  interpolate,
   useAnimatedRef,
   useAnimatedStyle,
   useReducedMotion,
@@ -35,16 +36,13 @@ import {
   weekOf,
   type Cls,
 } from '@/shared/timetable/model'
-import { registerCellLook } from '@/tabs/CellFlights'
 import { RevealClip } from '@/tabs/RevealClip'
 import { useTabReselect } from '@/tabs/reselect'
 import { tabTransition, useTabTransition } from '@/tabs/transition'
 import { color, radius, space } from '@/theme'
 import { useMyTimetable, useSemester, useSettings } from '@/timetable'
-import { cellLook } from '@/timetable/cells'
 import { ClassSheet } from '@/timetable/ClassSheet'
 import { WeekAgenda } from '@/timetable/WeekAgenda'
-import { useDesignOptions } from '@/timetable/compare'
 import { useCampusNow, useClassLabel, useSubjectLooks, useTimetableText } from '@/timetable/hooks'
 import { HOUR, WeekGrid, type GridText } from '@/timetable/WeekGrid'
 
@@ -68,7 +66,6 @@ export default function WeekScreen() {
   const now = useCampusNow()
   const settings = useSettings()
   const semester = useSemester()
-  const options = useDesignOptions()
   const bar = useAppBarScroll()
   const scroll = useAnimatedRef<Animated.ScrollView>()
   useTabReselect('week', () => scroll.current?.scrollTo({ y: 0, animated: true }))
@@ -100,35 +97,47 @@ export default function WeekScreen() {
   const looks = useSubjectLooks(classes)
   const transition = useTabTransition()
 
-  // Today ↔ Week: which week this tab shows, and how today's classes look as cells (the cells
-  // variant flies Today's rows into them, the cells hidden meanwhile).
+  // Today ↔ Week: which week this tab shows (the transition runs when Today's day is in it).
   useEffect(() => {
     tabTransition.setWeek(view === 'grid' ? monday : null)
   }, [monday, view])
+
+  // Today → Week, besides the calendar growing out of today's column (RevealClip): this screen is
+  // see-through meanwhile, so Today fades out under it; the title takes the place of Today's
+  // (they sit in the same spot) and the Week/Agenda control fades in after it. Week → Today runs it
+  // backwards. Any other way here (another tab, a link) shows it all at once.
+  const ownTransition =
+    transition != null && (transition.to === 'week' || transition.from === 'week')
+  const [focused, setFocused] = useState(false)
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true)
+      return () => setFocused(false)
+    }, []),
+  )
+  const intro = useSharedValue(1)
+  const introFor = useRef(0)
   useEffect(() => {
-    for (const c of classes) {
-      const look = cellLook(looks.get(shortOf(c.o))?.tone ?? 4, false, options.cells)
-      registerCellLook({
-        key: c.key,
-        title: c.o.subject,
-        short: shortOf(c.o),
-        cellFill: look.fill,
-        cellInk: look.ink,
-      })
+    if (!transition || introFor.current === transition.id) return
+    introFor.current = transition.id
+    if (reduced) return
+    if (transition.to === 'week') {
+      intro.set(0)
+      intro.set(withSpring(1, springs.effectsDefault))
+    } else if (transition.from === 'week') {
+      intro.set(withSpring(0, springs.effectsFast))
     }
-  }, [classes, looks, options.cells])
-  const flying = transition?.variant === 'cells' ? new Set(transition.rows.keys()) : undefined
-  // The cells variant: the grid fades in in place while today's rows fly into their cells.
-  const gridOpacity = useSharedValue(1)
-  const fadedFor = useRef(0)
-  useEffect(() => {
-    if (!transition || transition.variant !== 'cells' || transition.to !== 'week') return
-    if (fadedFor.current === transition.id) return
-    fadedFor.current = transition.id
-    gridOpacity.set(0)
-    gridOpacity.set(withSpring(1, springs.effectsDefault))
-  }, [transition, gridOpacity])
-  const gridFade = useAnimatedStyle(() => ({ opacity: gridOpacity.get() }))
+  }, [transition, reduced, intro])
+  useFocusEffect(
+    useCallback(() => {
+      if (tabTransition.get()?.to !== 'week') intro.set(1)
+    }, [intro]),
+  )
+  const titleStyle = useAnimatedStyle(() => ({ opacity: intro.get() }))
+  const controlStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(intro.get(), [0.35, 1], [0, 1], 'clamp'),
+    transform: [{ translateY: interpolate(intro.get(), [0.35, 1], [8, 0], 'clamp') }],
+  }))
 
   // TalkBack's first visit opens in Agenda (Google Calendar does the same), said once. On focus,
   // not mount: the tab renders in the background before its first visit (and `setParams` acts on
@@ -257,11 +266,7 @@ export default function WeekScreen() {
       <View style={styles.views} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {/* Only the shown view is in TalkBack's reach (the other waits off screen). */}
         <Animated.View
-          style={[
-            view === 'grid' ? null : styles.behind,
-            gridStyle,
-            transition?.variant === 'cells' ? gridFade : null,
-          ]}
+          style={[view === 'grid' ? null : styles.behind, gridStyle]}
           importantForAccessibility={view === 'grid' ? 'auto' : 'no-hide-descendants'}
           accessibilityElementsHidden={view !== 'grid'}
         >
@@ -281,7 +286,6 @@ export default function WeekScreen() {
                     looks={looks}
                     semester={semester.data}
                     now={now}
-                    variant={options.cells}
                     text={gridText}
                     onOpen={open}
                     register={
@@ -289,7 +293,6 @@ export default function WeekScreen() {
                         ? (key, v) => tabTransition.register(`week:${key}`, v)
                         : undefined
                     }
-                    hidden={i === offset ? flying : undefined}
                   />
                 </View>
               )}
@@ -325,7 +328,7 @@ export default function WeekScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, focused && !ownTransition ? styles.opaque : null]}>
       <Animated.ScrollView
         ref={scroll}
         onScroll={bar.onScroll}
@@ -341,23 +344,25 @@ export default function WeekScreen() {
           />
         }
       >
-        <LargeTitle
-          title={title}
-          subtitle={subtitle}
-          onBottom={setTitleBottom}
-          below={
-            offset !== 0 ? (
-              <View style={styles.back}>
-                <Chip
-                  kind="assist"
-                  icon="today"
-                  label={t('week.backToThisWeek')}
-                  onPress={() => goWeek(0)}
-                />
-              </View>
-            ) : null
-          }
-        />
+        <Animated.View style={titleStyle}>
+          <LargeTitle
+            title={title}
+            subtitle={subtitle}
+            onBottom={setTitleBottom}
+            below={
+              offset !== 0 ? (
+                <View style={styles.back}>
+                  <Chip
+                    kind="assist"
+                    icon="today"
+                    label={t('week.backToThisWeek')}
+                    onPress={() => goWeek(0)}
+                  />
+                </View>
+              ) : null
+            }
+          />
+        </Animated.View>
         <View style={styles.body}>
           {talkbackNote ? (
             <Banner
@@ -369,15 +374,17 @@ export default function WeekScreen() {
             </Banner>
           ) : null}
           {group ? (
-            <Segmented
-              label={t('week.view')}
-              value={view}
-              onChange={setView}
-              options={[
-                { value: 'grid', label: t('week.calendar'), icon: 'calendarViewWeek' },
-                { value: 'agenda', label: t('week.agenda'), icon: 'viewAgenda' },
-              ]}
-            />
+            <Animated.View style={controlStyle}>
+              <Segmented
+                label={t('week.view')}
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: 'grid', label: t('week.calendar'), icon: 'calendarViewWeek' },
+                  { value: 'agenda', label: t('week.agenda'), icon: 'viewAgenda' },
+                ]}
+              />
+            </Animated.View>
           ) : null}
           {body}
         </View>
@@ -417,7 +424,9 @@ export default function WeekScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.surface },
+  // See-through during Today ↔ Week (Today fades under it); the calendar's window is opaque.
+  screen: { flex: 1 },
+  opaque: { backgroundColor: color.surface },
   body: { paddingHorizontal: space.md, gap: space.md },
   back: { flexDirection: 'row', marginTop: space.md },
   views: { overflow: 'hidden' },

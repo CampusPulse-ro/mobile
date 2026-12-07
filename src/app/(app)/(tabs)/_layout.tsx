@@ -6,12 +6,10 @@ import { StyleSheet, View, type GestureResponderEvent } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 
 import { useServerSync } from '@/campusVirtual/useServerSync'
-import { CellFlights } from '@/tabs/CellFlights'
 import { NavBar, NavItem, type NavItemProps } from '@/tabs/NavBar'
 import { emitReselect } from '@/tabs/reselect'
 import { TabScreen } from '@/tabs/TabScreen'
 import { tabTransition } from '@/tabs/transition'
-import { getDesignOptions } from '@/timetable/compare'
 
 type Tab = 'index' | 'week' | 'deadlines'
 
@@ -61,7 +59,6 @@ export default function TabsLayout() {
             ) : null
           }
         />
-        <CellFlights />
       </View>
       <TabList asChild>
         <NavBar>
@@ -116,7 +113,7 @@ const Trigger = forwardRef<
     const pair =
       (current === 'index' && target === 'week') || (current === 'week' && target === 'index')
     if (pair && !reduced && !tabTransition.get()) {
-      await tabTransition.start(current, target, getDesignOptions().transition)
+      await tabTransition.start(current, target)
     }
     onPress?.(e)
   }

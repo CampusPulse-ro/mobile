@@ -34,7 +34,6 @@ export const apiBase: string = resolveApiBase()
 
 /**
  * A preview build (the `preview` update channel, against stage), a local build or development:
- * shows the screens for testers (Profile → Native check, and Design options while two designs are
- * compared). Production builds never do.
+ * shows the screens for testers (Profile → Native check). Production builds never do.
  */
 export const previewBuild: boolean = __DEV__ || apiBase === STAGE_API || LOCAL_API.test(apiBase)
