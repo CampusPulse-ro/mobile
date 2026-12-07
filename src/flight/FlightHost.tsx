@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import Animated, {
   interpolate,
@@ -21,6 +21,8 @@ import { flights, useFlight } from './store'
 const HAND_OVER = 0.6
 /** Share of the growth after which the surface may fade to reveal the landed screen. */
 const SETTLED = 0.97
+/** A closing flight goes home after this long even if the screen never reported it was gone. */
+const AWAY_FALLBACK = 500
 
 /**
  * Draws the flight above the navigator (it is rendered after the root Stack, filling the window,
@@ -58,21 +60,26 @@ export function FlightHost() {
   const phase = flight?.phase
   const landed = flight?.landed ?? false
 
-  // A new flight (open or close): set the ends and run it.
+  // A new flight (open or close): set the ends and run it, once per flight (the flight object
+  // changes again when it lands; that must not restart it).
+  const started = useRef(0)
+  const awayFallback = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const goneHome = useRef(0)
   useEffect(() => {
-    if (!flight || flight.phase === 'open') return
+    if (!flight || flight.phase === 'open' || started.current === flight.id) return
+    started.current = flight.id
     const o = flight.origin.rect
     const to = flight.to ?? { x: 0, y: 0, ...size }
-    x0.value = o.x
-    y0.value = o.y
-    w0.value = o.width
-    h0.value = o.height
-    r0.value = flight.origin.radius
-    x1.value = to.x
-    y1.value = to.y
-    w1.value = to.width
-    h1.value = to.height
-    r1.value = flight.toRadius
+    x0.set(o.x)
+    y0.set(o.y)
+    w0.set(o.width)
+    h0.set(o.height)
+    r0.set(flight.origin.radius)
+    x1.set(to.x)
+    y1.set(to.y)
+    w1.set(to.width)
+    h1.set(to.height)
+    r1.set(flight.toRadius)
     if (reduced) {
       // No flight: hand over at once; the screen fades in on its own.
       flight.onHandOver?.()
@@ -81,54 +88,88 @@ export function FlightHost() {
       return
     }
     if (flight.phase === 'opening') {
-      handedOver.value = false
-      opacity.value = 1
-      p.value = 0
-      fill.value = 0
-      flightId.value = flight.id
-      p.value = withSpring(1, springs.spatialDefault)
-      fill.value = withSpring(1, springs.effectsSlow)
+      handedOver.set(false)
+      opacity.set(1)
+      p.set(0)
+      fill.set(0)
+      flightId.set(flight.id)
+      p.set(withSpring(1, springs.spatialDefault))
+      fill.set(withSpring(1, springs.effectsSlow))
     } else {
-      // Closing: cover the screen first, then pop beneath on the next frame and shrink home.
-      p.value = 1
-      fill.value = 1
-      opacity.value = 1
-      handedOver.value = true
+      // Closing: cover the screen, pop it beneath once the cover has been drawn (two frames), and
+      // go home once it is gone (the effect below).
+      p.set(1)
+      fill.set(1)
+      opacity.set(1)
+      handedOver.set(true)
       const pop = flight.onHandOver
-      const home = flight.landed
-      // Two frames with the cover drawn before the pop, so the previous screen never shows bare.
-      const afterTwoFrames = (run: () => void) =>
-        requestAnimationFrame(() => requestAnimationFrame(run))
-      afterTwoFrames(() => {
-        pop?.()
-        if (home) {
-          p.value = withSpring(0, springs.spatialDefault, (done) => {
-            if (done) scheduleOnRN(flights.clear)
-          })
-          fill.value = withSpring(0, springs.effectsSlow)
-        } else {
-          opacity.value = withSpring(0, springs.effectsDefault, (done) => {
-            if (done) scheduleOnRN(flights.clear)
-          })
-        }
-      })
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          pop?.()
+          awayFallback.current = setTimeout(flights.away, AWAY_FALLBACK)
+        }),
+      )
     }
-    // The flight object changes when it lands; only a new id restarts the animation.
-  }, [id])
+  }, [
+    flight,
+    size,
+    reduced,
+    x0,
+    y0,
+    w0,
+    h0,
+    r0,
+    x1,
+    y1,
+    w1,
+    h1,
+    r1,
+    p,
+    fill,
+    opacity,
+    handedOver,
+    flightId,
+  ])
+
+  // Closing, and the screen is gone: one more frame (its removal drawn), then shrink into the row
+  // or fade where there is none. Starting at the pop showed the screen around the shrinking surface
+  // for a few frames on a slow phone (the pop takes a render and a native transaction).
+  const away = flight?.away ?? false
+  useEffect(() => {
+    if (phase !== 'closing' || !away || goneHome.current === id) return
+    goneHome.current = id
+    clearTimeout(awayFallback.current)
+    requestAnimationFrame(() => {
+      if (landed) {
+        p.set(
+          withSpring(0, springs.spatialDefault, (done) => {
+            if (done) scheduleOnRN(flights.clear)
+          }),
+        )
+        fill.set(withSpring(0, springs.effectsSlow))
+      } else {
+        opacity.set(
+          withSpring(0, springs.effectsDefault, (done) => {
+            if (done) scheduleOnRN(flights.clear)
+          }),
+        )
+      }
+    })
+  }, [phase, away, id, landed, p, fill, opacity])
 
   // Hand over at 60 % of the growth.
   const handOver = () => flights.get()?.onHandOver?.()
   useAnimatedReaction(
-    () => p.value,
+    () => p.get(),
     (value) => {
-      if (!handedOver.value && value >= HAND_OVER) {
-        handedOver.value = true
+      if (!handedOver.get() && value >= HAND_OVER) {
+        handedOver.set(true)
         scheduleOnRN(handOver)
       }
       // Nearly there (the spring's long tail isn't worth waiting for): ready to reveal.
-      if (flightId.value !== 0 && value >= SETTLED) {
-        scheduleOnRN(setSettledId, flightId.value)
-        flightId.value = 0
+      if (flightId.get() !== 0 && value >= SETTLED) {
+        scheduleOnRN(setSettledId, flightId.get())
+        flightId.set(0)
       }
     },
   )
@@ -136,26 +177,28 @@ export function FlightHost() {
   // Landed and settled: fade the surface and reveal the screen.
   useEffect(() => {
     if (phase !== 'opening' || !landed || settledId !== id) return
-    opacity.value = withSpring(0, springs.effectsDefault, (done) => {
-      if (done) scheduleOnRN(flights.opened)
-    })
+    opacity.set(
+      withSpring(0, springs.effectsDefault, (done) => {
+        if (done) scheduleOnRN(flights.opened)
+      }),
+    )
   }, [phase, landed, settledId, id, opacity])
 
   const fromFill = flight?.origin.fill ?? 'transparent'
   const toFill = flight?.toFill ?? 'transparent'
   const surface = useAnimatedStyle(() => ({
-    left: x0.value + (x1.value - x0.value) * p.value,
-    top: y0.value + (y1.value - y0.value) * p.value,
-    width: w0.value + (w1.value - w0.value) * p.value,
-    height: h0.value + (h1.value - h0.value) * p.value,
-    borderRadius: Math.max(0, r0.value + (r1.value - r0.value) * p.value),
-    backgroundColor: interpolateColor(fill.value, [0, 1], [fromFill, toFill]),
-    opacity: opacity.value,
+    left: x0.get() + (x1.get() - x0.get()) * p.get(),
+    top: y0.get() + (y1.get() - y0.get()) * p.get(),
+    width: w0.get() + (w1.get() - w0.get()) * p.get(),
+    height: h0.get() + (h1.get() - h0.get()) * p.get(),
+    borderRadius: Math.max(0, r0.get() + (r1.get() - r0.get()) * p.get()),
+    backgroundColor: interpolateColor(fill.get(), [0, 1], [fromFill, toFill]),
+    opacity: opacity.get(),
   }))
   const copy = useAnimatedStyle(() => ({
-    opacity: interpolate(p.value, [0, 0.35], [1, 0], 'clamp'),
-    width: w0.value,
-    height: h0.value,
+    opacity: interpolate(p.get(), [0, 0.35], [1, 0], 'clamp'),
+    width: w0.get(),
+    height: h0.get(),
   }))
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -180,11 +223,11 @@ export function useLandingFade() {
   const reduced = useReducedMotion()
   const opacity = useSharedValue(0)
   useEffect(() => {
-    opacity.value = reduced
-      ? withTiming(1, fade)
-      : withDelay(70, withSpring(1, springs.effectsDefault))
+    opacity.set(
+      reduced ? withTiming(1, fade) : withDelay(70, withSpring(1, springs.effectsDefault)),
+    )
   }, [opacity, reduced])
-  return useAnimatedStyle(() => ({ opacity: opacity.value }))
+  return useAnimatedStyle(() => ({ opacity: opacity.get() }))
 }
 
 const styles = StyleSheet.create({

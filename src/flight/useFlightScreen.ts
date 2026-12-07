@@ -16,7 +16,8 @@ interface TransitionEvents {
  * native stack's `transitionEnd` (its appearance has been drawn; a layout alone is too early, and the
  * screen beneath showed through on a slow phone), then one more frame; a fallback after 800 ms. Its
  * `close` (the back arrow, and system Back) runs the flight home into the row it came from,
- * re-measured, or just goes back when it came without one.
+ * re-measured, or just goes back when it came without one; the flight starts home once this screen
+ * has unmounted.
  */
 export function useFlightScreen(originKey: string, originFill: string) {
   const router = useRouter()
@@ -46,6 +47,8 @@ export function useFlightScreen(originKey: string, originFill: string) {
     const rect = await measure(flights.view(originKey))
     flights.close({ pop: () => router.back(), rect, fill: originFill })
   }
+  // Gone: a closing flight may now shrink home without this screen showing around it.
+  useEffect(() => () => flights.away(), [])
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       const flight = flights.get()

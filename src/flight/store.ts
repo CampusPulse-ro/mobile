@@ -38,6 +38,8 @@ export interface Flight {
   onHandOver?: () => void
   /** The destination screen has laid out: the flight may fade and reveal it. */
   landed: boolean
+  /** Closing: the destination screen is gone (unmounted), so the surface may shrink home. */
+  away: boolean
   /** Counter so a new flight restarts the host's animation. */
   id: number
 }
@@ -85,6 +87,7 @@ export const flights = {
       phase: 'opening',
       onHandOver: spec.onHandOver,
       landed: false,
+      away: false,
       id: nextId++,
     })
   },
@@ -98,8 +101,8 @@ export const flights = {
   },
   /**
    * Back from the destination: the host covers the screen with the flight surface, `pop` reveals
-   * the previous screen beneath with no animation, then the surface shrinks into the row's current
-   * rect (`rect`, re-measured), or fades if the row is gone.
+   * the previous screen beneath with no animation, and once that screen is gone (`away`) the
+   * surface shrinks into the row's current rect (`rect`, re-measured), or fades if the row is gone.
    */
   close(spec: { pop: () => void; rect: Rect | null; fill: string }) {
     if (!flight) {
@@ -113,8 +116,13 @@ export const flights = {
       toFill: spec.fill,
       onHandOver: spec.pop,
       landed: spec.rect != null,
+      away: false,
       id: nextId++,
     })
+  },
+  /** The destination screen unmounted (or a fallback gave up waiting): a closing flight goes home. */
+  away() {
+    if (flight && flight.phase === 'closing' && !flight.away) set({ ...flight, away: true })
   },
   clear() {
     set(null)
