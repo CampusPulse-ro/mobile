@@ -1,9 +1,4 @@
 {
-  "tabs": {
-    "today": "Today",
-    "timetable": "Timetable",
-    "profile": "Profile"
-  },
   "today": {
     "title": "Today",
     "about": "Your classes and deadlines for today.",
@@ -601,5 +596,51 @@
     "delete": "Delete",
     "failedTitle": "Not deleted",
     "failed": "Your account wasn't deleted. Check your connection and try again."
+  },
+  "nav": {
+    "today": "Today",
+    "week": "Week",
+    "deadlines": "Deadlines",
+    "courses": "Courses",
+    "messages": "Messages",
+    "profile": "Profile and settings",
+    "back": "Back",
+    "position": "tab, {{index}} of {{count}}"
+  },
+  "widget": {
+    "inClass": "In class now",
+    "until": "until {{time}}",
+    "next": "Next class",
+    "todayAt": "today {{time}}",
+    "tomorrowAt": "tomorrow {{time}}",
+    "inDaysAt_one": "in {{count}} day, {{time}}",
+    "inDaysAt_few": "in {{count}} days, {{time}}",
+    "inDaysAt_other": "in {{count}} days, {{time}}",
+    "noneTitle": "No classes coming up",
+    "noneBody": "Nothing in the timetable for the next weeks.",
+    "noDataTitle": "Your next class shows here",
+    "noDataBody": "Open CampusPulse once, and your timetable comes along.",
+    "noRoom": "No room"
+  },
+  "nativeCheck": {
+    "title": "Native check",
+    "about": "Each native piece of this app version, by hand (preview builds only).",
+    "missing": "This app build has no CampusPulse native module.",
+    "files": "Files",
+    "download": "Save a test file to Downloads",
+    "openWith": "Open with…",
+    "pdf": "Open a PDF in the native viewer",
+    "scan": "Scan a document",
+    "system": "System",
+    "shareTarget": "Share → CampusPulse in other apps",
+    "shared": "Read what was shared",
+    "countdown": "Countdown notification",
+    "countdownText": "90 seconds, counting down by itself",
+    "upload": "Background upload (3 MB)",
+    "uploadUrl": "Upload URL",
+    "widget": "Redraw the Next class widget",
+    "haptics": "Haptics: selection, toggle, success, reject, long press",
+    "open": "Native check",
+    "openAbout": "Preview builds: try each native piece of 0.2.0"
   }
 }

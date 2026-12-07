@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'ro.campuspulse'
+version = '0.2.0'
+
+android {
+  namespace "ro.campuspulse.device"
+  defaultConfig {
+    versionCode 1
+    versionName '0.2.0'
+  }
+}
+
+dependencies {
+  // The versions the app already ships (expo-background-task, React Native, expo-modules-core).
+  implementation 'androidx.work:work-runtime-ktx:2.9.1'
+  implementation 'com.squareup.okhttp3:okhttp:4.9.2'
+  implementation 'androidx.core:core-ktx:1.17.0'
+  // Google's document scanner (Play services; the module downloads on first use).
+  implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1'
+}

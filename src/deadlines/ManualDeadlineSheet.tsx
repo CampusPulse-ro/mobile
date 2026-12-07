@@ -7,7 +7,7 @@ import { ApiError } from '@/api/client'
 import { BottomSheet, SheetField } from '@/components/BottomSheet'
 import { Button } from '@/components/ui'
 import { useDateTimeFormat } from '@/i18n/format'
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 import { useNow } from '@/timetable/classes'
 
 import { useDeleteDeadline, useSetDeadlineDone, type ManualDeadline } from './manual'

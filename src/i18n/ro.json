@@ -1,9 +1,4 @@
 {
-  "tabs": {
-    "today": "Azi",
-    "timetable": "Orar",
-    "profile": "Profil"
-  },
   "today": {
     "title": "Azi",
     "about": "Orele și termenele limită de azi.",
@@ -601,5 +596,51 @@
     "delete": "Șterge",
     "failedTitle": "Contul nu a fost șters",
     "failed": "Contul nu a fost șters. Verifică conexiunea și încearcă din nou."
+  },
+  "nav": {
+    "today": "Azi",
+    "week": "Săptămâna",
+    "deadlines": "Termene",
+    "courses": "Cursuri",
+    "messages": "Mesaje",
+    "profile": "Profil și setări",
+    "back": "Înapoi",
+    "position": "filă, {{index}} din {{count}}"
+  },
+  "widget": {
+    "inClass": "La curs acum",
+    "until": "până la {{time}}",
+    "next": "Ora următoare",
+    "todayAt": "azi {{time}}",
+    "tomorrowAt": "mâine {{time}}",
+    "inDaysAt_one": "peste {{count}} zi, {{time}}",
+    "inDaysAt_few": "peste {{count}} zile, {{time}}",
+    "inDaysAt_other": "peste {{count}} de zile, {{time}}",
+    "noneTitle": "Nicio oră în curând",
+    "noneBody": "Nimic în orar în săptămânile următoare.",
+    "noDataTitle": "Ora ta următoare apare aici",
+    "noDataBody": "Deschide CampusPulse o dată și orarul vine aici.",
+    "noRoom": "Fără sală"
+  },
+  "nativeCheck": {
+    "title": "Verificare nativă",
+    "about": "Fiecare componentă nativă a acestei versiuni, de mână (doar versiunile de previzualizare).",
+    "missing": "Această versiune nu are modulul nativ CampusPulse.",
+    "files": "Fișiere",
+    "download": "Salvează un fișier de test în Descărcări",
+    "openWith": "Deschide cu…",
+    "pdf": "Deschide un PDF în vizualizatorul nativ",
+    "scan": "Scanează un document",
+    "system": "Sistem",
+    "shareTarget": "Partajare → CampusPulse din alte aplicații",
+    "shared": "Citește ce s-a partajat",
+    "countdown": "Notificare cu numărătoare inversă",
+    "countdownText": "90 de secunde, numără singură",
+    "upload": "Încărcare în fundal (3 MB)",
+    "uploadUrl": "URL de încărcare",
+    "widget": "Redesenează widgetul Ora următoare",
+    "haptics": "Vibrații: selecție, comutare, reușită, refuz, apăsare lungă",
+    "open": "Verificare nativă",
+    "openAbout": "Versiuni de previzualizare: încearcă fiecare componentă nativă a 0.2.0"
   }
 }

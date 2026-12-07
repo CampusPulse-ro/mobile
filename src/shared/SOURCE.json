@@ -1,0 +1,9 @@
+{
+  "repo": "CampusPulse-ro/web",
+  "commit": "597b96400e27dbcc80c8c18ada6269808332daa0",
+  "files": {
+    "src/shared/shapes.ts": "35e2f6a71b43bd17d1ec17307cdde8b4adca0d0311635c1690b538eb47243bcf",
+    "src/shared/timetable/dates.ts": "744df4c6fda2bc54c0039707739e18739a28ac28c49607d765ec149655fd8757",
+    "src/shared/timetable/model.ts": "7048975ba66d2753d4e2aaf4781084bd2556a9e4173492b6bf44e30cce29753e"
+  }
+}

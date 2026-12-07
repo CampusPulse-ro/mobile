@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
 import { Button, Screen } from '@/components/ui'
 import { useDateTimeFormat } from '@/i18n/format'
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 import {
   addDays,
   campusInstant,

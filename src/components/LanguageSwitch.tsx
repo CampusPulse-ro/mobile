@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
 import { LANGUAGES, setLanguage, type Language } from '@/i18n'
-import { color, radius, space } from '@/theme'
+import { color, radius, space } from '@/design/legacy'
 
 /** English / Română. The choice is saved on the device (see src/i18n). */
 export function LanguageSwitch() {

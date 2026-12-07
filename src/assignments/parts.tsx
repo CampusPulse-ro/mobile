@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from 're
 
 import { SITE_URL } from '@/campusVirtual/redirect'
 import { openLink } from '@/components/openLink'
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 
 import type { Outcome } from './text'
 

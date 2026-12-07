@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
 import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui'
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 
 /** A screen's data is on its way. */
 export function LoadingState() {

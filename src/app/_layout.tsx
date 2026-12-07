@@ -1,17 +1,23 @@
-import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { DarkTheme, Stack, ThemeProvider, useRouter } from 'expo-router'
 import * as Notifications from 'expo-notifications'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useRef, useState } from 'react'
+import { StyleSheet } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { KeyboardProvider } from 'react-native-keyboard-controller'
+import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated'
 
 import { ApiError } from '@/api/client'
-import { forgetStoredCache, persistOptions, queryClient } from '@/api/queryClient'
+import { forgetStoredCache, queryClient, tidyStoredCache } from '@/api/queryClient'
 import { loadSession, signOut, useSession } from '@/auth'
+import { SnackbarProvider } from '@/components/Snackbar'
+import { FlightHost } from '@/flight/FlightHost'
 import { loadSavedLanguage } from '@/i18n'
 import { isClassReminder, registerForPush } from '@/push'
-import { useSettings } from '@/timetable'
 import { color } from '@/theme'
+import { useSettings } from '@/timetable'
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -19,11 +25,11 @@ const theme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
-    background: color.page,
-    card: color.raised,
-    text: color.ink,
-    border: color.line,
-    primary: color.accent,
+    background: color.surface,
+    card: color.surfaceContainer,
+    text: color.onSurface,
+    border: color.outlineVariant,
+    primary: color.primary,
   },
 }
 
@@ -35,6 +41,9 @@ export default function RootLayout() {
     const timeout = new Promise<void>((resolve) => setTimeout(resolve, 1500))
     void Promise.race([loadSavedLanguage(), timeout]).finally(() => setReady(true))
     void loadSession()
+    // Old or expired rows of the stored cache, off the startup path.
+    const tidy = setTimeout(() => void tidyStoredCache().catch(() => undefined), 5000)
+    return () => clearTimeout(tidy)
   }, [])
 
   // Keep the splash up until the saved language is applied: rendering earlier would
@@ -42,12 +51,21 @@ export default function RootLayout() {
   if (!ready) return null
 
   return (
-    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-      <ThemeProvider value={theme}>
-        <StatusBar style="light" />
-        <Routes />
-      </ThemeProvider>
-    </PersistQueryClientProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider value={theme}>
+            <ReducedMotionConfig mode={ReduceMotion.System} />
+            <StatusBar style="light" />
+            <SnackbarProvider>
+              <Routes />
+            </SnackbarProvider>
+            {/* After the navigator, so a flight draws above every screen. */}
+            <FlightHost />
+          </ThemeProvider>
+        </QueryClientProvider>
+      </KeyboardProvider>
+    </GestureHandlerRootView>
   )
 }
 
@@ -128,19 +146,12 @@ function Routes() {
   if (!started && phase === 'loading') return null
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.page } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.surface } }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !needsSetup}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="assignments" />
-        <Stack.Screen name="assignment/[id]" />
-        <Stack.Screen name="deadlines" />
-        <Stack.Screen name="deadline/new" />
-        <Stack.Screen name="deadline/[id]" />
-        <Stack.Screen name="add-email" />
-        <Stack.Screen name="change-email" />
+        <Stack.Screen name="(app)" />
       </Stack.Protected>
       {/* Open whenever signed in, so "Pick my group again" can come back to it. */}
       <Stack.Protected guard={signedIn}>
@@ -149,3 +160,5 @@ function Routes() {
     </Stack>
   )
 }
+
+const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: color.surface } })

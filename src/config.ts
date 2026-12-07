@@ -25,3 +25,10 @@ function resolveApiBase(): string {
 }
 
 export const apiBase: string = resolveApiBase()
+
+/**
+ * A preview build (the `preview` update channel, against stage) or development: shows the screens
+ * for testers (Profile → Native check, and Design options while two designs are compared).
+ * Production builds never do.
+ */
+export const previewBuild: boolean = __DEV__ || apiBase === STAGE_API

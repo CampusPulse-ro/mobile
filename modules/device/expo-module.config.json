@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["DeviceModule"]
+  },
+  "android": {
+    "modules": ["ro.campuspulse.device.DeviceModule"]
+  }
+}

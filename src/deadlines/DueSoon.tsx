@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { CampusVirtualExpiredError, type Deadline } from '@/campusVirtual'
-import { color, space, type } from '@/theme'
+import { color, space, type } from '@/design/legacy'
 import { addDays, campusInstant } from '@/timetable/dates'
 
 import { DueRow } from './DueRow'

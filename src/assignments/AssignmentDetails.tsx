@@ -26,7 +26,7 @@ import {
 import { SheetField } from '@/components/BottomSheet'
 import { Pill } from '@/components/States'
 import { Button } from '@/components/ui'
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 import { useNow } from '@/timetable'
 
 import { freshSubmission, useSaveSubmission, useSubmitForGrading } from './api'

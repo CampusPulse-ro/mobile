@@ -1,32 +1,88 @@
 # CampusPulse design system (mobile)
 
-The whole system (source of truth, token flow, naming rules and the component inventory) is
-described once, in the web repo: [web/docs/design-system.md](https://github.com/CampusPulse-ro/web/blob/main/docs/design-system.md).
-This page is only what's different here.
+The design is **prototype D** (Material 3 Expressive), the same as the web app's. The whole system
+(tokens, naming rules, the component inventory) is described once, in the web repo:
+[web/docs/design-system.md](https://github.com/CampusPulse-ro/web/blob/main/docs/design-system.md).
+This page is only what's different on the phone. "It's about the feel, not the perfect replication":
+the same design language, made for Android.
 
-## Tokens in this app
+## Tokens
 
-- **Use them through `@/theme`:** `color.page`, `color.inkMuted`, `space.md`, `radius.pill`, and the
-  type scale `type.title` … `type.caption` as text styles (`style={[type.bodySmall, { color:
-color.inkMuted }]}`; no font family, the platform font stays). Text on an accent or danger fill is
-  `color.onAccent`. Never a hex color or a magic number in a screen.
-- They're generated, never written by hand:
-  - `src/design/tokens.json` is a byte-for-byte copy of web's `design/tokens.json`, the one source;
-  - `src/design/tokens.ts` is generated from it, and `src/theme.ts` re-exports it.
-- **To change a token:** change web's `design/tokens.json` first (its own PR). Once that's merged, run
-  `bun run design:tokens` here: it downloads the file from web's `main` and regenerates. Commit both
-  files in one PR.
-- CI ("Design tokens match") regenerates from the committed copy without the network and fails if
-  `tokens.ts` differs. It does **not** compare with web: a token changed there reaches this app only
-  when someone runs the script here.
-- Names: kebab-case in the JSON (`ink-soft`), camelCase here (`inkSoft`). Spacing and radius are in
-  density-independent pixels.
+- **Use them through `@/theme`:** the M3 colour roles (`color.surface`, `color.surfaceContainerHigh`,
+  `color.onSurfaceVariant`, `color.primary`, `color.live`, `color.subject3Container`…), `space.md`,
+  `radius.lgInc`, the type scale as text styles (`style={[type.bodyM, { color: color.onSurfaceVariant }]}`)
+  and `shadow.elevation2` (a `boxShadow` value). Never a hex colour or a magic number in a screen.
+- They're generated, never written by hand: `src/design/tokens.json` is a byte-for-byte copy of web's
+  `design/tokens.json`; `src/design/tokens.ts` is generated from it. **To change a token:** change
+  web's file first (its own PR), then run `bun run design:tokens` here and commit both files. CI
+  ("Design tokens match") fails on a hand-edited `tokens.ts`.
+- **Old names** (`color.page`, `color.ink`, `type.bodySmall`…) live on in `src/design/legacy.ts`,
+  mapped onto the M3 roles, only for screens not yet rebuilt in D. New code never imports it; it is
+  deleted with the last old screen.
+- React Native has no `color-mix()`: `mix(a, b, p)` and `alpha(c, p)` in `src/design/mix.ts` do the
+  same sRGB arithmetic as the browser.
+
+## Type
+
+**Roboto Flex**, as static cuts in `assets/fonts/` (made once from the variable font: weights 400 to
+700, and a narrow cut at width 78 for codes and rooms), embedded by the expo-font plugin. On Android a
+custom font's weight is picked by its family name, so a text style names its cut
+(`RobotoFlex-Medium`) instead of setting `fontWeight`; emphasized = the next cut up. Every style has
+`includeFontPadding: false`. Roboto Flex's digits are tabular already.
+
+Font scaling: body text scales freely; large app bar titles to 1.5×; nav labels and calendar cells to
+1.3×; the Today card's minutes don't (its number is said in words). Check screens at 1.0, 1.3 and 2.0.
+
+## Icons and shapes
+
+- `Icon` draws Material Symbols Rounded from SVG paths (`src/components/icons.ts`, the web's set and
+  names); `…Fill` for a selected destination. Add an icon on both apps.
+- `ShapeBadge` / `SubjectAvatar` / `LoadingIndicator` use M3 Expressive's shape library
+  (`src/shared/shapes.ts`, copied from the web): every shape has the same points, so a morph moves
+  each point on the UI thread.
+
+## Motion
+
+- **Springs, D's numbers** (`src/design/motion.ts`): `spatialFast/Default/Slow` move things (may
+  overshoot a little), `effectsFast/Default/Slow` change colour and opacity (never overshoot), as
+  Reanimated configs (`damping = 2ζ√k`). Gesture releases carry the finger's velocity.
+- **Reduced motion**: `ReducedMotionConfig` at the root follows Android's "Remove animations";
+  components that move something themselves check `useReducedMotion()` and use `fade` (150 ms).
+- **Shared values: `sv.get()` / `sv.set(…)`**, never `.value`, so the React Compiler can optimise.
+- **The Flight layer** (`src/flight/`): D's container transform. A copy of what was tapped grows into
+  the screen above the navigator (`FlightHost`, after the root stack), the screen is pushed beneath it
+  with no animation at 60 %, and the copy fades once the screen has laid out. A screen a flight can
+  open calls `useFlightScreen(key, fill)`: `landed` on its root's `onLayout`, `close` for its back
+  arrow (system Back too), which flies home into the row it came from.
+- **Haptics** (`src/design/haptics.ts`): Android's own primitives with a fixed vocabulary
+  (`selection`, `toggleOn/Off`, `success`, `reject`, `longPress`, `dragStart/End`, `threshold`);
+  never on scrolling, tab switches, opening or closing things.
 
 ## Components
 
-The design is in Penpot: [CampusPulse Design System](https://design.penpot.app/#/workspace?team-id=cd444aaf-0d8c-801b-8008-cea5af48ec20&file-id=ce180602-f36b-8035-8008-cea5c29ed940)
-(team CampusPulse; Sebastian invites). Its Components page draws every component at mobile size
-(390 wide) first. Same names, variants and props as in Penpot and on web: a Penpot variant property
-is the prop, with the same name and values (the inventory in web's doc). A component used by more
-than one screen lives in `src/components/`; today `ui.tsx` has `Screen`, `Title`, `Muted` and
-`Placeholder` (the future `EmptyState`).
+Same names and props as the web's (Penpot is no longer the source). In `src/components/`:
+
+| Component                                                                                   | What                                                                                       |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `Button`, `IconButton`, `ButtonRow`                                                         | pill buttons whose corners square off while pressed; `loading` shows the shape indicator   |
+| `TextField`                                                                                 | label above a filled tonal box, hint or error below                                        |
+| `Banner`, `Chip`, `EmptyState`, `Skeleton` (+ `useSkeletonGate`), `LiveDot`, `WavyProgress` | as on the web                                                                              |
+| `Dialog`                                                                                    | M3 basic dialog in its own window; Back is Cancel                                          |
+| `Sheet` (+ `SheetScrollView`)                                                               | our bottom sheet: drag handle, scroll hand-off, keyboard, two detents with `tall`          |
+| `Segmented`, `Switch`/`SwitchRow`, `List`/`ListItem`/`SectionTitle`                         | as on the web                                                                              |
+| `Pager`                                                                                     | pages that follow the finger (days, weeks); horizontal drags start inside the content only |
+| `TopAppBar` (+ `LargeTitle`, `useAppBarScroll`)                                             | large on tabs (the headline scrolls under a sticky bar), small on pushed screens           |
+| `Snackbar` (`useSnackbar()`)                                                                | one line and one action, above the nav bar                                                 |
+| `Fab`                                                                                       | extended FAB that collapses while scrolling down                                           |
+| `Avatar`, `AccountButton`                                                                   | the account's initials; opens Profile with a flight                                        |
+| `NavBar`, `NavItem` (`src/tabs/`)                                                           | D's navigation bar on expo-router's headless tabs                                          |
+
+`usePress()` gives anything we draw D's press feedback: the M3 state layer and squaring corners.
+Android's ripple stays off.
+
+## Shared code with the web
+
+Pure TypeScript the two apps share (the timetable model and dates, the shape library) lives in the
+web repo and is copied into `src/shared/` by `bun run shared:sync`, which records the web commit and
+each file's hash in `src/shared/SOURCE.json`. Never edit those files here: change them on the web,
+then sync. CI ("Shared code matches its web copy") fails on a copy that differs from its record.

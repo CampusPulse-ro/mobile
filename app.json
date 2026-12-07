@@ -2,19 +2,19 @@
   "expo": {
     "name": "CampusPulse",
     "slug": "campuspulse",
-    "version": "0.1.3",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "campuspulse",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0f1115",
+    "backgroundColor": "#0d0e12",
     "ios": {
       "bundleIdentifier": "ro.campuspulse.app"
     },
     "android": {
       "package": "ro.campuspulse.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0f1115",
+        "backgroundColor": "#0d0e12",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -29,7 +29,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0f1115",
+          "backgroundColor": "#0d0e12",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120
         }
@@ -38,9 +38,76 @@
       [
         "expo-notifications",
         {
-          "color": "#4f8cff"
+          "color": "#afc6ff",
+          "icon": "./assets/images/notification-icon.png"
         }
-      ]
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/RobotoFlex-Regular.ttf",
+            "./assets/fonts/RobotoFlex-Medium.ttf",
+            "./assets/fonts/RobotoFlex-SemiBold.ttf",
+            "./assets/fonts/RobotoFlex-Bold.ttf",
+            "./assets/fonts/RobotoFlexNarrow-Regular.ttf",
+            "./assets/fonts/RobotoFlexNarrow-Medium.ttf",
+            "./assets/fonts/RobotoFlexNarrow-SemiBold.ttf",
+            "./assets/fonts/RobotoFlexNarrow-Bold.ttf"
+          ]
+        }
+      ],
+      "expo-sqlite",
+      [
+        "expo-video",
+        {
+          "supportsPictureInPicture": true,
+          "supportsBackgroundPlayback": true
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "CampusPulse opens your photos when you add them to a hand-in.",
+          "cameraPermission": "CampusPulse uses the camera to photograph pages for a hand-in.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-background-task",
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./assets/fonts/RobotoFlex-Regular.ttf",
+            "./assets/fonts/RobotoFlex-Medium.ttf",
+            "./assets/fonts/RobotoFlexNarrow-Bold.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "NextClass",
+              "label": "Next class",
+              "description": "Your next class: when, where, what",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "maxResizeWidth": "520dp",
+              "maxResizeHeight": "240dp",
+              "previewImage": "./assets/images/widget-next-class.png",
+              "resizeMode": "horizontal|vertical",
+              "widgetCategory": "home_screen",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
+      "./modules/device/app.plugin.js"
     ],
     "experiments": {
       "typedRoutes": true,
