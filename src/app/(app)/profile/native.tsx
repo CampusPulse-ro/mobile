@@ -32,7 +32,9 @@ export default function NativeCheck() {
   const insets = useSafeAreaInsets()
   const [log, setLog] = useState<string[]>([])
   const [pdf, setPdf] = useState<string | null>(null)
-  const [uploadUrl, setUploadUrl] = useState('https://httpbin.org/post')
+  // A sink on the machine the phone is plugged into (`scripts/upload-sink.mjs` + `adb reverse`);
+  // plain HTTP, so only a local build reaches it (CONTRIBUTING → Calling the API).
+  const [uploadUrl, setUploadUrl] = useState('http://127.0.0.1:8099/upload')
   const [share, setShare] = useState(() => device?.isShareTargetEnabled() ?? false)
   const say = (line: string) => setLog((l) => [line, ...l].slice(0, 30))
   const run = (name: string, fn: () => Promise<string | void> | string | void) => async () => {
