@@ -118,7 +118,7 @@ export async function restoreTimetable(): Promise<{ ms: number; found: boolean }
     const data = await client.fetchQuery({
       queryKey: ['me', 'timetable', '2026-11-30', '2026-12-27'],
       queryFn: () => Promise.reject(new Error('offline')),
-      persister: persister.persisterFn,
+      persister: persister.persisterFn as never,
       staleTime: Infinity,
     })
     return { ms: Date.now() - t0, found: Array.isArray(data) }

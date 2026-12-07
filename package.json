@@ -11,6 +11,7 @@
     "@tanstack/react-query": "5.108.2",
     "@tanstack/react-query-persist-client": "5.108.2",
     "expo": "~57.0.31",
+    "expo-asset": "~57.0.22",
     "expo-audio": "~57.0.5",
     "expo-auth-session": "~57.0.16",
     "expo-background-task": "~57.0.24",
