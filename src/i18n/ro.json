@@ -71,7 +71,7 @@
   },
   "campusVirtual": {
     "title": "Campus Virtual",
-    "about": "Conectează-ți contul Campus Virtual UPT ca să-ți vezi aici cursurile și termenele limită. Te autentifici pe pagina UPT (alege acolo „Log in with UPT”), așa că aplicația nu îți vede niciodată parola.",
+    "about": "Conectează-ți contul Campus Virtual UPT ca să-ți vezi aici cursurile și termenele limită. Te autentifici cu contul UPT pe pagina Microsoft, așa că aplicația nu îți vede niciodată parola. Serverul CampusPulse păstrează conexiunea, criptată, ca s-o poată folosi și aplicația web.",
     "loading": "Se verifică conexiunea cu Campus Virtual…",
     "connect": "Conectează Campus Virtual",
     "connecting": "Se așteaptă Campus Virtual…",
@@ -83,7 +83,19 @@
     "errorUnreachable": "Campus Virtual nu răspunde. Verifică conexiunea la internet și încearcă din nou.",
     "errorRefused": "Autentificarea nu a putut fi verificată, așa că nu s-a salvat nimic. Încearcă din nou.",
     "errorRejected": "Campus Virtual a refuzat cererea ({{code}}). Încearcă mai târziu sau deconectează-te și conectează-te din nou.",
-    "retry": "Încearcă din nou"
+    "retry": "Încearcă din nou",
+    "server": {
+      "saved": "Aplicația web și celelalte dispozitive ale tale folosesc și ele această conexiune.",
+      "needsUpt": "Conectat doar pe acest telefon: asociază-ți contul UPT mai sus și o primește și aplicația web.",
+      "wrongAccount": "Conectat doar pe acest telefon: acest cont Campus Virtual nu e contul UPT asociat, așa că serverul CampusPulse nu l-a păstrat. Ca să folosești Campus Virtual și pe web, deconectează-l și conectează-te din nou cu contul tău UPT.",
+      "invalid": "Conectat pe acest telefon, dar Campus Virtual nu a acceptat conexiunea când a verificat-o serverul CampusPulse. Dacă Campus Virtual nu mai merge aici, conectează-te din nou.",
+      "later": "Conectat pe acest telefon. Serverul CampusPulse nu a răspuns, așa că aplicația web încă nu o are: aplicația încearcă din nou data viitoare când o deschizi."
+    },
+    "disconnectTitle": "Deconectezi Campus Virtual?",
+    "disconnectBody": "CampusPulse o uită pe acest telefon și pe serverul său, așa că o pierde și aplicația web. Cursurile, termenele și predarea temelor din Campus Virtual nu mai merg în CampusPulse până te conectezi din nou. Pe Campus Virtual nu se schimbă nimic.",
+    "cancel": "Anulează",
+    "disconnectUnreachable": "CampusPulse nu răspunde, așa că nu s-a deconectat nimic. Încearcă din nou când ai internet.",
+    "disconnectFailed": "Campus Virtual nu s-a putut deconecta. Încearcă din nou."
   },
   "deadlines": {
     "title": "Termene apropiate",

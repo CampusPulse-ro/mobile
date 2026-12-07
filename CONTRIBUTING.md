@@ -127,7 +127,7 @@ in a path or a wrong field is a type error, not a bug on a phone.
    - **data.**
 
 `unwrap` turns any non-2xx response into an `ApiError` (with its `status`), so "the server answered
-with an error" and "never reached the server" (no connection, a timeout after 15 s) can show
+with an error" and "never reached the server" (no connection, a timeout after 15 s; 45 s for handing over the Campus Virtual token) can show
 different messages. Which API a build talks to is in `src/config.ts`. Data refreshes when the app
 comes back to the foreground.
 

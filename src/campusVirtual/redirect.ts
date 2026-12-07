@@ -12,6 +12,11 @@ import { uuid } from 'expo-modules-core'
 import { md5 } from './md5'
 
 export const SITE_URL = 'https://cv.upt.ro'
+/**
+ * UPT's Microsoft sign-in on Campus Virtual (Moodle's OAuth 2 issuer id): with `oauthsso` the
+ * launch skips Moodle's login page and goes straight through Microsoft, as the web app does.
+ */
+export const UPT_SSO_ISSUER = 6
 export const REDIRECT_PREFIX = 'campuspulse://'
 
 /**
@@ -27,7 +32,7 @@ export function newPassport(): string {
 export function launchUrl(passport: string): string {
   return (
     `${SITE_URL}/admin/tool/mobile/launch.php?service=moodle_mobile_app` +
-    `&passport=${encodeURIComponent(passport)}&urlscheme=campuspulse`
+    `&passport=${encodeURIComponent(passport)}&urlscheme=campuspulse&oauthsso=${UPT_SSO_ISSUER}`
   )
 }
 
