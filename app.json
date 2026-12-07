@@ -1,20 +1,20 @@
 {
   "expo": {
-    "name": "CampusPulse",
+    "name": "CP Spikes",
     "slug": "campuspulse",
-    "version": "0.1.3",
+    "version": "0.2.0-spike",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "campuspulse",
+    "scheme": "cpspike",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0f1115",
+    "backgroundColor": "#0d0e12",
     "ios": {
-      "bundleIdentifier": "ro.campuspulse.app"
+      "bundleIdentifier": "ro.campuspulse.app.spike"
     },
     "android": {
-      "package": "ro.campuspulse.app",
+      "package": "ro.campuspulse.app.spike",
       "adaptiveIcon": {
-        "backgroundColor": "#0f1115",
+        "backgroundColor": "#0d0e12",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -29,7 +29,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0f1115",
+          "backgroundColor": "#0d0e12",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120
         }
@@ -39,6 +39,44 @@
         "expo-notifications",
         {
           "color": "#4f8cff"
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/RobotoFlex-Regular.ttf",
+            "./assets/fonts/RobotoFlex-Medium.ttf",
+            "./assets/fonts/RobotoFlex-SemiBold.ttf",
+            "./assets/fonts/RobotoFlex-Bold.ttf",
+            "./assets/fonts/RobotoFlexNarrow-Regular.ttf",
+            "./assets/fonts/RobotoFlexNarrow-Medium.ttf",
+            "./assets/fonts/RobotoFlexNarrow-SemiBold.ttf",
+            "./assets/fonts/RobotoFlexNarrow-Bold.ttf"
+          ]
+        }
+      ],
+      "expo-sqlite",
+      [
+        "expo-video",
+        {
+          "supportsPictureInPicture": true,
+          "supportsBackgroundPlayback": true
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false
+        }
+      ],
+      "expo-background-task",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "CampusPulse uses your photos when you add them to a hand-in.",
+          "cameraPermission": "CampusPulse uses the camera to photograph pages for a hand-in.",
+          "microphonePermission": false
         }
       ]
     ],
@@ -58,7 +96,10 @@
     },
     "updates": {
       "url": "https://u.expo.dev/f09d721b-fe8d-48ed-aa43-a412d10561ba",
-      "fallbackToCacheTimeout": 5000
+      "fallbackToCacheTimeout": 5000,
+      "requestHeaders": {
+        "expo-channel-name": "spike"
+      }
     }
   }
 }

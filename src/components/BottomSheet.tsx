@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 
 /**
  * A bottom sheet over the screen, open while `item` is set; tapping outside or Back calls

@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 
 import { ApiError, isUnreachable, problemType } from '@/api/client'
 import { ActionButton } from '@/assignments/parts'
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 
 import { wrongCodes } from './refusals'
 

@@ -1,0 +1,271 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import {
+  Modal,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+  type ScrollViewProps,
+} from 'react-native'
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
+import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
+import Animated, {
+  interpolate,
+  scrollTo,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { scheduleOnRN } from 'react-native-worklets'
+
+import { haptic } from '@/design/haptics'
+import { fade, springs } from '@/design/motion'
+import { color, radius } from '@/theme'
+
+/** Past this share of its height, or faster than `FLING` dp/s downwards, a release closes it. */
+const DISMISS = 0.25
+const FLING = 800
+
+interface SheetContext {
+  scrollY: SharedValue<number>
+  native: ReturnType<typeof Gesture.Native>
+  /** Where the sheet is, relative to its resting place (dp down). */
+  offset: SharedValue<number>
+}
+const Ctx = createContext<SheetContext | null>(null)
+
+/**
+ * D's bottom sheet, ours: an RN `Modal` window (so TalkBack stays inside and Back closes it) with
+ * a drag handle; the handle and the body drag together, a list inside hands the drag over when it
+ * is scrolled to its top, and a release past 25 % of its height or faster than 800 dp/s closes it
+ * (`spatialDefault` with the finger's velocity). `tall` gives two detents (about half, and full
+ * under the status bar). The scrim follows the sheet. The keyboard lifts it, so the focused field
+ * stays above the keyboard.
+ */
+export function Sheet({
+  open,
+  onClose,
+  tall = false,
+  children,
+  closeLabel,
+}: {
+  open: boolean
+  onClose: () => void
+  tall?: boolean
+  children: ReactNode
+  /** TalkBack's "Close" action. */
+  closeLabel: string
+}) {
+  const [mounted, setMounted] = useState(open)
+  if (open && !mounted) setMounted(true)
+  if (!mounted) return null
+  return (
+    <Modal
+      visible
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="none"
+      onRequestClose={onClose}
+    >
+      <GestureHandlerRootView style={styles.fill}>
+        <SheetBody
+          open={open}
+          onClose={onClose}
+          onClosed={() => setMounted(false)}
+          tall={tall}
+          closeLabel={closeLabel}
+        >
+          {children}
+        </SheetBody>
+      </GestureHandlerRootView>
+    </Modal>
+  )
+}
+
+function SheetBody({
+  open,
+  onClose,
+  onClosed,
+  tall,
+  closeLabel,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  onClosed: () => void
+  tall: boolean
+  closeLabel: string
+  children: ReactNode
+}) {
+  const reduced = useReducedMotion()
+  const insets = useSafeAreaInsets()
+  const window = useWindowDimensions()
+  const keyboard = useReanimatedKeyboardAnimation()
+  /** The sheet's height as laid out. */
+  const height = useSharedValue(0)
+  /** dp below its resting place: `height` = closed, 0 = open (full detent for tall sheets). */
+  const offset = useSharedValue(window.height)
+  const start = useSharedValue(0)
+  const scrollY = useSharedValue(0)
+  const halfDetent = useSharedValue(0)
+  const native = Gesture.Native()
+
+  const settle = (to: number, velocity = 0) => {
+    'worklet'
+    offset.value = reduced
+      ? withTiming(to, fade)
+      : withSpring(to, { ...springs.spatialDefault, velocity })
+  }
+
+  useEffect(() => {
+    if (!open) {
+      const end = () => onClosed()
+      offset.value = reduced
+        ? withTiming(height.value || window.height, fade, (done) => {
+            if (done) scheduleOnRN(end)
+          })
+        : withSpring(height.value || window.height, springs.spatialDefault, (done) => {
+            if (done) scheduleOnRN(end)
+          })
+    }
+  }, [open, reduced, height, offset, window.height, onClosed])
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const h = e.nativeEvent.layout.height
+    const first = height.value === 0
+    height.value = h
+    halfDetent.value = tall ? Math.max(0, h - window.height * 0.5) : 0
+    if (first && open) {
+      offset.value = h
+      settle(halfDetent.value)
+    }
+  }
+
+  const pan = Gesture.Pan()
+    .simultaneousWithExternalGesture(native)
+    .onBegin(() => {
+      start.value = offset.value
+    })
+    .onUpdate((e) => {
+      // A list scrolled down keeps its own drag; at its top, a pull down moves the sheet.
+      if (scrollY.value > 0 && offset.value <= 0) {
+        start.value = offset.value - e.translationY
+        return
+      }
+      // Above the top detent the list scrolls instead; the sheet stays.
+      offset.value = Math.max(0, start.value + e.translationY)
+    })
+    .onEnd((e) => {
+      const h = height.value
+      if (offset.value > h * DISMISS + halfDetent.value || e.velocityY > FLING) {
+        settle(h, e.velocityY)
+        scheduleOnRN(haptic, 'dragEnd')
+        scheduleOnRN(onClose)
+        return
+      }
+      if (tall) {
+        // Two detents: the nearer one, or the one the fling points at.
+        const toFull = e.velocityY < -FLING || offset.value < halfDetent.value / 2
+        settle(toFull ? 0 : halfDetent.value, e.velocityY)
+      } else {
+        settle(0, e.velocityY)
+      }
+    })
+
+  const sheet = useAnimatedStyle(() => ({
+    transform: [{ translateY: offset.value + keyboard.height.value }],
+  }))
+  const scrim = useAnimatedStyle(() => ({
+    opacity:
+      height.value === 0 ? 0 : interpolate(offset.value, [0, height.value], [0.4, 0], 'clamp'),
+  }))
+
+  const maxHeight = window.height - insets.top - (tall ? 0 : 24)
+  return (
+    <View style={styles.fill}>
+      <Animated.View style={[styles.scrim, scrim]}>
+        <View style={styles.fill} onTouchEnd={onClose} />
+      </Animated.View>
+      <GestureDetector gesture={pan}>
+        <Animated.View
+          accessibilityViewIsModal
+          accessibilityActions={[{ name: 'escape', label: closeLabel }]}
+          onAccessibilityAction={(e) => {
+            if (e.nativeEvent.actionName === 'escape') onClose()
+          }}
+          onAccessibilityEscape={onClose}
+          onLayout={onLayout}
+          style={[
+            styles.sheet,
+            { maxHeight, paddingBottom: insets.bottom, height: tall ? maxHeight : undefined },
+            sheet,
+          ]}
+        >
+          <View style={styles.handleArea}>
+            <View style={styles.handle} />
+          </View>
+          <Ctx.Provider value={{ scrollY, native, offset }}>{children}</Ctx.Provider>
+        </Animated.View>
+      </GestureDetector>
+    </View>
+  )
+}
+
+/**
+ * A list inside a sheet: scrolls on its own, and hands a downward drag to the sheet when at its
+ * top. While the sheet moves, the list stays put.
+ */
+export function SheetScrollView(props: ScrollViewProps) {
+  const ctx = useContext(Ctx)
+  const ref = useAnimatedRef<Animated.ScrollView>()
+  const onScroll = useAnimatedScrollHandler((e) => {
+    if (!ctx) return
+    // The sheet is below its top detent: keep the list at its top while the sheet is dragged.
+    if (ctx.offset.value > 0.5) {
+      scrollTo(ref, 0, 0, false)
+      ctx.scrollY.value = 0
+      return
+    }
+    ctx.scrollY.value = e.contentOffset.y
+  })
+  const list = (
+    <Animated.ScrollView
+      ref={ref}
+      {...props}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+      bounces={false}
+      overScrollMode="never"
+    />
+  )
+  return ctx ? <GestureDetector gesture={ctx.native}>{list}</GestureDetector> : list
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: color.scrim },
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: color.surfaceContainerLow,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+  },
+  handleArea: { alignItems: 'center', paddingVertical: 16 },
+  handle: {
+    width: 32,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: color.onSurfaceVariant,
+    opacity: 0.4,
+  },
+})

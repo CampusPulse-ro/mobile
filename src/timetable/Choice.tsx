@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 
 /** A group of rows on one raised card, separated by lines. */
 export function ChoiceList({ children }: { children: ReactNode }) {

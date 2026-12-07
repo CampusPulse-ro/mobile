@@ -7,7 +7,7 @@ import { ApiError, problemType } from '@/api/client'
 import { BackHeader } from '@/assignments/parts'
 import { useKeyboardOverlap } from '@/components/keyboard'
 import { Button } from '@/components/ui'
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 import { Chip } from '@/timetable/Choice'
 import {
   addDays,

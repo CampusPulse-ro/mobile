@@ -1,10 +1,10 @@
 /**
- * CampusPulse design tokens: `color`, `space`, `radius` and `type` (the type scale, as React
- * Native text styles: `style={[type.bodySmall, { color: color.inkMuted }]}`). They are generated
- * from the web repo's design/tokens.json, the one source for both apps, so the two clients read
- * as one product.
+ * CampusPulse design tokens (prototype D, Material 3 Expressive): `color` (the M3 roles, the live
+ * role, the subject colours), `space`, `radius`, `type` (the M3 type scale on Roboto Flex, as text
+ * styles: `style={[type.bodyM, { color: color.onSurfaceVariant }]}`) and `shadow` (`boxShadow`
+ * values). Generated from the web repo's design/tokens.json, the one source for both apps.
  *
- * Don't edit them here or in the generated src/design/tokens.ts. Change the token in Penpot and
- * web's tokens.json, then run `bun run design:tokens` in this repo. See docs/design-system.md.
+ * Don't edit them here or in the generated src/design/tokens.ts: change web's tokens.json, then run
+ * `bun run design:tokens` in this repo. See docs/design-system.md.
  */
-export { color, radius, space, type } from './design/tokens'
+export { color, fontFamily, radius, shadow, space, type } from './design/tokens'
