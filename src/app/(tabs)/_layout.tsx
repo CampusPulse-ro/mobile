@@ -1,11 +1,16 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs'
 import { useTranslation } from 'react-i18next'
 
+import { useServerSync } from '@/campusVirtual/useServerSync'
 import { color } from '@/theme'
 
-/** Native tab bars: UITabBar on iOS, Material bottom navigation on Android. */
+/**
+ * Native tab bars: UITabBar on iOS, Material bottom navigation on Android. Signed in from here on,
+ * so it also hands a Campus Virtual token already on the phone to the server (`useServerSync`).
+ */
 export default function TabsLayout() {
   const { t } = useTranslation()
+  useServerSync()
 
   return (
     <NativeTabs

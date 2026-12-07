@@ -1,6 +1,9 @@
 /**
- * Connecting the student's Campus Virtual account. Only the web service token is kept, in the
- * phone's secure storage; it never goes to our API and is never logged.
+ * Connecting the student's Campus Virtual account. The web service token is kept in the phone's
+ * secure storage, for this app's own Campus Virtual screens, and is never logged. It is also handed
+ * to CampusPulse's server (api #86) so the web app and other devices can use the connection:
+ * `serverApi.ts` does that, outside this file, because the session (which imports this file) must
+ * not import the API client through it.
  *
  * It is the SAME token the official Moodle app holds for this student (Moodle keeps one per user),
  * so it expires when that one does: UPT's "user created token duration" (Moodle's default is 12
@@ -82,6 +85,9 @@ const STORE_OPTIONS: SecureStore.SecureStoreOptions = {
 // iOS keeps keychain items across an uninstall. The first run of an install deletes any token a
 // previous install left behind, so a reinstall starts disconnected.
 const INSTALL_MARKER = 'campusVirtual.installed'
+// When the stored token was stored (ms since the epoch): whether it is newer than a refusal the
+// server remembers (`server.ts`). Not secret. Missing for a token stored before it was noted.
+const STORED_AT_KEY = 'campusVirtual.storedAt'
 
 export type SiteInfo = { fullname: string; userid: number }
 
@@ -235,6 +241,7 @@ export async function connect(): Promise<ConnectOutcome> {
   if (!check.ok) return { kind: 'refused' }
 
   await SecureStore.setItemAsync(TOKEN_KEY, check.token, STORE_OPTIONS)
+  await AsyncStorage.setItem(STORED_AT_KEY, String(Date.now())).catch(() => undefined)
   knownUserId = null
   const info = await getSiteInfo()
   if (!info) return { kind: 'refused' }
@@ -242,8 +249,9 @@ export async function connect(): Promise<ConnectOutcome> {
 }
 
 /**
- * Forgets the token on this phone. It stays valid on UPT's side until it expires: an app can't
- * revoke it, and students have no page to do it either.
+ * Forgets the token on this phone only (signing out, an expired token, or after the server forgot
+ * its copy: `serverApi.ts`). It stays valid on UPT's side until it expires: an app can't revoke
+ * it, and students have no page to do it either.
  */
 export async function disconnect(): Promise<void> {
   knownUserId = null
@@ -252,6 +260,19 @@ export async function disconnect(): Promise<void> {
   } catch {
     // Nothing stored, or the store is unavailable: either way nothing is kept.
   }
+  await AsyncStorage.removeItem(STORED_AT_KEY).catch(() => undefined)
+}
+
+/**
+ * The stored token and when it was stored (null: before that was noted), for handing it to the
+ * server (`serverApi.ts`); null when nothing is stored. Never log it.
+ */
+export async function storedToken(): Promise<{ token: string; storedAt: number | null } | null> {
+  const token = await readToken()
+  if (!token) return null
+  const raw = await AsyncStorage.getItem(STORED_AT_KEY).catch(() => null)
+  const storedAt = raw === null ? NaN : Number(raw)
+  return { token, storedAt: Number.isFinite(storedAt) ? storedAt : null }
 }
 
 // --- assignments ---

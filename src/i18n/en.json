@@ -71,7 +71,7 @@
   },
   "campusVirtual": {
     "title": "Campus Virtual",
-    "about": "Connect your UPT Campus Virtual account to see your courses and deadlines here. You sign in on UPT's own page (choose “Log in with UPT” there), so the app never sees your password.",
+    "about": "Connect your UPT Campus Virtual account to see your courses and deadlines here. You sign in with your UPT account on Microsoft's page, so the app never sees your password. CampusPulse's server keeps the connection, encrypted, so the web app can use it too.",
     "loading": "Checking your Campus Virtual connection…",
     "connect": "Connect Campus Virtual",
     "connecting": "Waiting for Campus Virtual…",
@@ -83,7 +83,19 @@
     "errorUnreachable": "Couldn't reach Campus Virtual. Check your internet connection and try again.",
     "errorRefused": "The sign-in couldn't be verified, so nothing was saved. Try again.",
     "errorRejected": "Campus Virtual turned the request down ({{code}}). Try again later, or disconnect and connect again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "server": {
+      "saved": "The web app and your other devices use this connection too.",
+      "needsUpt": "Connected on this phone only: link your UPT account above, and the web app gets it too.",
+      "wrongAccount": "Connected on this phone only: this Campus Virtual account isn't your linked UPT account, so CampusPulse's server didn't keep it. To use Campus Virtual on the web too, disconnect and connect again with your UPT account.",
+      "invalid": "Connected on this phone, but Campus Virtual didn't accept the connection when CampusPulse's server checked it. If Campus Virtual stops working here, connect again.",
+      "later": "Connected on this phone. CampusPulse's server couldn't be reached, so the web app doesn't have it yet: the app tries again the next time it opens."
+    },
+    "disconnectTitle": "Disconnect Campus Virtual?",
+    "disconnectBody": "CampusPulse forgets it on this phone and on its server, so the web app loses it too. Your courses, deadlines and handing in from Campus Virtual stop working in CampusPulse until you connect again. Nothing changes on Campus Virtual itself.",
+    "cancel": "Cancel",
+    "disconnectUnreachable": "Couldn't reach CampusPulse, so nothing was disconnected. Try again when you're online.",
+    "disconnectFailed": "Couldn't disconnect Campus Virtual. Try again."
   },
   "deadlines": {
     "title": "Due soon",

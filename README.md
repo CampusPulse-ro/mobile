@@ -143,17 +143,28 @@ release the API first.
 Profile can connect the student's own Campus Virtual (cv.upt.ro) account. Code: `src/campusVirtual/`.
 
 - **How it signs in:** the app opens Campus Virtual's mobile sign-in page (`launch.php`, the same
-  flow the official Moodle app uses) in a browser tab. The student signs in with their UPT
-  Microsoft account there, so the app never sees the password. Campus Virtual sends the app a web
+  flow the official Moodle app uses) in a browser tab, with `oauthsso=6` (UPT's Microsoft issuer on
+  cv.upt.ro), so Moodle's login page is skipped. The student signs in with their UPT Microsoft
+  account there, so the app never sees the password. Campus Virtual sends the app a web
   service token at `campuspulse://token=…`. The app keeps it only if it belongs to the attempt it
   started: `siteid` = md5(site URL + passport), with the passport from the platform's secure random
   generator.
 - **That URL is a credential:** `src/app/+native-intent.tsx` keeps expo-router from routing to it
   (a cold start with it opens Profile), and the not-found screen never prints a link.
-- **What's stored:** only that token, in the phone's secure storage (`expo-secure-store`, key
-  `campusVirtual.token`, this device only, never in a backup). It never goes to our API and is
-  never logged. A reinstall starts disconnected. Disconnect forgets it on the phone; it stays valid
-  on UPT's side until it expires (neither the app nor the student can revoke it).
+- **What's stored:** that token, in the phone's secure storage (`expo-secure-store`, key
+  `campusVirtual.token`, this device only, never in a backup), for the app's own Campus Virtual
+  screens, and when it was stored (`campusVirtual.storedAt`). It is never logged. A reinstall starts
+  disconnected.
+- **The server gets it too** (api #86, `src/campusVirtual/server.ts` + `serverApi.ts`): CampusPulse's
+  API keeps it encrypted and uses it for the web app and other devices. Right after a connect the
+  app sends it (`PUT /me/campus-virtual`); a token already on the phone is sent once per account
+  and token when the API has none (`notConnected`), or its own was refused (`reconnect`) before the
+  phone's was stored. The API keeps it only when that Moodle account is the account's linked UPT
+  account; its refusals (no UPT linked, another account, invalid) show on Profile, and the phone
+  keeps its connection either way. Disconnect asks first, removes it from the server
+  (`DELETE /me/campus-virtual`, which must succeed), then from the phone. Signing out and an
+  expired token forget only the phone's copy. It stays valid on UPT's side until it expires
+  (neither the app nor the student can revoke it).
 - **Read-only:** the token is full access to the student's account (it could submit quizzes), so
   `src/campusVirtual/client.ts` calls only the functions on its allow-list
   (`core_webservice_get_site_info` for now). Add a function there only if it only reads, and never

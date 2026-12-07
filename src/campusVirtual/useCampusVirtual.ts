@@ -1,26 +1,41 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 
+import { isUnreachable } from '@/api/client'
+import { useMe } from '@/auth/account'
+
 import {
   CampusVirtualError,
   CampusVirtualExpiredError,
   connect as connectAccount,
-  disconnect as disconnectAccount,
   getSiteInfo,
   type SiteInfo,
 } from './index'
+import {
+  disconnectEverywhere,
+  sendStoredToken,
+  serverRefusal,
+  type ServerOutcome,
+} from './serverApi'
 
 export type CampusVirtualState =
   | { status: 'loading' }
   | { status: 'disconnected' }
   | { status: 'connecting' }
-  | { status: 'connected'; fullname: string }
+  /** `server`: how handing the token to CampusPulse's server went, when there is something to say
+   * (right after a connect, or a lasting refusal); null otherwise. */
+  | { status: 'connected'; fullname: string; server: ServerOutcome | null }
   | { status: 'expired' }
   | { status: 'error'; problem: 'unreachable' | 'refused' }
   | { status: 'error'; problem: 'rejected'; code: string }
 
-function fromInfo(info: SiteInfo | null): CampusVirtualState {
-  return info ? { status: 'connected', fullname: info.fullname } : { status: 'disconnected' }
+/** Why the student's Disconnect didn't happen: CampusPulse unreachable, or another failure. */
+export type DisconnectProblem = 'unreachable' | 'failed'
+
+function fromInfo(info: SiteInfo | null, server: ServerOutcome | null = null): CampusVirtualState {
+  return info
+    ? { status: 'connected', fullname: info.fullname, server }
+    : { status: 'disconnected' }
 }
 
 function fromError(error: unknown): CampusVirtualState {
@@ -31,10 +46,17 @@ function fromError(error: unknown): CampusVirtualState {
   return { status: 'error', problem: 'unreachable' }
 }
 
-/** The Campus Virtual connection as a screen needs it: loading, error, empty and data. */
+/**
+ * The Campus Virtual connection as a screen needs it: loading, error, empty and data. Connecting
+ * also hands the token to CampusPulse's server, and Disconnect removes it there first
+ * (`serverApi.ts`).
+ */
 export function useCampusVirtual() {
   const queryClient = useQueryClient()
+  const me = useMe()
+  const userId = me.data?.id ?? null
   const [state, setState] = useState<CampusVirtualState>({ status: 'loading' })
+  const [disconnectProblem, setDisconnectProblem] = useState<DisconnectProblem | null>(null)
   // Deadlines and completion belong to the account: drop them when it changes.
   const forgetData = useCallback(
     () => void queryClient.resetQueries({ queryKey: ['campusVirtual'] }),
@@ -57,6 +79,21 @@ export function useCampusVirtual() {
     }
   }, [])
 
+  // A refusal the server gave for this phone's token earlier (another account, invalid) stays
+  // on the card until the token changes.
+  useEffect(() => {
+    if (userId === null || state.status !== 'connected' || state.server !== null) return
+    let cancelled = false
+    void serverRefusal(userId).then((refusal) => {
+      if (!cancelled && refusal) {
+        setState((now) => (now.status === 'connected' ? { ...now, server: refusal } : now))
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [userId, state])
+
   const reload = useCallback(async () => {
     try {
       setState(fromInfo(await getSiteInfo()))
@@ -72,10 +109,12 @@ export function useCampusVirtual() {
 
   const connect = useCallback(async () => {
     setState({ status: 'connecting' })
+    setDisconnectProblem(null)
     try {
       const outcome = await connectAccount()
       if (outcome.kind === 'connected') {
-        setState(fromInfo(outcome.info))
+        // The server gets it at once; the phone keeps its connection whatever it answers.
+        setState(fromInfo(outcome.info, await sendStoredToken()))
         forgetData()
       } else if (outcome.kind === 'refused') setState({ status: 'error', problem: 'refused' })
       else await reload() // cancelled: show whatever is stored (maybe still connected)
@@ -85,10 +124,16 @@ export function useCampusVirtual() {
   }, [reload, forgetData])
 
   const disconnect = useCallback(async () => {
-    await disconnectAccount()
+    setDisconnectProblem(null)
+    try {
+      await disconnectEverywhere()
+    } catch (error) {
+      setDisconnectProblem(isUnreachable(error) ? 'unreachable' : 'failed')
+      return
+    }
     setState({ status: 'disconnected' })
     forgetData()
   }, [forgetData])
 
-  return { state, connect, disconnect, retry }
+  return { state, connect, disconnect, disconnectProblem, retry }
 }
