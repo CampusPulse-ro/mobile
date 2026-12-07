@@ -2,7 +2,7 @@ import type { WidgetTaskHandlerProps } from 'react-native-android-widget'
 
 import i18n, { loadSavedLanguage } from '@/i18n'
 
-import { NextClassWidget, type WidgetText } from './NextClassWidget'
+import { COMPACT_HEIGHT, NextClassWidget, type WidgetText } from './NextClassWidget'
 import { nextClass } from './nextClass'
 
 async function widgetText(): Promise<WidgetText> {
@@ -41,17 +41,17 @@ async function widgetText(): Promise<WidgetText> {
   }
 }
 
-/** Draws the widget (and redraws it) from the stored timetable. */
-export async function renderNextClass() {
+/** Draws the widget (and redraws it) from the stored timetable, for a widget this tall (dp). */
+export async function renderNextClass(height = COMPACT_HEIGHT) {
   const [state, text] = await Promise.all([nextClass(), widgetText()])
-  return <NextClassWidget state={state} text={text} />
+  return <NextClassWidget state={state} text={text} compact={height < COMPACT_HEIGHT} />
 }
 
 /** Android asks for the widget when it is added, every 30 minutes, and when resized. */
 export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
   if (props.widgetInfo.widgetName !== 'NextClass') return
   if (props.widgetAction === 'WIDGET_DELETED') return
-  props.renderWidget(await renderNextClass())
+  props.renderWidget(await renderNextClass(props.widgetInfo.height))
 }
 
 /** The app redraws the widget when it has a new timetable (no-op without the native module). */
@@ -59,6 +59,9 @@ export async function updateNextClassWidget() {
   const lib = await import('react-native-android-widget').catch(() => null)
   if (!lib) return
   await lib
-    .requestWidgetUpdate({ widgetName: 'NextClass', renderWidget: () => renderNextClass() })
+    .requestWidgetUpdate({
+      widgetName: 'NextClass',
+      renderWidget: (info) => renderNextClass(info.height),
+    })
     .catch(() => undefined)
 }

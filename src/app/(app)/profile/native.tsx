@@ -17,6 +17,9 @@ import { haptic, type HapticKind } from '@/design/haptics'
 import { color, radius, space, type } from '@/theme'
 import { renderNextClass, updateNextClassWidget } from '@/widget/task'
 
+/** The widget preview's size (dp): a 4 × 2 widget on a common launcher. */
+const PREVIEW = { width: 340, height: 160 }
+
 /** An instant `ms` from now (outside render: only called from a tap). */
 function inMs(ms: number): number {
   return Date.now() + ms
@@ -181,7 +184,7 @@ export default function NativeCheck() {
             icon="today"
             headline={t('nativeCheck.widget')}
             onPress={run('widget', async () => {
-              setWidget(await renderNextClass())
+              setWidget(await renderNextClass(PREVIEW.height))
               await updateNextClassWidget()
             })}
           />
@@ -205,7 +208,7 @@ export default function NativeCheck() {
         </List>
         {widget ? (
           <View style={styles.widget}>
-            <WidgetPreview renderWidget={() => widget} width={320} height={130} />
+            <WidgetPreview renderWidget={() => widget} {...PREVIEW} />
           </View>
         ) : null}
         <TextField

@@ -26,8 +26,22 @@ export interface WidgetText {
   noRoom: string
 }
 
+/**
+ * Below this height (dp) the widget drops its last line: a launcher may give a 4 × 2 widget only
+ * its minimum height (110 dp), where five lines don't fit.
+ */
+export const COMPACT_HEIGHT = 140
+
 /** The home-screen widget (react-native-android-widget primitives, D's colours and type). */
-export function NextClassWidget({ state, text }: { state: NextClass; text: WidgetText }) {
+export function NextClassWidget({
+  state,
+  text,
+  compact = false,
+}: {
+  state: NextClass
+  text: WidgetText
+  compact?: boolean
+}) {
   const shell = {
     height: 'match_parent' as const,
     width: 'match_parent' as const,
@@ -99,16 +113,18 @@ export function NextClassWidget({ state, text }: { state: NextClass; text: Widge
         maxLines={1}
         truncate="END"
       />
-      <TextWidget
-        text={`${text.kind(c.o.kinds)}, ${timeRange(c)}`}
-        style={{
-          fontSize: 13,
-          fontFamily: 'RobotoFlex-Regular',
-          color: hex(color.onSurfaceVariant),
-          marginTop: 2,
-        }}
-        maxLines={1}
-      />
+      {compact ? null : (
+        <TextWidget
+          text={`${text.kind(c.o.kinds)}, ${timeRange(c)}`}
+          style={{
+            fontSize: 13,
+            fontFamily: 'RobotoFlex-Regular',
+            color: hex(color.onSurfaceVariant),
+            marginTop: 2,
+          }}
+          maxLines={1}
+        />
+      )}
     </FlexWidget>
   )
 }
