@@ -180,7 +180,7 @@ function SheetBody({
     })
 
   const sheet = useAnimatedStyle(() => ({
-    transform: [{ translateY: offset.value + keyboard.height.value }],
+    transform: [{ translateY: offset.value + Math.min(0, keyboard.height.value + insets.bottom) }],
   }))
   const scrim = useAnimatedStyle(() => ({
     opacity:
@@ -225,15 +225,17 @@ function SheetBody({
 export function SheetScrollView(props: ScrollViewProps) {
   const ctx = useContext(Ctx)
   const ref = useAnimatedRef<Animated.ScrollView>()
+  const scrollY = ctx?.scrollY
+  const offset = ctx?.offset
   const onScroll = useAnimatedScrollHandler((e) => {
-    if (!ctx) return
+    if (!scrollY || !offset) return
     // The sheet is below its top detent: keep the list at its top while the sheet is dragged.
-    if (ctx.offset.value > 0.5) {
+    if (offset.value > 0.5) {
       scrollTo(ref, 0, 0, false)
-      ctx.scrollY.value = 0
+      scrollY.value = 0
       return
     }
-    ctx.scrollY.value = e.contentOffset.y
+    scrollY.value = e.contentOffset.y
   })
   const list = (
     <Animated.ScrollView
