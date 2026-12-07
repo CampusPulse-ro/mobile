@@ -118,8 +118,10 @@ export const flights = {
     set({
       ...flight,
       phase: 'closing',
-      origin: { ...flight.origin, rect: spec.rect ?? flight.origin.rect },
-      toFill: spec.fill,
+      // The surface starts as the screen (`toFill`, kept) and ends as the row (`fill`): the
+      // host runs the fill backwards. Setting `toFill` to the row's fill drew the whole screen in
+      // the row's colour for the first frames of the close (Profile: a full-screen blue flash).
+      origin: { ...flight.origin, rect: spec.rect ?? flight.origin.rect, fill: spec.fill },
       onHandOver: spec.pop,
       landed: spec.rect != null,
       away: false,

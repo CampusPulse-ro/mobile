@@ -1,3 +1,7 @@
+// The widget library calls these components as plain functions, outside React: the React Compiler's
+// memo cache (a hook) threw "Invalid hook call" there and the widget drew nothing.
+'use no memo'
+
 import { FlexWidget, TextWidget } from 'react-native-android-widget'
 
 import { hhmm } from '@/shared/timetable/dates'

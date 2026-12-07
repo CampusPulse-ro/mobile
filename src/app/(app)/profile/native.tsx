@@ -1,9 +1,10 @@
 import * as DocumentPicker from 'expo-document-picker'
 import { File, Paths } from 'expo-file-system'
 import { useRouter } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { WidgetPreview } from 'react-native-android-widget'
 import PdfRendererView from 'react-native-pdf-renderer'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -14,7 +15,7 @@ import { BAR, TopAppBar } from '@/components/TopAppBar'
 import { device, deviceAvailable } from '@/device'
 import { haptic, type HapticKind } from '@/design/haptics'
 import { color, radius, space, type } from '@/theme'
-import { updateNextClassWidget } from '@/widget/task'
+import { renderNextClass, updateNextClassWidget } from '@/widget/task'
 
 /** An instant `ms` from now (outside render: only called from a tap). */
 function inMs(ms: number): number {
@@ -32,6 +33,8 @@ export default function NativeCheck() {
   const insets = useSafeAreaInsets()
   const [log, setLog] = useState<string[]>([])
   const [pdf, setPdf] = useState<string | null>(null)
+  // The Next class widget as the library draws it (what a home screen shows; its errors too).
+  const [widget, setWidget] = useState<ReactElement | null>(null)
   // A sink on the machine the phone is plugged into (`scripts/upload-sink.mjs` + `adb reverse`);
   // plain HTTP, so only a local build reaches it (CONTRIBUTING → Calling the API).
   const [uploadUrl, setUploadUrl] = useState('http://127.0.0.1:8099/upload')
@@ -178,6 +181,7 @@ export default function NativeCheck() {
             icon="today"
             headline={t('nativeCheck.widget')}
             onPress={run('widget', async () => {
+              setWidget(await renderNextClass())
               await updateNextClassWidget()
             })}
           />
@@ -199,6 +203,11 @@ export default function NativeCheck() {
             })}
           />
         </List>
+        {widget ? (
+          <View style={styles.widget}>
+            <WidgetPreview renderWidget={() => widget} width={320} height={130} />
+          </View>
+        ) : null}
         <TextField
           label={t('nativeCheck.uploadUrl')}
           value={uploadUrl}
@@ -234,6 +243,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceContainerHighest,
   },
   fill: { flex: 1 },
+  widget: { alignItems: 'center', marginTop: space.sm },
   log: { gap: 4, marginTop: space.md },
   mono: { color: color.onSurfaceVariant, fontFamily: 'monospace' },
 })
