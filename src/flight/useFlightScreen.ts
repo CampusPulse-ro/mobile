@@ -4,6 +4,13 @@ import { BackHandler } from 'react-native'
 
 import { flights, measure } from './store'
 
+interface TransitionEvents {
+  addListener(
+    type: 'transitionEnd',
+    listener: (e: { data?: { closing?: boolean } }) => void,
+  ): () => void
+}
+
 /**
  * For a screen that a flight may have opened. It tells the flight when it is really on screen: the
  * native stack's `transitionEnd` (its appearance has been drawn; a layout alone is too early, and the
@@ -13,12 +20,13 @@ import { flights, measure } from './store'
  */
 export function useFlightScreen(originKey: string, originFill: string) {
   const router = useRouter()
-  const navigation = useNavigation()
+  // The native stack's own event, which the generic navigation type doesn't list.
+  const navigation = useNavigation() as unknown as TransitionEvents
   useEffect(() => {
     const land = () => requestAnimationFrame(() => flights.land())
     const fallback = setTimeout(land, 800)
     const unsubscribe = navigation.addListener('transitionEnd', (e) => {
-      if (!e.data.closing) {
+      if (!e.data?.closing) {
         clearTimeout(fallback)
         land()
       }
