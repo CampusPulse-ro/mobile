@@ -1,5 +1,6 @@
 import { memo, useRef } from 'react'
 import { Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -113,7 +114,6 @@ export const Cell = memo(function Cell({
           course && !lite
             ? {
                 backgroundColor: look.fill,
-                experimental_backgroundImage: `linear-gradient(to bottom, ${look.sheen}, transparent 55%)`,
                 boxShadow: `inset 0 0 0 1px ${look.edge}, inset 0 1px 0 ${look.sheen}, ${shadow.elevation2}`,
               }
             : course
@@ -122,6 +122,7 @@ export const Cell = memo(function Cell({
           now && styles.now,
         ]}
       >
+        {course && !lite && phase !== 'past' ? <Sheen color={look.ink} /> : null}
         {now && variant === 'plus' ? (
           <View
             style={[
@@ -147,6 +148,25 @@ export const Cell = memo(function Cell({
     </Pressable>
   )
 })
+
+/**
+ * A raised course's sheen: its ink at 10 % at the top, gone by 55 % of the height. Drawn with an SVG
+ * gradient: React Native's `experimental_backgroundImage` crashed (LinearGradient) on Android 12 when
+ * a cell's style changed, which happens every time a class ends.
+ */
+function Sheen({ color: ink }: { color: string }) {
+  return (
+    <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Defs>
+        <LinearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={ink} stopOpacity={0.1} />
+          <Stop offset="0.55" stopColor={ink} stopOpacity={0} />
+        </LinearGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill="url(#sheen)" />
+    </Svg>
+  )
+}
 
 /** What a cell says, by how much room it has (the web's compact `CellText`). */
 function CellText({
