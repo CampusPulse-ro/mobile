@@ -6,7 +6,7 @@ import type { DOMProps } from 'expo/dom'
 export default function DomVersion({ stamp }: { stamp: string; dom?: DOMProps }) {
   return (
     <div style={{ background: '#17191f', color: '#e4e5f0', font: '16px sans-serif', padding: 12 }}>
-      {`DOM component v1 (${stamp}), ${navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] ?? ''}`}
+      {`DOM component v2 (from an EAS Update) (${stamp}), ${navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] ?? ''}`}
     </div>
   )
 }
