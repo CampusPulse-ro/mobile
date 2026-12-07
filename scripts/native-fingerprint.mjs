@@ -7,6 +7,10 @@
  * `bun run native:fingerprint` writes the record (in the PR that bumps the version for a new
  * APK). `--check` (CI, and before every EAS Update) fails when the native layer differs from the
  * record while the version is the same, or the version changed without a new record.
+ *
+ * Run it on a clean `bun install`: a local Android build edits files inside node_modules (React
+ * Native's Gradle plugin strips `package=` from some libraries' manifests), which changes the hash.
+ * CI's own hash is in its failure message.
  */
 import { createFingerprintAsync } from '@expo/fingerprint'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -30,7 +34,7 @@ if (process.argv.includes('--check')) {
   }
   if (record.android !== hash) {
     console.error(
-      `The native layer changed (fingerprint ${hash.slice(0, 12)}, ${version} was ${record.android.slice(0, 12)}).\n` +
+      `The native layer changed (fingerprint ${hash}, ${version} was ${record.android}).\n` +
         'A native change needs a new app version and a new APK: bump expo.version in app.json, then bun run native:fingerprint.',
     )
     process.exit(1)
