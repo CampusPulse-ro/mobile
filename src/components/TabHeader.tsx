@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { color, type } from '@/theme'
 
 import { AccountButton } from './Avatar'
+import { Text } from './Text'
 
 /**
  * A tab's title with the account avatar at its end (Profile opens from it), for the screens not

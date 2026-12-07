@@ -32,6 +32,9 @@ custom font's weight is picked by its family name, so a text style names its cut
 
 Font scaling: body text scales freely; large app bar titles to 1.5×; nav labels and calendar cells to
 1.3×; the Today card's minutes don't (its number is said in words). Check screens at 1.0, 1.3 and 2.0.
+**A text with `maxFontSizeMultiplier` is `Text` from `@/components/Text`**, not React Native's: on
+Android's new architecture the cap stops the font size but not the line height, which then grows with
+the system font size and pushes the text out of its box.
 
 ## Icons and shapes
 

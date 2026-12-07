@@ -1,12 +1,14 @@
 import { useRouter } from 'expo-router'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
 import { useMe, type Me } from '@/auth'
 import { flights, measure } from '@/flight/store'
 import { useFlightOrigin } from '@/flight/useFlightOrigin'
 import { color } from '@/theme'
+
+import { Text } from './Text'
 
 /** "Sebastian Boghiu" → "SB", "ana" → "AN" (the web's `getInitials`). */
 export function initialsOf(name: string): string {

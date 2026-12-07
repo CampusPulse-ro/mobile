@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native'
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import Animated, {
   interpolate,
   interpolateColor,
@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { color, type } from '@/theme'
 
 import { IconButton } from './Button'
+import { Text } from './Text'
 
 export const BAR = 64
 

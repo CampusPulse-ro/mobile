@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { Pressable, StyleSheet } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import { haptic } from '@/design/haptics'
@@ -6,6 +6,7 @@ import { color, radius, type } from '@/theme'
 
 import { Icon, type IconName } from './Icon'
 import { usePress } from './press'
+import { Text } from './Text'
 
 /**
  * M3 chips (the web's `cp-chip`): `assist` (an action, tonal), `filter` (a choice: outlined, then

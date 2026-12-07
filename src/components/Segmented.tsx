@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native'
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -13,6 +13,7 @@ import { fade, springs } from '@/design/motion'
 import { color, shadow, type } from '@/theme'
 
 import { Icon, type IconName } from './Icon'
+import { Text } from './Text'
 
 export interface SegmentedOption<T extends string> {
   value: T

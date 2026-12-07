@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
@@ -13,6 +13,8 @@ import Svg, { Path } from 'react-native-svg'
 import { fade, springs } from '@/design/motion'
 import { loadingSequence, shapePath, type ShapeName } from '@/shared/shapes'
 import { color } from '@/theme'
+
+import { Text } from './Text'
 
 const AnimatedPath = Animated.createAnimatedComponent(Path)
 

@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, type ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View, type PressableProps } from 'react-native'
+import { Pressable, StyleSheet, View, type PressableProps } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -10,6 +10,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Icon, type IconName } from '@/components/Icon'
+import { Text } from '@/components/Text'
 import { fade, springs } from '@/design/motion'
 import { color, type } from '@/theme'
 

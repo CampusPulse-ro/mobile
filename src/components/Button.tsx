@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import { alpha } from '@/design/mix'
@@ -8,6 +8,7 @@ import { color, radius, type } from '@/theme'
 import { Icon, type IconName } from './Icon'
 import { usePress } from './press'
 import { LoadingIndicator } from './Shape'
+import { Text } from './Text'
 
 export type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text' | 'danger' | 'textDanger'
 export type ButtonSize = 'sm' | 'md' | 'lg'

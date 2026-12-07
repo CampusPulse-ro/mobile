@@ -1,8 +1,10 @@
 import { forwardRef, useState } from 'react'
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
+import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
 
 import { alpha } from '@/design/mix'
 import { color, radius, type } from '@/theme'
+
+import { Text } from './Text'
 
 /**
  * D's text field (the web's `TextField`): the label above a filled tonal box; focus draws a 2 dp
