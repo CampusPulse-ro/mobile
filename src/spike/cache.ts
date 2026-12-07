@@ -10,8 +10,25 @@ import { SQLiteStorage } from 'expo-sqlite/kv-store'
 
 export const DB_NAME = 'spike-cache.db'
 export const storage = new SQLiteStorage(DB_NAME)
+/** expo-sqlite's store plus `entries`, which TanStack's gc and bulk restore need. */
+const adapter = {
+  getItem: (key: string) => storage.getItemAsync(key),
+  setItem: (key: string, value: string) => storage.setItemAsync(key, value),
+  removeItem: async (key: string) => {
+    await storage.removeItemAsync(key)
+  },
+  entries: async () => {
+    const keys = await storage.getAllKeysAsync()
+    const out: [string, string][] = []
+    for (const k of keys) {
+      const v = await storage.getItemAsync(k)
+      if (v != null) out.push([k, v])
+    }
+    return out
+  },
+}
 export const persister = experimental_createQueryPersister({
-  storage,
+  storage: adapter,
   maxAge: 7 * 24 * 60 * 60_000,
   buster: 'spike-1',
   prefix: 'q',
@@ -90,13 +107,24 @@ export async function seed(): Promise<{ ms: number; bytes: number; json: number 
   return { ms: Date.now() - t0, bytes: dbBytes(), json }
 }
 
-/** Reads the timetable back into a fresh client (what a cold start does first). */
+/**
+ * Reads the timetable back the way a screen does on a cold start: a fresh client, the query with
+ * the persister, whose network call never answers; the stored copy is what comes back.
+ */
 export async function restoreTimetable(): Promise<{ ms: number; found: boolean }> {
   const t0 = Date.now()
-  const client = new QueryClient()
-  await persister.restoreQueries(client, { queryKey: ['me', 'timetable'] })
-  const found = client.getQueryCache().findAll({ queryKey: ['me', 'timetable'] }).length > 0
-  return { ms: Date.now() - t0, found }
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  try {
+    const data = await client.fetchQuery({
+      queryKey: ['me', 'timetable', '2026-11-30', '2026-12-27'],
+      queryFn: () => Promise.reject(new Error('offline')),
+      persister: persister.persisterFn,
+      staleTime: Infinity,
+    })
+    return { ms: Date.now() - t0, found: Array.isArray(data) }
+  } catch {
+    return { ms: Date.now() - t0, found: false }
+  }
 }
 
 export async function restoreAll(): Promise<{ ms: number; queries: number }> {

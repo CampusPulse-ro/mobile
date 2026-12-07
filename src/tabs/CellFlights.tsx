@@ -116,6 +116,6 @@ function FlyingCell({ f, p, toWeek }: { f: Flying; p: { value: number }; toWeek:
 
 const styles = StyleSheet.create({
   cell: { position: 'absolute', overflow: 'hidden' },
-  layer: { ...StyleSheet.absoluteFillObject, padding: 6 },
+  layer: { ...StyleSheet.absoluteFill, padding: 6 },
   code: { fontFamily: 'RobotoFlexNarrow-Bold', fontSize: 14, lineHeight: 18 },
 })

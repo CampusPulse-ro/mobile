@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   item: { flex: 1, alignItems: 'center', paddingTop: 12, paddingBottom: 16, gap: 4 },
   indicatorBox: { width: 64, height: 32, alignItems: 'center', justifyContent: 'center' },
   pill: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: 16,
     backgroundColor: color.secondaryContainer,
   },

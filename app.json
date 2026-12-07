@@ -78,7 +78,8 @@
           "cameraPermission": "CampusPulse uses the camera to photograph pages for a hand-in.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "./modules/device/app.plugin.js"
     ],
     "experiments": {
       "typedRoutes": true,

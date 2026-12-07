@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth * 2,
     backgroundColor: color.surfaceContainerHighest,
   },
-  columns: { ...StyleSheet.absoluteFillObject, left: TIME_COLUMN, flexDirection: 'row' },
+  columns: { ...StyleSheet.absoluteFill, left: TIME_COLUMN, flexDirection: 'row' },
   column: { flex: 1, marginHorizontal: 2 },
   off: {
     position: 'absolute',
