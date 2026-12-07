@@ -119,6 +119,7 @@ export const Cell = memo(function Cell({
                 boxShadow: raise.shadow
                   ? `inset 0 0 0 1px ${look.edge}, inset 0 1px 0 ${look.sheen}, ${shadow.elevation2}`
                   : `inset 0 0 0 1px ${look.edge}, inset 0 1px 0 ${look.sheen}`,
+                ...(raise.native ? { elevation: 4, shadowColor: '#000000' } : null),
               }
             : course
               ? { backgroundColor: look.fill, borderWidth: 1, borderColor: look.edge }

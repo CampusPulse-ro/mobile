@@ -13,7 +13,7 @@ import { color, type } from '@/theme'
 import { DayHeader, HOUR, WeekGrid } from '@/timetable/week/Grid'
 import type { CellVariant } from '@/timetable/week/cells'
 
-const MODES: RaiseMode[] = ['all', 'shadow', 'sheen', 'flat']
+const MODES: RaiseMode[] = ['all', 'shadow', 'sheen', 'native', 'flat']
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
