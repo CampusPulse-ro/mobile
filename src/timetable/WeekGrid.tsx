@@ -25,6 +25,8 @@ export const TIME_COLUMN = 30
 export interface GridText {
   weekdayShort: (date: string) => string
   dayNumber: (date: string) => string
+  /** A day column's header for TalkBack: "Tuesday 8 December, today". */
+  dayLabel: (date: string) => string
   kindShort: (c: Cls) => string
   noRoom: string
   dayOffName: (date: string) => string | null
@@ -77,8 +79,15 @@ export const WeekGrid = memo(function WeekGrid({
     <View>
       {header ? <DayHeader days={days} now={now} text={text} /> : null}
       <View style={[styles.body, { height: top(hours.to) + 8 }]}>
+        {/* The hour marks are for the eye; each cell says its own times. */}
         {hourMarks.map((h) => (
-          <View key={h} style={[styles.hour, { top: top(h * 60) }]} pointerEvents="none">
+          <View
+            key={h}
+            style={[styles.hour, { top: top(h * 60) }]}
+            pointerEvents="none"
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
+          >
             <Text style={styles.hourText} maxFontSizeMultiplier={1.3}>
               {hourLabel(h)}
             </Text>
@@ -163,7 +172,7 @@ export function DayHeader({
 }: {
   days: string[]
   now: Now
-  text: Pick<GridText, 'weekdayShort' | 'dayNumber'>
+  text: Pick<GridText, 'weekdayShort' | 'dayNumber' | 'dayLabel'>
   children?: ReactNode
 }) {
   return (
@@ -172,7 +181,13 @@ export function DayHeader({
       {days.map((d) => {
         const isToday = d === now.date
         return (
-          <View key={d} style={styles.headerDay}>
+          <View
+            key={d}
+            style={styles.headerDay}
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={text.dayLabel(d)}
+          >
             <Text
               maxFontSizeMultiplier={1.3}
               style={[type.labelM, { color: isToday ? color.primary : color.onSurfaceVariant }]}

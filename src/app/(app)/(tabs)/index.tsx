@@ -98,7 +98,6 @@ export default function TodayScreen() {
   const me = useMe()
   const bar = useAppBarScroll()
   const scroll = useAnimatedRef<Animated.ScrollView>()
-  useTabReselect('index', () => scroll.current?.scrollTo({ y: 0, animated: true }))
   const [titleBottom, setTitleBottom] = useState(0)
 
   const asked = params.day && DATE.test(params.day) ? params.day : null
@@ -120,6 +119,11 @@ export default function TodayScreen() {
     if (date === now.date && day !== now.date) haptic('selection')
     router.setParams({ day: date === now.date ? undefined : date })
   }
+  // Today tapped again: back to the top, and back to today from another day.
+  useTabReselect('index', () => {
+    scroll.current?.scrollTo({ y: 0, animated: true })
+    if (!isToday) go(now.date)
+  })
 
   // The class sheet: linkable, and closed by Back.
   const openKey = params.class ?? null

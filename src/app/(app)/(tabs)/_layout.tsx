@@ -1,6 +1,6 @@
 import { usePathname } from 'expo-router'
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui'
-import { forwardRef } from 'react'
+import { forwardRef, startTransition, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type GestureResponderEvent } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
@@ -14,13 +14,20 @@ import { tabTransition } from '@/tabs/transition'
 import { getDesignOptions } from '@/timetable/compare'
 
 type Tab = 'index' | 'week' | 'deadlines'
+
+/**
+ * Week renders in the background this long after the tabs mount (a transition, so it never holds
+ * up a touch), so its first visit is as quick as the next ones: on the Galaxy S10+ the first visit
+ * was blank for about 0.7 s and Today → Week fell back to a plain switch.
+ */
+const PRELOAD_WEEK_AFTER = 1500
 const tabOf = (path: string): Tab =>
   path.startsWith('/week') ? 'week' : path.startsWith('/deadlines') ? 'deadlines' : 'index'
 
 /**
  * The app's destinations on expo-router's headless tabs with D's own navigation bar: a tab mounts
- * on its first visit and then stays mounted (laid out and hidden), so it keeps its scroll position
- * and the shell can animate between tabs. Switching is a fade-through, except Today ↔ Week, where
+ * on its first visit (Week a moment after the app opens) and then stays mounted (laid out and
+ * hidden), so it keeps its scroll position and the shell can animate between tabs. Switching is a fade-through, except Today ↔ Week, where
  * the day becomes its column in the week (Sebastian's note 1). Profile is the avatar in each tab's
  * app bar. Signed in from here on, so it also hands a Campus Virtual token already on the phone to
  * the server (`useServerSync`).
@@ -32,13 +39,18 @@ export default function TabsLayout() {
   useServerSync()
   const count = 3
   const position = (index: number) => t('nav.position', { index, count })
+  const [preloadWeek, setPreloadWeek] = useState(false)
+  useEffect(() => {
+    const id = setTimeout(() => startTransition(() => setPreloadWeek(true)), PRELOAD_WEEK_AFTER)
+    return () => clearTimeout(id)
+  }, [])
   return (
     <Tabs style={styles.root}>
       <View style={styles.slot}>
         <TabSlot
           detachInactiveScreens={false}
           renderFn={(descriptor, { isFocused, loaded }) =>
-            loaded || isFocused ? (
+            loaded || isFocused || (preloadWeek && descriptor.route.name === 'week') ? (
               <TabScreen
                 key={descriptor.route.key}
                 name={descriptor.route.name}

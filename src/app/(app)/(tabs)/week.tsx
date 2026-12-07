@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, RefreshControl, StyleSheet, View } from 'react-native'
 import Animated, {
@@ -130,19 +130,23 @@ export default function WeekScreen() {
   }, [transition, gridOpacity])
   const gridFade = useAnimatedStyle(() => ({ opacity: gridOpacity.get() }))
 
-  // TalkBack's first visit opens in Agenda (Google Calendar does the same), said once.
-  useEffect(() => {
-    void (async () => {
-      if (params.view) return
-      const reader = await AccessibilityInfo.isScreenReaderEnabled()
-      if (!reader) return
-      const done = await AsyncStorage.getItem(TALKBACK_AGENDA)
-      if (done) return
-      await AsyncStorage.setItem(TALKBACK_AGENDA, '1')
-      setTalkbackNote(true)
-      router.setParams({ view: 'agenda' })
-    })()
-  }, [params.view, router])
+  // TalkBack's first visit opens in Agenda (Google Calendar does the same), said once. On focus,
+  // not mount: the tab renders in the background before its first visit (and `setParams` acts on
+  // the shown route).
+  useFocusEffect(
+    useCallback(() => {
+      void (async () => {
+        if (params.view) return
+        const reader = await AccessibilityInfo.isScreenReaderEnabled()
+        if (!reader) return
+        const done = await AsyncStorage.getItem(TALKBACK_AGENDA)
+        if (done) return
+        await AsyncStorage.setItem(TALKBACK_AGENDA, '1')
+        setTalkbackNote(true)
+        router.setParams({ view: 'agenda' })
+      })()
+    }, [params.view, router]),
+  )
 
   const goWeek = (i: number) => {
     const next = Math.min(maxOffset, Math.max(minOffset, i))
@@ -182,6 +186,8 @@ export default function WeekScreen() {
   const gridText: GridText = {
     weekdayShort: text.weekdayShort,
     dayNumber: (d) => String(Number(d.slice(8))),
+    dayLabel: (d) =>
+      d === now.date ? `${text.longDate(d)}, ${t('time.today')}` : text.longDate(d),
     kindShort: (c) => text.kindShort(c.o.kinds[0]),
     noRoom: t('timetable.noRoom'),
     dayOffName: (d) => {
@@ -249,12 +255,15 @@ export default function WeekScreen() {
   } else {
     body = (
       <View style={styles.views} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {/* Only the shown view is in TalkBack's reach (the other waits off screen). */}
         <Animated.View
           style={[
             view === 'grid' ? null : styles.behind,
             gridStyle,
             transition?.variant === 'cells' ? gridFade : null,
           ]}
+          importantForAccessibility={view === 'grid' ? 'auto' : 'no-hide-descendants'}
+          accessibilityElementsHidden={view !== 'grid'}
         >
           <RevealClip height={gridHeight + 56}>
             <Pager
@@ -288,7 +297,9 @@ export default function WeekScreen() {
           </RevealClip>
         </Animated.View>
         <Animated.View
-          style={[styles.agenda, view === 'agenda' ? null : styles.behind, agendaStyle]}
+          style={[view === 'agenda' ? null : styles.behind, agendaStyle]}
+          importantForAccessibility={view === 'agenda' ? 'auto' : 'no-hide-descendants'}
+          accessibilityElementsHidden={view !== 'agenda'}
         >
           <Pager
             index={offset}
@@ -410,7 +421,7 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: space.md, gap: space.md },
   back: { flexDirection: 'row', marginTop: space.md },
   views: { overflow: 'hidden' },
-  agenda: { position: 'absolute', top: 0, left: 0, right: 0 },
+  // The view not shown waits beside the shown one, out of the layout (the shown one sizes the strip).
   behind: { position: 'absolute', top: 0, left: 0, right: 0 },
   skeleton: { height: 560, borderRadius: radius.md },
 })
