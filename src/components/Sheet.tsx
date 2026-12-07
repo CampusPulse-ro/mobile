@@ -181,8 +181,11 @@ function SheetBody({
       }
     })
 
+  // The keyboard's height counts the navigation bar, which the sheet's bottom padding already
+  // clears: lift by the rest, so the content sits right on the keyboard.
+  const bottomInset = insets.bottom
   const sheet = useAnimatedStyle(() => ({
-    transform: [{ translateY: offset.get() + keyboard.height.get() }],
+    transform: [{ translateY: offset.get() + Math.min(0, keyboard.height.get() + bottomInset) }],
   }))
   const scrim = useAnimatedStyle(() => ({
     opacity:
@@ -227,15 +230,19 @@ function SheetBody({
 export function SheetScrollView(props: ScrollViewProps) {
   const ctx = useContext(Ctx)
   const ref = useAnimatedRef<Animated.ScrollView>()
+  // Only the shared values go into the worklet: the context also holds the native gesture, which
+  // a worklet can't copy (it threw on opening the sheet, and the screen went blank).
+  const scrollY = ctx?.scrollY
+  const offset = ctx?.offset
   const onScroll = useAnimatedScrollHandler((e) => {
-    if (!ctx) return
+    if (!scrollY || !offset) return
     // The sheet is below its top detent: keep the list at its top while the sheet is dragged.
-    if (ctx.offset.get() > 0.5) {
+    if (offset.get() > 0.5) {
       scrollTo(ref, 0, 0, false)
-      ctx.scrollY.set(0)
+      scrollY.set(0)
       return
     }
-    ctx.scrollY.set(e.contentOffset.y)
+    scrollY.set(e.contentOffset.y)
   })
   const list = (
     <Animated.ScrollView

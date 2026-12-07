@@ -21,6 +21,8 @@ import { flights, useFlight } from './store'
 const HAND_OVER = 0.6
 /** Share of the growth after which the surface may fade to reveal the landed screen. */
 const SETTLED = 0.97
+/** A closing flight goes home after this long even if the screen never reported it was gone. */
+const AWAY_FALLBACK = 500
 
 /**
  * Draws the flight above the navigator (it is rendered after the root Stack, filling the window,
@@ -61,6 +63,8 @@ export function FlightHost() {
   // A new flight (open or close): set the ends and run it, once per flight (the flight object
   // changes again when it lands; that must not restart it).
   const started = useRef(0)
+  const awayFallback = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const goneHome = useRef(0)
   useEffect(() => {
     if (!flight || flight.phase === 'open' || started.current === flight.id) return
     started.current = flight.id
@@ -92,33 +96,19 @@ export function FlightHost() {
       p.set(withSpring(1, springs.spatialDefault))
       fill.set(withSpring(1, springs.effectsSlow))
     } else {
-      // Closing: cover the screen first, then pop beneath on the next frame and shrink home.
+      // Closing: cover the screen, pop it beneath once the cover has been drawn (two frames), and
+      // go home once it is gone (the effect below).
       p.set(1)
       fill.set(1)
       opacity.set(1)
       handedOver.set(true)
       const pop = flight.onHandOver
-      const home = flight.landed
-      // Two frames with the cover drawn before the pop, so the previous screen never shows bare.
-      const afterTwoFrames = (run: () => void) =>
-        requestAnimationFrame(() => requestAnimationFrame(run))
-      afterTwoFrames(() => {
-        pop?.()
-        if (home) {
-          p.set(
-            withSpring(0, springs.spatialDefault, (done) => {
-              if (done) scheduleOnRN(flights.clear)
-            }),
-          )
-          fill.set(withSpring(0, springs.effectsSlow))
-        } else {
-          opacity.set(
-            withSpring(0, springs.effectsDefault, (done) => {
-              if (done) scheduleOnRN(flights.clear)
-            }),
-          )
-        }
-      })
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          pop?.()
+          awayFallback.current = setTimeout(flights.away, AWAY_FALLBACK)
+        }),
+      )
     }
   }, [
     flight,
@@ -140,6 +130,32 @@ export function FlightHost() {
     handedOver,
     flightId,
   ])
+
+  // Closing, and the screen is gone: one more frame (its removal drawn), then shrink into the row
+  // or fade where there is none. Starting at the pop showed the screen around the shrinking surface
+  // for a few frames on a slow phone (the pop takes a render and a native transaction).
+  const away = flight?.away ?? false
+  useEffect(() => {
+    if (phase !== 'closing' || !away || goneHome.current === id) return
+    goneHome.current = id
+    clearTimeout(awayFallback.current)
+    requestAnimationFrame(() => {
+      if (landed) {
+        p.set(
+          withSpring(0, springs.spatialDefault, (done) => {
+            if (done) scheduleOnRN(flights.clear)
+          }),
+        )
+        fill.set(withSpring(0, springs.effectsSlow))
+      } else {
+        opacity.set(
+          withSpring(0, springs.effectsDefault, (done) => {
+            if (done) scheduleOnRN(flights.clear)
+          }),
+        )
+      }
+    })
+  }, [phase, away, id, landed, p, fill, opacity])
 
   // Hand over at 60 % of the growth.
   const handOver = () => flights.get()?.onHandOver?.()
