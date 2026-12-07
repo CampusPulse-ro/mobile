@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { SubjectAvatar } from '@/components/Shape'
 import { flights, measure, useFlightHole } from '@/flight/store'
+import { useFlightOrigin } from '@/flight/useFlightOrigin'
 import { autoClose } from '@/spike/autoClose'
 import { fmt, useFrameMeter, type FrameReport } from '@/spike/perf'
 import { color, radius, type } from '@/theme'
@@ -34,6 +35,7 @@ function until(test: () => boolean, timeout = 5000) {
 /** S1: a long list whose rows open their screen with a flight, and close back into the row. */
 export default function FlightList() {
   const router = useRouter()
+  const whenBack = useFlightOrigin()
   const insets = useSafeAreaInsets()
   const meter = useFrameMeter()
   const [runs, setRuns] = useState<FrameReport[]>([])
@@ -54,6 +56,7 @@ export default function FlightList() {
         radius: radius.xs,
         fill: color.surfaceContainer,
         content: <RowContent row={row} />,
+        whenBack,
       },
       toFill: color.surface,
       onHandOver: () => router.push({ pathname: '/s1/[id]', params: { id: row.id } }),
