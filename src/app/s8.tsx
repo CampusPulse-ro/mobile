@@ -8,9 +8,12 @@ import { gridHours } from '@/shared/timetable/model'
 import { campusNow, classesAround, looks } from '@/spike/fixtures'
 import { useGridText } from '@/spike/gridText'
 import { fmt, useFrameMeter } from '@/spike/perf'
+import { setRaise, type RaiseMode } from '@/spike/raise'
 import { color, type } from '@/theme'
 import { DayHeader, HOUR, WeekGrid } from '@/timetable/week/Grid'
 import type { CellVariant } from '@/timetable/week/cells'
+
+const MODES: RaiseMode[] = ['all', 'shadow', 'sheen', 'flat']
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -22,7 +25,12 @@ export default function WeekPerf() {
   const text = useGridText()
   const [week, setWeek] = useState(0)
   const [variant, setVariant] = useState<CellVariant>('plus')
-  const [shadows, setShadows] = useState(true)
+  const [mode, setMode] = useState<RaiseMode>('all')
+  const nextMode = () => {
+    const next = MODES[(MODES.indexOf(mode) + 1) % MODES.length]
+    setRaise(next)
+    setMode(next)
+  }
   const meter = useFrameMeter()
   const [busy, setBusy] = useState(false)
   const monday = mondayOf(now.date)
@@ -37,7 +45,7 @@ export default function WeekPerf() {
       setWeek(i % 2 ? 1 : 0)
       await wait(700)
     }
-    meter.stop((r) => console.log('SPIKE S8', variant, shadows, JSON.stringify(r)))
+    meter.stop((r) => console.log('SPIKE S8', variant, mode, JSON.stringify(r)))
     setBusy(false)
   }
 
@@ -47,7 +55,7 @@ export default function WeekPerf() {
         <Text style={[type.titleL, styles.ink]}>{`S8 · Week ${11 + week}`}</Text>
         <View style={styles.actions}>
           <Btn label={variant} onPress={() => setVariant(variant === 'plus' ? 'd' : 'plus')} />
-          <Btn label={shadows ? 'shadows' : 'flat'} onPress={() => setShadows(!shadows)} />
+          <Btn label={mode} onPress={nextMode} />
           <Btn label={busy ? '…' : 'Run 10'} onPress={() => void run()} />
         </View>
       </View>
@@ -55,6 +63,7 @@ export default function WeekPerf() {
       <DayHeader days={daysOf(week)} now={now} text={text} />
       <ScrollView>
         <Pager
+          key={mode}
           index={week}
           onIndexChange={setWeek}
           min={-10}
@@ -64,7 +73,7 @@ export default function WeekPerf() {
             <WeekGrid
               days={daysOf(w)}
               classes={classes}
-              lite={!shadows}
+              lite={mode === 'flat'}
               looks={looks}
               semester={null}
               now={now}

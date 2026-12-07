@@ -15,6 +15,8 @@ import { hhmm } from '@/shared/timetable/dates'
 import { classKind, KIND_ICON, shortOf, type Cls, type Phase } from '@/shared/timetable/model'
 import { color, shadow } from '@/theme'
 
+import { raise } from '@/spike/raise'
+
 import { cellKind, cellLook, type CellVariant } from './cells'
 
 export interface CellProps {
@@ -114,7 +116,9 @@ export const Cell = memo(function Cell({
           course && !lite
             ? {
                 backgroundColor: look.fill,
-                boxShadow: `inset 0 0 0 1px ${look.edge}, inset 0 1px 0 ${look.sheen}, ${shadow.elevation2}`,
+                boxShadow: raise.shadow
+                  ? `inset 0 0 0 1px ${look.edge}, inset 0 1px 0 ${look.sheen}, ${shadow.elevation2}`
+                  : `inset 0 0 0 1px ${look.edge}, inset 0 1px 0 ${look.sheen}`,
               }
             : course
               ? { backgroundColor: look.fill, borderWidth: 1, borderColor: look.edge }
@@ -122,7 +126,7 @@ export const Cell = memo(function Cell({
           now && styles.now,
         ]}
       >
-        {course && !lite && phase !== 'past' ? <Sheen color={look.ink} /> : null}
+        {course && !lite && raise.sheen && phase !== 'past' ? <Sheen color={look.ink} /> : null}
         {now && variant === 'plus' ? (
           <View
             style={[
