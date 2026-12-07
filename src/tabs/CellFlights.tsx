@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  type SharedValue,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { springs } from '@/design/motion'
-import { measure, type Rect } from '@/flight/store'
+import type { Rect } from '@/flight/store'
 import { color, type } from '@/theme'
 
-import { tabTransition, useTabTransition } from './transition'
+import { tabTransition, useTabTransition, whenMeasured } from './transition'
 
 export interface CellFlightLook {
   key: string
@@ -44,35 +45,42 @@ export function CellFlights() {
   const t = useTabTransition()
   const [flying, setFlying] = useState<Flying[]>([])
   const p = useSharedValue(0)
+  const finish = () => {
+    setFlying([])
+    tabTransition.end()
+  }
 
+  const ran = useRef(0)
   useEffect(() => {
-    if (!t || t.variant !== 'cells' || !t.weekReady) return
+    if (!t || t.variant !== 'cells' || ran.current === t.id) return
+    ran.current = t.id
     let cancelled = false
     const toWeek = t.to === 'week'
     void (async () => {
       const out: Flying[] = []
       for (const [key, row] of t.rows) {
-        const cell = await measure(tabTransition.view(`week:cell:${key}`))
+        const cell = await whenMeasured(() => tabTransition.view(`week:cell:${key}`), 200)
         const look = looks.get(key)
         if (!cell || !look) continue
         out.push(toWeek ? { key, from: row, to: cell, look } : { key, from: cell, to: row, look })
       }
       if (cancelled) return
+      if (out.length === 0) {
+        tabTransition.end()
+        return
+      }
       setFlying(out)
-      p.value = 0
-      p.value = withSpring(1, springs.spatialDefault, (done) => {
-        if (done) scheduleOnRN(finish)
-      })
+      p.set(0)
+      p.set(
+        withSpring(1, springs.spatialDefault, (done) => {
+          if (done) scheduleOnRN(finish)
+        }),
+      )
     })()
     return () => {
       cancelled = true
     }
   }, [t, p])
-
-  const finish = () => {
-    setFlying([])
-    tabTransition.end()
-  }
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -83,21 +91,21 @@ export function CellFlights() {
   )
 }
 
-function FlyingCell({ f, p, toWeek }: { f: Flying; p: { value: number }; toWeek: boolean }) {
+function FlyingCell({ f, p, toWeek }: { f: Flying; p: SharedValue<number>; toWeek: boolean }) {
   const rowFill = color.surfaceContainer
   const style = useAnimatedStyle(() => {
-    const k = toWeek ? p.value : 1 - p.value
+    const k = toWeek ? p.get() : 1 - p.get()
     return {
-      left: f.from.x + (f.to.x - f.from.x) * p.value,
-      top: f.from.y + (f.to.y - f.from.y) * p.value,
-      width: f.from.width + (f.to.width - f.from.width) * p.value,
-      height: f.from.height + (f.to.height - f.from.height) * p.value,
+      left: f.from.x + (f.to.x - f.from.x) * p.get(),
+      top: f.from.y + (f.to.y - f.from.y) * p.get(),
+      width: f.from.width + (f.to.width - f.from.width) * p.get(),
+      height: f.from.height + (f.to.height - f.from.height) * p.get(),
       borderRadius: 16 - 7 * k,
       backgroundColor: interpolateColor(k, [0, 1], [rowFill, f.look.cellFill]),
     }
   })
-  const title = useAnimatedStyle(() => ({ opacity: toWeek ? 1 - p.value * 2 : p.value * 2 - 1 }))
-  const code = useAnimatedStyle(() => ({ opacity: toWeek ? p.value * 2 - 1 : 1 - p.value * 2 }))
+  const title = useAnimatedStyle(() => ({ opacity: toWeek ? 1 - p.get() * 2 : p.get() * 2 - 1 }))
+  const code = useAnimatedStyle(() => ({ opacity: toWeek ? p.get() * 2 - 1 : 1 - p.get() * 2 }))
   return (
     <Animated.View style={[styles.cell, style]}>
       <Animated.View style={[styles.layer, title]}>

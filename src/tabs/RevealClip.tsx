@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { springs } from '@/design/motion'
-import { measure } from '@/flight/store'
 
-import { tabTransition, useTabTransition } from './transition'
+import { tabTransition, useTabTransition, whenMeasured } from './transition'
 
 /**
  * The `calendar` variant of Today ↔ Week: the calendar is shown through a window that starts as
@@ -14,10 +13,9 @@ import { tabTransition, useTabTransition } from './transition'
  * while the hours unfold (`spatialDefault`); the calendar itself never moves, so the cells move
  * with it. Week → Today runs it backwards. Only the window's frame animates.
  */
-export function RevealClip({ children }: { children: ReactNode }) {
+export function RevealClip({ children, height }: { children: ReactNode; height?: number }) {
   const t = useTabTransition()
   const outer = useRef<View>(null)
-  const [size, setSize] = useState({ width: 0, height: 0 })
   const x = useSharedValue(0)
   const y = useSharedValue(0)
   const w = useSharedValue(0)
@@ -26,24 +24,28 @@ export function RevealClip({ children }: { children: ReactNode }) {
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout
-    setSize({ width, height })
-    full.value = { width, height }
+    full.set({ width, height })
     if (!tabTransition.get()) {
-      x.value = 0
-      y.value = 0
-      w.value = width
-      h.value = height
+      x.set(0)
+      y.set(0)
+      w.set(width)
+      h.set(height)
     }
   }
 
+  // Runs once per transition: the column and this view are measured when laid out (a first
+  // visit mounts Week now); if they aren't in time, the transition ends and Week just shows.
+  const ran = useRef(0)
   useEffect(() => {
-    if (!t || t.variant !== 'calendar' || !t.weekReady || size.width === 0) return
+    if (!t || t.variant !== 'calendar' || ran.current === t.id) return
+    if (t.to !== 'week' && t.from !== 'week') return
+    ran.current = t.id
     const toWeek = t.to === 'week'
-    let cancelled = false
+    const id = t.id
     void (async () => {
-      const body = await measure(outer.current)
-      const col = await measure(tabTransition.view(`week:col:${t.day}`))
-      if (cancelled) return
+      const body = await whenMeasured(() => outer.current)
+      const col = await whenMeasured(() => tabTransition.view(`week:col:${t.day}`))
+      if (tabTransition.get()?.id !== id) return
       if (!body || !col) {
         tabTransition.end()
         return
@@ -53,53 +55,59 @@ export function RevealClip({ children }: { children: ReactNode }) {
       const sy = Math.max(0, list.y - body.y)
       const sw = col.width
       const sh = Math.max(48, Math.min(list.height, body.height - sy))
-      const done = () => tabTransition.end()
+      const done = () => {
+        if (tabTransition.get()?.id === id) tabTransition.end()
+      }
       const go = (tx: number, ty: number, tw: number, th: number) => {
-        x.value = withSpring(tx, springs.spatialDefault)
-        y.value = withSpring(ty, springs.spatialDefault)
-        w.value = withSpring(tw, springs.spatialDefault)
-        h.value = withSpring(th, springs.spatialDefault, (fin) => {
-          if (fin) scheduleOnRN(done)
-        })
+        x.set(withSpring(tx, springs.spatialDefault))
+        y.set(withSpring(ty, springs.spatialDefault))
+        w.set(withSpring(tw, springs.spatialDefault))
+        h.set(
+          withSpring(th, springs.spatialDefault, (fin) => {
+            if (fin) scheduleOnRN(done)
+          }),
+        )
       }
       if (toWeek) {
-        x.value = sx
-        y.value = sy
-        w.value = sw
-        h.value = sh
+        x.set(sx)
+        y.set(sy)
+        w.set(sw)
+        h.set(sh)
         go(0, 0, body.width, body.height)
       } else {
         go(sx, sy, sw, sh)
       }
     })()
-    return () => {
-      cancelled = true
-    }
-  }, [t, size.width, x, y, w, h])
+  }, [t, x, y, w, h])
 
   // Back to the whole calendar once the transition is over (Week is hidden by then if it left).
   useEffect(() => {
     if (t) return
-    x.value = 0
-    y.value = 0
-    w.value = full.value.width
-    h.value = full.value.height
+    x.set(0)
+    y.set(0)
+    w.set(full.get().width)
+    h.set(full.get().height)
   }, [t, x, y, w, h, full])
 
   const clip = useAnimatedStyle(() => ({
-    left: x.value,
-    top: y.value,
-    width: w.value,
-    height: h.value,
+    left: x.get(),
+    top: y.get(),
+    width: w.get(),
+    height: h.get(),
   }))
   const content = useAnimatedStyle(() => ({
-    left: -x.value,
-    top: -y.value,
-    width: full.value.width,
-    height: full.value.height,
+    left: -x.get(),
+    top: -y.get(),
+    width: full.get().width,
+    height: full.get().height,
   }))
   return (
-    <View ref={outer} style={styles.outer} onLayout={onLayout} collapsable={false}>
+    <View
+      ref={outer}
+      style={[styles.outer, height != null ? { flex: undefined, height } : null]}
+      onLayout={onLayout}
+      collapsable={false}
+    >
       <Animated.View style={[styles.clip, clip]}>
         <Animated.View style={[styles.content, content]}>{children}</Animated.View>
       </Animated.View>

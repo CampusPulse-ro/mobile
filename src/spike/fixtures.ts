@@ -47,8 +47,8 @@ const ids = new Map<string, string>()
 const uuid = (key: string) => {
   let id = ids.get(key)
   if (!id) {
-    const n = (ids.size + 1).toString(16).padStart(12, '0')
-    id = `00000000-0000-4000-8000-${n}`
+    const n = (ids.size + 1).toString(16).padStart(8, '0')
+    id = `${n}-0000-4000-8000-000000000000`
     ids.set(key, id)
   }
   return id

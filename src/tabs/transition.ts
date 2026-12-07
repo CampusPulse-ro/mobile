@@ -12,6 +12,7 @@ import { useSyncExternalStore } from 'react'
 import type { View } from 'react-native'
 
 import { measure, type Rect } from '@/flight/store'
+import { addDays } from '@/shared/timetable/dates'
 
 export type CalendarTransition = 'calendar' | 'cells'
 
@@ -26,8 +27,6 @@ export interface TabTransition {
   list: Rect | null
   /** Today's rows by class key, in the window. */
   rows: Map<string, Rect>
-  /** Week has laid out its calendar for this transition (its first visit mounts it now). */
-  weekReady: boolean
 }
 
 let current: TabTransition | null = null
@@ -35,6 +34,7 @@ let nextId = 1
 const listeners = new Set<() => void>()
 const views = new Map<string, View>()
 let todayDay: string | null = null
+let weekMonday: string | null = null
 
 function emit() {
   for (const l of listeners) l()
@@ -53,35 +53,60 @@ export const tabTransition = {
     todayDay = day
   },
   today: () => todayDay,
+  /** Week says which week it shows: the transition runs only when Today's day is in it. */
+  setWeek(monday: string | null) {
+    weekMonday = monday
+  },
+  week: () => weekMonday,
+  /** Today's registered rows of a day (class keys start with their date). */
+  rowKeys(day: string): string[] {
+    const out: string[] = []
+    for (const key of views.keys()) {
+      if (key.startsWith(`today:row:${day}`)) out.push(key.slice('today:row:'.length))
+    }
+    return out
+  },
   register(key: string, view: View | null) {
     if (view) views.set(key, view)
     else views.delete(key)
   },
   view: (key: string) => views.get(key) ?? null,
-  async start(from: string, to: string, variant: CalendarTransition, rowKeys: string[]) {
+  async start(from: string, to: string, variant: CalendarTransition) {
     const day = todayDay
-    if (!day) return null
+    if (!day || !weekMonday || day < weekMonday || day > addDays(weekMonday, 6)) return null
+    const rowKeys = tabTransition.rowKeys(day)
     const list = await measure(views.get('today:list') ?? null)
     const rows = new Map<string, Rect>()
     for (const key of rowKeys) {
       const r = await measure(views.get(`today:row:${key}`) ?? null)
       if (r) rows.set(key, r)
     }
-    current = { id: nextId++, from, to, variant, day, list, rows, weekReady: false }
+    const id = nextId++
+    current = { id, from, to, variant, day, list, rows }
     emit()
+    // Never a stall: whatever happens, the transition is over after this long.
+    setTimeout(() => {
+      if (current?.id === id) tabTransition.end()
+    }, 1500)
     return current
-  },
-  /** Week's calendar is laid out and its pieces registered. */
-  weekReady() {
-    if (current && !current.weekReady) {
-      current = { ...current, weekReady: true }
-      emit()
-    }
   },
   end() {
     current = null
     emit()
   },
+}
+
+/**
+ * A view's rect once it has been laid out, asked every frame for up to `ms` (Week's first visit
+ * mounts it right now); null when it isn't ready in time, and the switch falls back to a fade.
+ */
+export async function whenMeasured(view: () => View | null, ms = 300): Promise<Rect | null> {
+  const until = Date.now() + ms
+  for (;;) {
+    const rect = await measure(view())
+    if (rect || Date.now() > until) return rect
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  }
 }
 
 export function useTabTransition(): TabTransition | null {

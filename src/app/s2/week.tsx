@@ -30,9 +30,12 @@ export default function S2Week() {
   const hours = gridHours(classes)
   const height = ((hours.to - hours.from) / 60) * HOUR + 16
   const flyingCells = t?.variant === 'cells' ? new Set(t.rows.keys()) : undefined
-  const gridFade = useFadeIn(!(t?.variant === 'cells' && t.to === 'week' && !t.weekReady))
+  const gridFade = useFadeIn(!(t?.variant === 'cells' && t.to === 'week'))
 
   // Today's classes' looks, for the cells variant's flying copies.
+  useEffect(() => {
+    tabTransition.setWeek(monday)
+  }, [monday])
   useEffect(() => {
     for (const c of classesOn(classes, now.date)) {
       const look = cellLook(looks.get(shortOf(c.o))?.tone ?? 4, false, designOptions.cells)
@@ -57,12 +60,7 @@ export default function S2Week() {
       <RevealClip>
         <Animated.View style={[styles.body, t?.variant === 'cells' ? gridFade : null]}>
           <DayHeader days={daysOf(week)} now={now} text={text} />
-          <ScrollView
-            onLayout={() => {
-              if (tabTransition.get()?.to === 'week' || tabTransition.get()?.from === 'week')
-                requestAnimationFrame(() => tabTransition.weekReady())
-            }}
-          >
+          <ScrollView>
             <Pager
               index={week}
               onIndexChange={setWeek}

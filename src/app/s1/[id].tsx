@@ -1,41 +1,30 @@
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
 import { useEffect } from 'react'
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Icon } from '@/components/Icon'
 import { useLandingFade } from '@/flight/FlightHost'
-import { flights, measure } from '@/flight/store'
+import { useFlightScreen } from '@/flight/useFlightScreen'
 import { autoClose } from '@/spike/autoClose'
 import { color, type } from '@/theme'
 
 /** S1's destination: lands under the flight, closes back into its row. */
 export default function FlightDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const router = useRouter()
   const insets = useSafeAreaInsets()
   const body = useLandingFade()
-
-  const close = async () => {
-    const rect = await measure(flights.view(`s1-${id}`))
-    flights.close({ pop: () => router.back(), rect, fill: color.surfaceContainer })
-  }
+  const flight = useFlightScreen(`s1-${id}`, color.surfaceContainer)
+  const close = () => flight.close()
 
   useEffect(() => {
     autoClose.set(() => void close())
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      void close()
-      return true
-    })
-    return () => {
-      sub.remove()
-      autoClose.set(null)
-    }
+    return () => autoClose.set(null)
   })
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} onLayout={() => flights.land()}>
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.bar}>
         <Pressable
           accessibilityRole="button"

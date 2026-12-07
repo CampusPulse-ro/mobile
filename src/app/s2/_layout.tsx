@@ -12,12 +12,10 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { fade, springs } from '@/design/motion'
-import { classesAround, campusNow } from '@/spike/fixtures'
 import { CellFlights } from '@/tabs/CellFlights'
 import { NavBar, NavItem, type NavItemProps } from '@/tabs/NavBar'
 import { designOptions } from '@/spike/designOptions'
 import { tabTransition } from '@/tabs/transition'
-import { classesOn } from '@/shared/timetable/model'
 
 const TABS = ['index', 'week', 'deadlines', 'courses'] as const
 const routeOf = (path: string) =>
@@ -115,9 +113,7 @@ const Trigger = forwardRef<
     const pair =
       (current === 'index' && target === 'week') || (current === 'week' && target === 'index')
     if (pair && !reduced && !tabTransition.get()) {
-      const now = campusNow()
-      const keys = classesOn(classesAround(now.date, 0, 0), now.date).map((c) => c.key)
-      await tabTransition.start(current, target, designOptions.transition, keys)
+      await tabTransition.start(current, target, designOptions.transition)
     }
     onPress?.(e)
   }
