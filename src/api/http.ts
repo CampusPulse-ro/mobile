@@ -19,34 +19,52 @@ export type ProblemDetails = components['schemas']['ProblemDetails']
 /** How long a request may take. React Native sets no timeout on Android (iOS: 60 s). */
 const TIMEOUT_MS = 15_000
 
-/** A request that took longer than `TIMEOUT_MS`; shown like any other "can't reach" failure. */
+/**
+ * Handing the Campus Virtual token to the API or removing it (`PUT`/`DELETE /me/campus-virtual`):
+ * for a PUT the API first checks the token with Campus Virtual (two calls, each allowed 20 s), so
+ * giving up after 15 s could say "couldn't reach" about a connection the server did keep.
+ */
+const CAMPUS_VIRTUAL_TIMEOUT_MS = 45_000
+
+/** How long `request` may take: `CAMPUS_VIRTUAL_TIMEOUT_MS` for those two, else `TIMEOUT_MS`. */
+export function timeoutFor(request: Pick<Request, 'method' | 'url'>): number {
+  // No URL parsing: React Native's URL lacks parts of the standard.
+  const path = request.url.split(/[?#]/)[0].replace(/\/+$/, '')
+  const method = request.method.toUpperCase()
+  return (method === 'PUT' || method === 'DELETE') && path.endsWith('/me/campus-virtual')
+    ? CAMPUS_VIRTUAL_TIMEOUT_MS
+    : TIMEOUT_MS
+}
+
+/** A request that took longer than its timeout; shown like any other "can't reach" failure. */
 export class TimeoutError extends Error {
-  constructor() {
-    super(`API request timed out after ${TIMEOUT_MS / 1000} s`)
+  constructor(ms: number = TIMEOUT_MS) {
+    super(`API request timed out after ${ms / 1000} s`)
     this.name = 'TimeoutError'
   }
 }
 
 /**
- * `fetch` with a timeout that also follows the caller's signal (TanStack Query cancels requests
- * it no longer needs). A plain AbortController + setTimeout, because React Native's AbortSignal
- * has no `timeout()` or `any()`.
+ * `fetch` with a timeout (`timeoutFor`) that also follows the caller's signal (TanStack Query
+ * cancels requests it no longer needs). A plain AbortController + setTimeout, because React
+ * Native's AbortSignal has no `timeout()` or `any()`.
  */
 export function fetchWithTimeout(request: Request): Promise<Response> {
   const controller = new AbortController()
   const outer = request.signal
+  const ms = timeoutFor(request)
   let timedOut = false
   const timer = setTimeout(() => {
     timedOut = true
     controller.abort()
-  }, TIMEOUT_MS)
+  }, ms)
   const followOuter = () => controller.abort()
   if (outer?.aborted) controller.abort()
   else outer?.addEventListener('abort', followOuter)
 
   return fetch(request, { signal: controller.signal })
     .catch((error: unknown) => {
-      throw timedOut ? new TimeoutError() : error
+      throw timedOut ? new TimeoutError(ms) : error
     })
     .finally(() => {
       clearTimeout(timer)

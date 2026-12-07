@@ -54,7 +54,7 @@ async function send(token: string): Promise<ServerOutcome> {
     unwrap(await api.PUT('/me/campus-virtual', { body: { token } }))
     return 'saved'
   } catch (error) {
-    // No answer at all (offline, the 15 s timeout) is `later`, as any refusal not listed.
+    // No answer at all (offline, its 45 s timeout: `timeoutFor`) is `later`, as any refusal not listed.
     return outcomeOfRefusal(error instanceof ApiError ? error.type : null)
   }
 }
