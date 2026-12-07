@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { useMe, type Me } from '@/auth'
 import { flights, measure } from '@/flight/store'
+import { useFlightOrigin } from '@/flight/useFlightOrigin'
 import { color } from '@/theme'
 
 /** "Sebastian Boghiu" → "SB", "ana" → "AN" (the web's `getInitials`). */
@@ -42,6 +43,7 @@ export function AccountButton() {
   const router = useRouter()
   const me = useMe()
   const ref = useRef<View>(null)
+  const whenBack = useFlightOrigin()
   const open = async () => {
     const rect = await measure(ref.current)
     if (!rect) {
@@ -49,7 +51,13 @@ export function AccountButton() {
       return
     }
     flights.open({
-      origin: { key: 'account', rect, radius: rect.width / 2, fill: color.primaryFixedDim },
+      origin: {
+        key: 'account',
+        rect,
+        radius: rect.width / 2,
+        fill: color.primaryFixedDim,
+        whenBack,
+      },
       toFill: color.surface,
       onHandOver: () => router.push('/profile'),
     })

@@ -21,6 +21,11 @@ export interface FlightOrigin {
   fill: string
   /** A copy of the row's content, drawn in the flight while it grows (then faded out). */
   content?: ReactNode
+  /**
+   * Subscribes to the row's screen appearing again (`useFlightOrigin`): a close shrinks home only
+   * then. Without it, a close waits for the destination screen to unmount, which is a little early.
+   */
+  whenBack?: (listener: () => void) => () => void
 }
 
 export type FlightPhase = 'opening' | 'open' | 'closing'
@@ -101,8 +106,9 @@ export const flights = {
   },
   /**
    * Back from the destination: the host covers the screen with the flight surface, `pop` reveals
-   * the previous screen beneath with no animation, and once that screen is gone (`away`) the
-   * surface shrinks into the row's current rect (`rect`, re-measured), or fades if the row is gone.
+   * the previous screen beneath with no animation, and once the destination is gone (`away`: the
+   * origin's screen appeared again, or the destination unmounted) the surface shrinks into the
+   * row's current rect (`rect`, re-measured), or fades if the row is gone.
    */
   close(spec: { pop: () => void; rect: Rect | null; fill: string }) {
     if (!flight) {
@@ -120,9 +126,13 @@ export const flights = {
       id: nextId++,
     })
   },
-  /** The destination screen unmounted (or a fallback gave up waiting): a closing flight goes home. */
+  /** The destination screen is gone (or a fallback gave up waiting): a closing flight goes home. */
   away() {
     if (flight && flight.phase === 'closing' && !flight.away) set({ ...flight, away: true })
+  },
+  /** The destination screen unmounted: enough for a flight whose origin can't tell `whenBack`. */
+  unmounted() {
+    if (flight && !flight.origin.whenBack) flights.away()
   },
   clear() {
     set(null)

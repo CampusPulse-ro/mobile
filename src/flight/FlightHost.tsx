@@ -64,6 +64,7 @@ export function FlightHost() {
   // changes again when it lands; that must not restart it).
   const started = useRef(0)
   const awayFallback = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const backSubscription = useRef<() => void>(undefined)
   const goneHome = useRef(0)
   useEffect(() => {
     if (!flight || flight.phase === 'open' || started.current === flight.id) return
@@ -103,8 +104,10 @@ export function FlightHost() {
       opacity.set(1)
       handedOver.set(true)
       const pop = flight.onHandOver
+      const whenBack = flight.origin.whenBack
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
+          backSubscription.current = whenBack?.(flights.away)
           pop?.()
           awayFallback.current = setTimeout(flights.away, AWAY_FALLBACK)
         }),
@@ -131,14 +134,17 @@ export function FlightHost() {
     flightId,
   ])
 
-  // Closing, and the screen is gone: one more frame (its removal drawn), then shrink into the row
-  // or fade where there is none. Starting at the pop showed the screen around the shrinking surface
-  // for a few frames on a slow phone (the pop takes a render and a native transaction).
+  // Closing, and the screen is gone (the origin's screen appeared again: `whenBack`): one more
+  // frame, then shrink into the row or fade where there is none. Starting at the pop showed the
+  // screen around the shrinking surface for a few frames on a slow phone (the pop takes a render
+  // and a native transaction).
   const away = flight?.away ?? false
   useEffect(() => {
     if (phase !== 'closing' || !away || goneHome.current === id) return
     goneHome.current = id
     clearTimeout(awayFallback.current)
+    backSubscription.current?.()
+    backSubscription.current = undefined
     requestAnimationFrame(() => {
       if (landed) {
         p.set(
