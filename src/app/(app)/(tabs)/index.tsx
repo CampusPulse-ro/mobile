@@ -1,14 +1,22 @@
-import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import Animated, { useAnimatedRef, LinearTransition } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useMe } from '@/auth'
 import { UptNudge } from '@/auth/UptNudge'
 import type { Deadline } from '@/campusVirtual'
-import { EmptyState, ErrorState, LoadingState, Pill } from '@/components/States'
-import { TabHeader } from '@/components/TabHeader'
-import { Button, Screen } from '@/components/ui'
+import { AccountButton } from '@/components/Avatar'
+import { Banner } from '@/components/Banner'
+import { Button, IconButton } from '@/components/Button'
+import { Chip } from '@/components/Chip'
+import { Icon } from '@/components/Icon'
+import { Pager } from '@/components/Pager'
+import { ShapeBadge } from '@/components/Shape'
+import { Skeleton, useSkeletonGate } from '@/components/Skeleton'
+import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import {
   DeadlineSheet,
   DueSoon,
@@ -17,275 +25,665 @@ import {
   useManualDeadlines,
   type DueItem,
 } from '@/deadlines'
+import { haptic } from '@/design/haptics'
+import { springs } from '@/design/motion'
 import { useDateTimeFormat } from '@/i18n/format'
-import { color, radius, space, type } from '@/design/legacy'
+import { addDays, hhmm, isWeekend, mondayOf, stepWeekday } from '@/shared/timetable/dates'
 import {
-  addDays,
-  campusInstant,
-  campusNoon,
-  campusToday,
-  ClassRow,
-  ClassSheet,
-  classKey,
-  classTiming,
-  dayOff,
-  isWeekend,
+  breaksOf,
+  classesOn,
+  dayOffOf,
+  dayStateOf,
+  nextClassFrom,
+  shortOf,
+  toClasses,
+  weekOf,
+  type Cls,
+  type Now,
+  type SubjectLook,
+} from '@/shared/timetable/model'
+import { useTabReselect } from '@/tabs/reselect'
+import { tabTransition } from '@/tabs/transition'
+import { color, radius, space, type } from '@/theme'
+import {
   meaningfulNotes,
-  sortClasses,
-  useClassText,
-  useLocationText,
   useMyTimetable,
-  useNow,
   useSemester,
   useSettings,
-  type Occurrence,
+  type MyTimetable,
+  type Semester,
 } from '@/timetable'
+import { ClassRow } from '@/timetable/ClassRow'
+import { ClassSheet } from '@/timetable/ClassSheet'
+import { DayCard } from '@/timetable/DayCard'
+import { useCampusClock, useSubjectLooks, useTimetableText } from '@/timetable/hooks'
+import { SetupPrompt } from '@/timetable/SetupPrompt'
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** The teaching day `offset` steps from `from` (weekends skipped), and back. */
+function dayAt(from: string, offset: number): string {
+  let d = from
+  for (let i = 0; i < Math.abs(offset); i++) d = stepWeekday(d, offset > 0 ? 1 : -1)
+  return d
+}
+function offsetOf(from: string, to: string): number {
+  if (to === from) return 0
+  const forward = to > from
+  let d = from
+  let n = 0
+  while (d !== to && n < 400) {
+    d = stepWeekday(d, forward ? 1 : -1)
+    n++
+    if ((forward && d > to) || (!forward && d < to)) break
+  }
+  return forward ? n : -n
+}
 
 /**
- * Today's classes in time order, the one going on now highlighted, or why there are none; below
- * them the deadlines due soon (Campus Virtual's and the student's own), and while UPT isn't linked,
- * a banner suggesting it.
+ * Today (prototype D, on a phone): the date in a large app bar, a card that says what the day is
+ * doing now, the day's classes with the free time between them, and what's due soon. Swipe the
+ * day (or ‹ ›) for the next and previous teaching days; "Back to today" returns. A class opens its
+ * sheet (`?class=` keeps it linkable, from a class reminder too).
  */
 export default function TodayScreen() {
   const { t } = useTranslation()
   const router = useRouter()
-  const format = useDateTimeFormat()
-  const text = useClassText()
-  const locationText = useLocationText()
-  const now = useNow()
-  const today = campusToday(now)
+  const params = useLocalSearchParams<{ day?: string; class?: string }>()
+  const insets = useSafeAreaInsets()
+  const text = useTimetableText()
+  const { now, at: nowMs } = useCampusClock()
   const settings = useSettings()
   const semester = useSemester()
-  const hasGroup = Boolean(settings.data?.studyGroup)
-  const timetable = useMyTimetable(today, today, { enabled: hasGroup })
-  const classes = sortClasses(timetable.data?.occurrences ?? [])
-  const noClasses = timetable.isSuccess && classes.length === 0
-  // Only asked for on a day without classes, to say when the next one is.
-  const upcoming = useMyTimetable(addDays(today, 1), addDays(today, 14), {
-    enabled: hasGroup && noClasses,
-  })
-  // Deadlines (Campus Virtual's straight from Moodle, and the student's own): their own states,
-  // never in the way of the classes.
-  const deadlines = useDeadlines()
-  const manualDeadlines = useManualDeadlines()
   const me = useMe()
-  const [selected, setSelected] = useState<Occurrence | null>(null)
-  const [selectedDeadline, setSelectedDeadline] = useState<Deadline | null>(null)
-  const [selectedManualId, setSelectedManualId] = useState<string | null>(null)
-  const selectedManual =
-    manualDeadlines.data?.find((deadline) => deadline.id === selectedManualId) ?? null
-  const openDeadline = (item: DueItem) => {
-    if (item.kind === 'manual') setSelectedManualId(item.deadline.id)
-    else setSelectedDeadline(item.deadline)
+  const bar = useAppBarScroll()
+  const scroll = useAnimatedRef<Animated.ScrollView>()
+  useTabReselect('index', () => scroll.current?.scrollTo({ y: 0, animated: true }))
+  const [titleBottom, setTitleBottom] = useState(0)
+
+  const asked = params.day && DATE.test(params.day) ? params.day : null
+  const day = asked ?? now.date
+  const isToday = day === now.date
+  const group = settings.data?.studyGroup ?? null
+  const from = [mondayOf(day), mondayOf(now.date)].sort()[0]
+  const to = [addDays(day, 6), addDays(now.date, 21)].sort().at(-1) ?? day
+  const timetable = useMyTimetable(from, to, { enabled: group !== null })
+  const classes = useMemo(() => toClasses(timetable.data?.occurrences ?? []), [timetable.data])
+  const looks = useSubjectLooks(classes)
+
+  // The day Week becomes a column of (Today → Week).
+  useEffect(() => {
+    tabTransition.setToday(day)
+  }, [day])
+
+  const go = (date: string) => {
+    if (date === now.date && day !== now.date) haptic('selection')
+    router.setParams({ day: date === now.date ? undefined : date })
   }
+
+  // The class sheet: linkable, and closed by Back.
+  const openKey = params.class ?? null
+  const openClass = openKey ? (classes.find((c) => c.key === openKey) ?? null) : null
+  const open = (c: Cls) => router.setParams({ class: c.key })
+  const close = () => router.setParams({ class: undefined })
+
+  // Deadlines (Campus Virtual's and the student's own): their own states.
+  const deadlines = useDeadlines()
+  const manual = useManualDeadlines()
+  const [deadline, setDeadline] = useState<Deadline | null>(null)
+  const [manualId, setManualId] = useState<string | null>(null)
+  const manualOpen = manual.data?.find((d) => d.id === manualId) ?? null
+  const openDeadline = (item: DueItem) => {
+    if (item.kind === 'manual') setManualId(item.deadline.id)
+    else setDeadline(item.deadline)
+  }
+
   const [refreshing, setRefreshing] = useState(false)
-
-  const day = campusNoon(today)
-  const off = dayOff(semester.data, today)
-  const week = semester.data?.todayWeek ?? classes[0]?.week ?? null
-  const settingsProblem = settings.data?.fromAnotherSemester
-    ? t('today.groupFromAnotherSemester')
-    : settings.data?.noLongerOffered
-      ? t('today.groupNoLongerOffered')
-      : null
-
-  const summary = !hasGroup
-    ? null
-    : classes.length > 0
-      ? [
-          classes.length === 1
-            ? t('today.oneClass')
-            : t('today.classes', { count: classes.length }),
-          week ? t('timetable.week', { week }) : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')
-      : off?.kind === 'holiday'
-        ? t('today.nonTeachingDay')
-        : off?.kind === 'break'
-          ? t('today.break')
-          : noClasses
-            ? t('today.noClassesShort')
-            : null
-
   const refresh = async () => {
     setRefreshing(true)
     await Promise.all([
       settings.refetch(),
       semester.refetch(),
-      hasGroup && timetable.refetch(),
+      group ? timetable.refetch() : null,
       deadlines.refetch(),
-      manualDeadlines.refetch(),
+      manual.refetch(),
       me.refetch(),
-    ])
+    ]).catch(() => undefined)
     setRefreshing(false)
   }
 
-  const nextClass = sortClasses(upcoming.data?.occurrences ?? [])[0]
-  // Where the next class is: its room and, when known, its building and floor.
-  const nextPlace = nextClass
-    ? [nextClass.room, locationText(nextClass.roomLocation)].filter(Boolean).join(', ')
-    : ''
-  const nextLine = nextClass
-    ? nextPlace
-      ? t('today.nextAt', {
-          day: format.date(campusNoon(nextClass.date)),
-          time: format.time(campusInstant(nextClass.date, nextClass.startsAt)),
-          subject: nextClass.subject,
-          place: nextPlace,
-        })
-      : t('today.next', {
-          day: format.date(campusNoon(nextClass.date)),
-          time: format.time(campusInstant(nextClass.date, nextClass.startsAt)),
-          subject: nextClass.subject,
-        })
-    : null
-  // The classes going on now, or else the next ones today (all that start then: parallel subgroups
-  // or an optional class): where the student is heading. Those show where they are.
-  const next = classes.find((occurrence) => classTiming(occurrence, now) !== 'past') ?? null
-  const heading = (occurrence: Occurrence) =>
-    classTiming(occurrence, now) === 'now' ||
-    (next !== null &&
-      classTiming(occurrence, now) !== 'past' &&
-      occurrence.date === next.date &&
-      occurrence.startsAt === next.startsAt)
-
-  let body
-  if (settings.isPending) {
-    body = <LoadingState />
-  } else if (settings.isError && !settings.data) {
-    body = <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
-  } else if (!hasGroup) {
-    body = (
-      <EmptyState title={t('today.noGroup')} about={t('today.noGroupAbout')}>
-        <Button label={t('today.chooseGroup')} onPress={() => router.push('/setup')} />
-      </EmptyState>
-    )
-  } else if (timetable.isPending) {
-    body = <LoadingState />
-  } else if (timetable.isError && !timetable.data) {
-    body = <ErrorState error={timetable.error} onRetry={() => void timetable.refetch()} />
-  } else if (classes.length === 0) {
-    const about =
-      off?.kind === 'holiday'
-        ? t('today.holidayAbout', { reason: text.calendarName(off.reason) })
-        : off?.kind === 'break'
-          ? off.resumesOn
-            ? t('today.breakAbout', { date: format.date(campusNoon(off.resumesOn)) })
-            : null
-          : isWeekend(today)
-            ? t('today.weekend')
-            : null
-    body = (
-      <EmptyState
-        title={
-          off?.kind === 'break' && off.name ? text.calendarName(off.name) : t('today.noClasses')
-        }
-        about={[about, nextLine].filter(Boolean).join(' ')}
-      />
-    )
-  } else {
-    body = (
-      <View style={styles.list}>
-        {timetable.isError ? <Text style={styles.stale}>{t('states.refreshFailed')}</Text> : null}
-        {classes.map((occurrence) => (
-          <ClassRow
-            key={classKey(occurrence)}
-            occurrence={occurrence}
-            timing={classTiming(occurrence, now)}
-            location={heading(occurrence) ? locationText(occurrence.roomLocation) : null}
-            onPress={() => setSelected(occurrence)}
-          />
-        ))}
-      </View>
-    )
-  }
-
-  // Only the notes that mean something to a student: the sheet's legends and footnotes are left out.
-  const notes = hasGroup ? meaningfulNotes(timetable.data?.notes ?? []) : []
+  const week = weekOf(semester.data, day)
+  const weeks = semester.data?.weeks.length ?? 0
+  const subtitle = isToday
+    ? week
+      ? t('today.todayWeek', { week, weeks })
+      : t('nav.today')
+    : week
+      ? t('today.week', { week, weeks })
+      : undefined
+  const notes = group ? meaningfulNotes(timetable.data?.notes ?? []) : []
+  const index = offsetOf(now.date, day)
 
   return (
-    <Screen>
-      <ScrollView
-        contentContainerStyle={styles.content}
+    <View style={styles.screen}>
+      <Animated.ScrollView
+        ref={scroll}
+        onScroll={bar.onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingTop: insets.top + BAR, paddingBottom: space.xxl }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => void refresh()}
-            tintColor={color.inkMuted}
-            colors={[color.accent]}
-            progressBackgroundColor={color.raised}
+            progressViewOffset={insets.top + BAR}
+            colors={[color.onPrimaryContainer]}
+            progressBackgroundColor={color.primaryContainer}
           />
         }
       >
-        <TabHeader title={t('today.title')} />
-        <View style={styles.dateRow}>
-          <Pill label={t('timetable.today')} accent />
-          <Text style={styles.weekday}>{format.weekday(day)}</Text>
-          <Text style={styles.date}>{format.dayMonth(day)}</Text>
-          {summary ? <Text style={styles.summary}>{summary}</Text> : null}
-        </View>
-
-        {settingsProblem ? (
-          <View style={styles.warning}>
-            <Text style={styles.warningText}>{settingsProblem}</Text>
-            <Button label={t('today.pickGroupAgain')} onPress={() => router.push('/setup')} />
-          </View>
-        ) : null}
-
-        {body}
-
-        <UptNudge />
-        <DueSoon
-          campusVirtual={deadlines}
-          manual={manualDeadlines}
-          uptLinked={me.data?.uptLinked}
-          today={today}
-          now={now.getTime()}
-          onOpen={openDeadline}
+        <LargeTitle
+          title={text.longDate(day)}
+          subtitle={subtitle}
+          onBottom={setTitleBottom}
+          below={
+            !isToday ? (
+              <View style={styles.back}>
+                <Chip
+                  kind="assist"
+                  icon="today"
+                  label={t('today.backToToday')}
+                  onPress={() => go(now.date)}
+                />
+              </View>
+            ) : null
+          }
         />
-
-        {notes.length > 0 ? (
-          <View style={styles.notes}>
-            <Text style={styles.notesHeading}>{t('today.notes')}</Text>
-            {notes.map((note) => (
-              <Text key={note} style={styles.note}>
-                {note}
+        <View style={styles.body}>
+          {isToday ? <UptNudge /> : null}
+          {settings.data?.studyGroup ? <SetupPrompt settings={settings.data} /> : null}
+          <DayPages
+            index={index}
+            onIndexChange={(i) => go(dayAt(now.date, i))}
+            render={(i) => (
+              <DayBody
+                shown={i === index}
+                day={dayAt(now.date, i)}
+                now={now}
+                semester={semester.data}
+                classes={classes}
+                looks={looks}
+                timetable={timetable}
+                settingsReady={settings.data !== undefined}
+                settingsFailed={settings.isError && !settings.data}
+                hasGroup={group !== null}
+                onRetry={() => {
+                  void settings.refetch()
+                  void timetable.refetch()
+                }}
+                onOpen={open}
+                settings={settings.data}
+              />
+            )}
+          />
+          {isToday ? (
+            <DueSoon
+              campusVirtual={deadlines}
+              manual={manual}
+              uptLinked={me.data?.uptLinked}
+              today={now.date}
+              now={nowMs}
+              onOpen={openDeadline}
+            />
+          ) : null}
+          {notes.length > 0 ? (
+            <View style={styles.notes}>
+              <Text style={[type.labelL, styles.primary]} accessibilityRole="header">
+                {t('today.notes')}
               </Text>
-            ))}
-          </View>
+              {notes.map((note) => (
+                <Text key={note} style={[type.bodyM, styles.muted]}>
+                  {note}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+          {timetable.data ? <UpdatedLine timetable={timetable} /> : null}
+        </View>
+      </Animated.ScrollView>
+      <TopAppBar
+        large
+        title={text.shortDate(day)}
+        scrollY={bar.scrollY}
+        titleBottom={titleBottom}
+        actions={
+          <>
+            <IconButton
+              icon="chevronLeft"
+              label={t('today.previousDay')}
+              onPress={() => go(stepWeekday(day, -1))}
+            />
+            <IconButton
+              icon="chevronRight"
+              label={t('today.nextDay')}
+              onPress={() => go(stepWeekday(day, 1))}
+            />
+            <AccountButton />
+          </>
+        }
+      />
+      <ClassSheet
+        c={openClass}
+        now={now}
+        look={openClass ? looks.get(shortOf(openClass.o)) : undefined}
+        semester={semester.data}
+        onClose={close}
+      />
+      <DeadlineSheet deadline={deadline} onClose={() => setDeadline(null)} />
+      <ManualDeadlineSheet deadline={manualOpen} onClose={() => setManualId(null)} />
+    </View>
+  )
+}
+
+/** The day content as a pager: swipe for the next or previous teaching day. */
+function DayPages({
+  index,
+  onIndexChange,
+  render,
+}: {
+  index: number
+  onIndexChange: (index: number) => void
+  render: (index: number) => ReactNode
+}) {
+  const { t } = useTranslation()
+  return (
+    <Pager
+      index={index}
+      onIndexChange={onIndexChange}
+      renderPage={render}
+      autoHeight
+      accessibilityLabels={{ next: t('today.nextDay'), previous: t('today.previousDay') }}
+    />
+  )
+}
+
+function DayBody({
+  shown,
+  day,
+  now,
+  semester,
+  classes,
+  looks,
+  timetable,
+  settingsReady,
+  settingsFailed,
+  hasGroup,
+  onRetry,
+  onOpen,
+  settings,
+}: {
+  /** The page on screen (not a neighbour): its list is what Week's transition starts from. */
+  shown: boolean
+  day: string
+  now: Now
+  semester: Semester | null | undefined
+  classes: Cls[]
+  looks: Map<string, SubjectLook>
+  timetable: MyTimetable
+  settingsReady: boolean
+  settingsFailed: boolean
+  hasGroup: boolean
+  onRetry: () => void
+  onOpen: (c: Cls) => void
+  settings: ReturnType<typeof useSettings>['data']
+}) {
+  const { t } = useTranslation()
+  const loading = !settingsReady || (hasGroup && timetable.isPending && !timetable.data)
+  const skeleton = useSkeletonGate(loading && !settingsFailed)
+  if (settingsFailed || (timetable.isError && !timetable.data)) {
+    return (
+      <Banner
+        tone="error"
+        alert
+        action={
+          <Button
+            variant="text"
+            size="sm"
+            icon="refresh"
+            label={t('timetable.retry')}
+            loading={timetable.isFetching}
+            onPress={onRetry}
+          />
+        }
+      >
+        {t('timetable.loadFailed')}
+      </Banner>
+    )
+  }
+  if (loading) return skeleton ? <DaySkeleton /> : <View style={styles.placeholder} />
+  if (settings && !settings.studyGroup) return <SetupPrompt settings={settings} />
+  if (semester === null) return <NoSemester />
+
+  const isToday = day === now.date
+  const dayClasses = classesOn(classes, day)
+  return (
+    <View style={styles.day}>
+      {isToday ? (
+        <DayCard
+          state={dayStateOf(classes, semester, now)}
+          classes={classes}
+          now={now}
+          onOpen={(c) => onOpen(c)}
+        />
+      ) : (
+        <OtherDaySummary day={day} now={now} semester={semester} classes={classes} />
+      )}
+      {dayClasses.length > 0 ? (
+        <DayClasses
+          shown={shown}
+          day={day}
+          now={now}
+          classes={dayClasses}
+          looks={looks}
+          onOpen={onOpen}
+        />
+      ) : null}
+    </View>
+  )
+}
+
+/** The day's classes: earlier ones folded away, the rest in runs with the free time between. */
+function DayClasses({
+  shown,
+  day,
+  now,
+  classes,
+  looks,
+  onOpen,
+}: {
+  shown: boolean
+  day: string
+  now: Now
+  classes: Cls[]
+  looks: Map<string, SubjectLook>
+  onOpen: (c: Cls) => void
+}) {
+  const { t } = useTranslation()
+  const isToday = day === now.date
+  const [showEarlier, setShowEarlier] = useState(false)
+  const past = isToday ? classes.filter((c) => c.end <= now.minutes) : []
+  const rest = classes.filter((c) => !past.includes(c))
+  const breaks = breaksOf(classes).filter((b) => !isToday || b.to > now.minutes)
+  const runs: { classes: Cls[]; breakBefore: (typeof breaks)[number] | null }[] = []
+  for (const c of rest) {
+    const gap = breaks.find((b) => b.before.key === c.key) ?? null
+    if (runs.length === 0 || gap)
+      runs.push({ classes: [c], breakBefore: runs.length === 0 ? null : gap })
+    else runs[runs.length - 1].classes.push(c)
+  }
+  const register = shown
+    ? (key: string, view: View | null) => tabTransition.register(`today:row:${key}`, view)
+    : undefined
+  return (
+    <View>
+      <View style={styles.section}>
+        <Text style={[type.labelL, styles.primary, styles.semibold]} accessibilityRole="header">
+          {isToday ? t('today.classesToday') : t('today.classes')}
+        </Text>
+        <Text style={[type.bodyS, styles.muted]}>
+          {t('timetable.fromTo', {
+            from: hhmm(classes[0].start),
+            to: hhmm(Math.max(...classes.map((c) => c.end))),
+          })}
+        </Text>
+      </View>
+      <View
+        ref={shown ? (view) => tabTransition.register('today:list', view) : undefined}
+        collapsable={false}
+        style={styles.runs}
+      >
+        {past.length > 0 ? (
+          <Animated.View
+            layout={LinearTransition.springify()
+              .stiffness(springs.spatialDefault.stiffness ?? 380)
+              .damping(springs.spatialDefault.damping ?? 31)}
+            style={styles.list}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showEarlier }}
+              onPress={() => setShowEarlier((v) => !v)}
+              style={[styles.earlier, !showEarlier && styles.earlierAlone]}
+            >
+              <Icon name="history" color={color.onSurfaceVariant} />
+              <Text style={[type.bodyL, styles.muted, styles.flex]}>
+                {past.length === classes.length
+                  ? t('today.earlierAllDone', { count: past.length })
+                  : t('today.earlier', { count: past.length })}
+              </Text>
+              <View style={showEarlier ? styles.flipped : undefined}>
+                <Icon name="keyboardArrowDown" color={color.onSurfaceVariant} />
+              </View>
+            </Pressable>
+            {showEarlier
+              ? past.map((c, i) => (
+                  <ClassRow
+                    key={c.key}
+                    c={c}
+                    now={now}
+                    look={looks.get(shortOf(c.o))}
+                    onOpen={onOpen}
+                    last={i === past.length - 1}
+                  />
+                ))
+              : null}
+          </Animated.View>
         ) : null}
-      </ScrollView>
-      <ClassSheet occurrence={selected} onClose={() => setSelected(null)} />
-      <DeadlineSheet deadline={selectedDeadline} onClose={() => setSelectedDeadline(null)} />
-      <ManualDeadlineSheet deadline={selectedManual} onClose={() => setSelectedManualId(null)} />
-    </Screen>
+        {runs.map((run) => (
+          <View key={run.classes[0].key}>
+            {run.breakBefore ? (
+              <BreakRow from={run.breakBefore.from} to={run.breakBefore.to} />
+            ) : null}
+            <View style={styles.list}>
+              {run.classes.map((c, i) => (
+                <ClassRow
+                  key={c.key}
+                  c={c}
+                  now={now}
+                  look={looks.get(shortOf(c.o))}
+                  onOpen={onOpen}
+                  register={register}
+                  first={i === 0}
+                  last={i === run.classes.length - 1}
+                />
+              ))}
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  )
+}
+
+/** Thirty minutes or more between two classes, as its own quiet row. */
+function BreakRow({ from, to }: { from: number; to: number }) {
+  const { t } = useTranslation()
+  const text = useTimetableText()
+  return (
+    <View style={styles.breakRow} accessible>
+      <Icon name="localCafe" color={color.onSurfaceVariant} />
+      <Text style={[type.bodyL, styles.ink, styles.flex]}>
+        {t('today.free', { duration: text.duration(to - from) })}
+        <Text
+          style={styles.muted}
+        >{`, ${t('timetable.fromTo', { from: hhmm(from), to: hhmm(to) })}`}</Text>
+      </Text>
+    </View>
+  )
+}
+
+/** Another day than today, in one line: how many classes and the first, or why there are none. */
+function OtherDaySummary({
+  day,
+  now,
+  semester,
+  classes,
+}: {
+  day: string
+  now: Now
+  semester: Semester | null | undefined
+  classes: Cls[]
+}) {
+  const { t } = useTranslation()
+  const text = useTimetableText()
+  const dayClasses = classesOn(classes, day)
+  const off = dayOffOf(semester, day)
+  let line: string
+  if (dayClasses.length) {
+    const first = dayClasses[0]
+    line = t('today.otherDay', {
+      count: dayClasses.length,
+      time: hhmm(first.start),
+      room: first.o.room ?? '—',
+    })
+  } else {
+    const next = nextClassFrom(classes, addDays(day, 1), 0)
+    const why = off?.name
+      ? t('today.offNoClasses', { name: text.calendarName(off.name) })
+      : isWeekend(day)
+        ? t('today.weekendNoClasses')
+        : t('timetable.noClasses')
+    line = next
+      ? t('today.offNext', {
+          why,
+          when: text.relativeDay(next.date, now.date),
+          time: hhmm(next.start),
+          short: shortOf(next.o),
+          room: next.o.room ?? '—',
+        })
+      : why
+  }
+  return (
+    <View style={styles.summary} accessible>
+      <ShapeBadge
+        shape={dayClasses.length ? 'cookie12' : 'clover4'}
+        size={56}
+        fill={color.secondaryContainer}
+      >
+        <Icon
+          name={dayClasses.length ? 'event' : off ? 'celebration' : 'eventAvailable'}
+          color={color.onSecondaryContainer}
+        />
+      </ShapeBadge>
+      <Text style={[type.bodyL, styles.ink, styles.flex]}>{line}</Text>
+    </View>
+  )
+}
+
+/** "From the official timetable. Updated at 14:32." */
+function UpdatedLine({ timetable }: { timetable: MyTimetable }) {
+  const { t } = useTranslation()
+  const format = useDateTimeFormat()
+  return (
+    <View style={styles.updated}>
+      <Icon name="history" size={16} color={color.onSurfaceVariant} />
+      <Text style={[type.bodyS, styles.muted, styles.flex]}>
+        {t('today.updated', { time: format.time(timetable.dataUpdatedAt) })}
+      </Text>
+    </View>
+  )
+}
+
+function DaySkeleton() {
+  const { t } = useTranslation()
+  return (
+    <View accessible accessibilityLabel={t('today.loading')} style={styles.skeleton}>
+      <Skeleton style={styles.skeletonCard} />
+      <Skeleton style={[styles.skeletonRow, styles.first]} />
+      <Skeleton style={styles.skeletonRow} />
+      <Skeleton style={[styles.skeletonRow, styles.last]} />
+    </View>
+  )
+}
+
+function NoSemester() {
+  const { t } = useTranslation()
+  return (
+    <View style={styles.noSemester}>
+      <ShapeBadge shape="clover4" size={56} fill={color.secondaryContainer}>
+        <Icon name="eventAvailable" color={color.onSecondaryContainer} />
+      </ShapeBadge>
+      <Text style={[type.titleL, styles.ink]}>{t('timetable.noSemesterTitle')}</Text>
+      <Text style={[type.bodyM, styles.muted]}>{t('timetable.noSemesterBody')}</Text>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: space.lg,
+  screen: { flex: 1, backgroundColor: color.surface },
+  body: { paddingHorizontal: space.lg, gap: space.lg },
+  back: { flexDirection: 'row', marginTop: space.md },
+  day: { gap: space.sm },
+  section: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
     paddingTop: space.lg,
-    paddingBottom: space.xxl,
-    gap: space.lg,
+    paddingBottom: space.sm,
+    paddingHorizontal: space.xs,
   },
-  dateRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
-  weekday: { ...type.label, color: color.ink },
-  date: { ...type.bodySmall, color: color.inkSoft },
-  summary: { ...type.caption, color: color.inkMuted, marginLeft: 'auto' },
-  list: { gap: space.md },
-  stale: { ...type.caption, color: color.warn },
-  warning: {
-    gap: space.md,
-    padding: space.lg,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: color.warn,
-    backgroundColor: color.raised,
+  runs: { gap: space.xs },
+  list: { gap: 2 },
+  earlier: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    minHeight: 56,
+    paddingHorizontal: 16,
+    backgroundColor: color.surfaceContainerLow,
+    borderTopLeftRadius: radius.lgInc,
+    borderTopRightRadius: radius.lgInc,
+    borderBottomLeftRadius: radius.xs,
+    borderBottomRightRadius: radius.xs,
   },
-  warningText: { ...type.bodySmall, color: color.ink },
-  notes: { gap: space.sm },
-  notesHeading: { ...type.label, color: color.inkSoft },
-  note: { ...type.bodySmall, color: color.inkMuted },
+  earlierAlone: { borderBottomLeftRadius: radius.lgInc, borderBottomRightRadius: radius.lgInc },
+  flipped: { transform: [{ rotate: '180deg' }] },
+  breakRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    minHeight: 48,
+    paddingHorizontal: 16,
+  },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    borderRadius: radius.xl,
+    backgroundColor: color.surfaceContainer,
+    padding: 20,
+  },
+  notes: { gap: space.sm, paddingHorizontal: space.xs },
+  updated: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.xs,
+  },
+  skeleton: { gap: 2 },
+  skeletonCard: { height: 288, borderRadius: radius.xlInc, marginBottom: space.xl },
+  skeletonRow: { height: 72, borderRadius: radius.xs },
+  first: { borderTopLeftRadius: radius.lgInc, borderTopRightRadius: radius.lgInc },
+  last: { borderBottomLeftRadius: radius.lgInc, borderBottomRightRadius: radius.lgInc },
+  noSemester: {
+    gap: 12,
+    borderRadius: radius.xlInc,
+    backgroundColor: color.surfaceContainer,
+    padding: 24,
+  },
+  placeholder: { height: 288 },
+  ink: { color: color.onSurface },
+  muted: { color: color.onSurfaceVariant },
+  primary: { color: color.primary },
+  semibold: { fontFamily: 'RobotoFlex-SemiBold' },
+  flex: { flex: 1 },
 })

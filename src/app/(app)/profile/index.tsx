@@ -64,6 +64,13 @@ export default function ProfileScreen() {
             <List>
               <ListItem
                 icon="extension"
+                headline={t('design.open')}
+                supporting={t('design.openAbout')}
+                chevron
+                onPress={() => router.push('/profile/design')}
+              />
+              <ListItem
+                icon="extension"
                 headline={t('nativeCheck.open')}
                 supporting={t('nativeCheck.openAbout')}
                 chevron

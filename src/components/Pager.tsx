@@ -44,6 +44,7 @@ export function Pager({
   max = Infinity,
   style,
   accessibilityLabels,
+  autoHeight = false,
 }: {
   /** The page shown: any integer (an offset from today, from this week…). */
   index: number
@@ -54,9 +55,15 @@ export function Pager({
   style?: StyleProp<ViewStyle>
   /** TalkBack actions in place of the swipe: "Next day", "Previous day". */
   accessibilityLabels?: { next: string; previous: string }
+  /**
+   * Inside a vertical scroll view: the pager takes the shown page's own height (a neighbour that's
+   * taller is cut off while it slides in).
+   */
+  autoHeight?: boolean
 }) {
   const reduced = useReducedMotion()
   const [width, setWidth] = useState(0)
+  const [heights, setHeights] = useState<Record<number, number>>({})
   const w = useSharedValue(0)
   /** Where the strip is, in pages (a fraction while dragging or settling). */
   const position = useSharedValue(index)
@@ -124,7 +131,11 @@ export function Pager({
   return (
     <GestureDetector gesture={pan}>
       <View
-        style={[styles.clip, style]}
+        style={[
+          styles.clip,
+          autoHeight ? { flex: undefined, height: heights[index] ?? 1 } : null,
+          style,
+        ]}
         onLayout={onLayout}
         accessibilityActions={
           accessibilityLabels
@@ -144,7 +155,15 @@ export function Pager({
             ? pages.map((i) => (
                 <View
                   key={i}
-                  style={[styles.page, { left: i * width, width }]}
+                  style={[autoHeight ? styles.pageAuto : styles.page, { left: i * width, width }]}
+                  onLayout={
+                    autoHeight
+                      ? (e) => {
+                          const h = e.nativeEvent.layout.height
+                          setHeights((all) => (all[i] === h ? all : { ...all, [i]: h }))
+                        }
+                      : undefined
+                  }
                   importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
                   accessibilityElementsHidden={i !== index}
                 >
@@ -162,4 +181,5 @@ const styles = StyleSheet.create({
   clip: { overflow: 'hidden', flex: 1 },
   strip: { flex: 1 },
   page: { position: 'absolute', top: 0, bottom: 0 },
+  pageAuto: { position: 'absolute', top: 0 },
 })

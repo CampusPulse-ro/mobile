@@ -1,20 +1,34 @@
-import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui'
+import { usePathname } from 'expo-router'
+import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui'
+import { forwardRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, View, type GestureResponderEvent } from 'react-native'
+import { useReducedMotion } from 'react-native-reanimated'
 
 import { useServerSync } from '@/campusVirtual/useServerSync'
-import { NavBar, NavItem } from '@/tabs/NavBar'
+import { CellFlights } from '@/tabs/CellFlights'
+import { NavBar, NavItem, type NavItemProps } from '@/tabs/NavBar'
+import { emitReselect } from '@/tabs/reselect'
 import { TabScreen } from '@/tabs/TabScreen'
+import { tabTransition } from '@/tabs/transition'
+import { getDesignOptions } from '@/timetable/compare'
+
+type Tab = 'index' | 'week' | 'deadlines'
+const tabOf = (path: string): Tab =>
+  path.startsWith('/week') ? 'week' : path.startsWith('/deadlines') ? 'deadlines' : 'index'
 
 /**
- * The app's destinations on expo-router's headless tabs with D's own navigation bar (not
- * Android's bottom navigation): a tab mounts on its first visit and then stays mounted, laid out
- * and hidden, so it keeps its scroll position and the shell can animate between tabs. Profile is
- * the avatar in each tab's app bar. Signed in from here on, so it also hands a Campus Virtual token
- * already on the phone to the server (`useServerSync`).
+ * The app's destinations on expo-router's headless tabs with D's own navigation bar: a tab mounts
+ * on its first visit and then stays mounted (laid out and hidden), so it keeps its scroll position
+ * and the shell can animate between tabs. Switching is a fade-through, except Today ↔ Week, where
+ * the day becomes its column in the week (Sebastian's note 1). Profile is the avatar in each tab's
+ * app bar. Signed in from here on, so it also hands a Campus Virtual token already on the phone to
+ * the server (`useServerSync`).
  */
 export default function TabsLayout() {
   const { t } = useTranslation()
+  const pathname = usePathname()
+  const current = tabOf(pathname)
   useServerSync()
   const count = 3
   const position = (index: number) => t('nav.position', { index, count })
@@ -35,11 +49,14 @@ export default function TabsLayout() {
             ) : null
           }
         />
+        <CellFlights />
       </View>
       <TabList asChild>
         <NavBar>
           <TabTrigger name="index" href="/" asChild>
-            <NavItem
+            <Trigger
+              current={current}
+              target="index"
               label={t('nav.today')}
               icon="today"
               selectedIcon="todayFill"
@@ -47,7 +64,9 @@ export default function TabsLayout() {
             />
           </TabTrigger>
           <TabTrigger name="week" href="/week" asChild>
-            <NavItem
+            <Trigger
+              current={current}
+              target="week"
               label={t('nav.week')}
               icon="calendarViewWeek"
               selectedIcon="calendarViewWeekFill"
@@ -55,7 +74,9 @@ export default function TabsLayout() {
             />
           </TabTrigger>
           <TabTrigger name="deadlines" href="/deadlines" asChild>
-            <NavItem
+            <Trigger
+              current={current}
+              target="deadlines"
               label={t('nav.deadlines')}
               icon="assignment"
               selectedIcon="assignmentFill"
@@ -67,6 +88,28 @@ export default function TabsLayout() {
     </Tabs>
   )
 }
+
+/** A nav item that measures Today's pieces before a Today ↔ Week switch, then switches. */
+const Trigger = forwardRef<
+  View,
+  TabTriggerSlotProps & NavItemProps & { current: Tab; target: Tab }
+>(function Trigger({ current, target, onPress, ...props }, ref) {
+  const reduced = useReducedMotion()
+  const press = async (e: GestureResponderEvent) => {
+    // Tapped again while shown: back to the top (the tab's own screen does it).
+    if (current === target) {
+      emitReselect(target)
+      return
+    }
+    const pair =
+      (current === 'index' && target === 'week') || (current === 'week' && target === 'index')
+    if (pair && !reduced && !tabTransition.get()) {
+      await tabTransition.start(current, target, getDesignOptions().transition)
+    }
+    onPress?.(e)
+  }
+  return <NavItem ref={ref} {...props} onPress={(e) => void press(e)} />
+})
 
 const styles = StyleSheet.create({
   root: { flex: 1 },

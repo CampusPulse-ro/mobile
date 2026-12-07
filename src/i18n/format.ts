@@ -84,6 +84,9 @@ export function useDateTimeFormat() {
     /** "12:00–14:00" */
     timeRange: (start: Date | number, end: Date | number) =>
       `${formatTime(start)}–${formatTime(end)}`,
+    /** Any other shape, in the app's language and campus time. */
+    custom: (value: Date | number, options: Intl.DateTimeFormatOptions) =>
+      formatDateTime(value, options, language),
   }
 }
 

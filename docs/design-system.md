@@ -89,3 +89,20 @@ Pure TypeScript the two apps share (the timetable model and dates, the shape lib
 web repo and is copied into `src/shared/` by `bun run shared:sync`, which records the web commit and
 each file's hash in `src/shared/SOURCE.json`. Never edit those files here: change them on the web,
 then sync. CI ("Shared code matches its web copy") fails on a copy that differs from its record.
+
+## Timetable (`src/timetable/`)
+
+The web's timetable model (`src/shared/timetable/model.ts`: phases, the day's state, breaks, lanes,
+subject looks) drives these phone pieces:
+
+| Component                                     | What                                                                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `DayCard`                                     | Today's card: a shape per state of the day that morphs, the minutes rolling (`NumberRoll`), the wave while a class is on |
+| `ClassRow`, `ClassSheet`                      | a class in a list; in detail, as a bottom sheet (`?class=` on Today and Week)                                            |
+| `WeekGrid`, `Cell` (`cells.ts`), `WeekAgenda` | the week as raised calendar cells in lanes with the now line, or as a list by day                                        |
+| `SetupPrompt`, `SetupHeader`, `Choice`        | the timetable setup's pieces                                                                                             |
+| `compare.ts`                                  | Design options (preview builds): the Today → Week transition and the cell variant being compared                         |
+
+Today ↔ Week (`src/tabs/transition.ts`, `RevealClip`, `CellFlights`): switching between the two tabs,
+the shown day becomes its column in the week. Today registers its list and rows, Week its columns and
+cells; the coordinator measures them once laid out and never stalls (no measure in time: a plain switch).

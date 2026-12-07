@@ -1,16 +1,23 @@
-import type { ReactNode } from 'react'
+import { Children, isValidElement, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 
-import { color, radius, space, type } from '@/design/legacy'
+import { Chip as KitChip } from '@/components/Chip'
+import { Icon } from '@/components/Icon'
+import { usePress } from '@/components/press'
+import { haptic } from '@/design/haptics'
+import { color, radius, type } from '@/theme'
 
-/** A group of rows on one raised card, separated by lines. */
+/** A grouped list of choices (D's list: 2 dp gaps, the group's outer corners rounded). */
 export function ChoiceList({ children }: { children: ReactNode }) {
-  return <View style={styles.list}>{children}</View>
+  const items = Children.toArray(children).filter(isValidElement)
+  return <View style={styles.list}>{items}</View>
 }
 
 /**
- * One row to choose: a title, an optional second line, and a check when selected. `role` is
- * `radio` for one-of-many picks and `button` for rows that go on to the next step.
+ * One row to choose: a title, an optional second line, and the choice's mark. `role` is `radio`
+ * for one-of-many picks (a radio mark, selected rows on `secondaryContainer`) and `button` for rows
+ * that go on to the next step (a chevron; "Yours" on the one the student has now).
  */
 export function ChoiceRow({
   title,
@@ -18,39 +25,71 @@ export function ChoiceRow({
   selected = false,
   role = 'radio',
   onPress,
+  first = false,
   last = false,
+  badge,
 }: {
   title: string
   subtitle?: string
   selected?: boolean
   role?: 'radio' | 'button'
   onPress: () => void
+  first?: boolean
   last?: boolean
+  /** A small chip after the title ("Yours"). */
+  badge?: string
 }) {
+  const press = usePress()
+  const ink = selected && role === 'radio' ? color.onSecondaryContainer : color.onSurface
   return (
     <Pressable
       accessibilityRole={role}
       accessibilityState={role === 'radio' ? { checked: selected } : { selected }}
-      accessibilityLabel={[title, subtitle].filter(Boolean).join(', ')}
-      onPress={onPress}
-      style={({ pressed }) => [
+      accessibilityLabel={[title, badge, subtitle].filter(Boolean).join(', ')}
+      onPress={() => {
+        if (role === 'radio' && !selected) haptic('selection')
+        onPress()
+      }}
+      {...press.handlers}
+      style={[
         styles.row,
-        !last && styles.separator,
-        selected && styles.selected,
-        pressed && styles.pressed,
+        {
+          backgroundColor:
+            selected && role === 'radio' ? color.secondaryContainer : color.surfaceContainer,
+        },
+        first && styles.first,
+        last && styles.last,
       ]}
     >
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: ink }, press.layer]} />
       <View style={styles.text}>
-        <Text style={styles.title}>{title}</Text>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        <View style={styles.titleRow}>
+          <Text style={[type.bodyL, { color: ink }, styles.shrink]}>{title}</Text>
+          {badge ? <KitChip kind="small" label={badge} /> : null}
+        </View>
+        {subtitle ? (
+          <Text
+            style={[
+              type.bodyM,
+              { color: selected && role === 'radio' ? ink : color.onSurfaceVariant },
+            ]}
+          >
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
-      {selected ? <Text style={styles.check}>{'✓'}</Text> : null}
-      {role === 'button' && !selected ? <Text style={styles.chevron}>{'›'}</Text> : null}
+      {role === 'radio' ? (
+        <View style={[styles.radio, selected && styles.radioOn]}>
+          {selected ? <View style={styles.radioDot} /> : null}
+        </View>
+      ) : (
+        <Icon name="chevronRight" color={color.onSurfaceVariant} />
+      )}
     </Pressable>
   )
 }
 
-/** A small selectable chip: "Year 4", "1.1". */
+/** A selectable filter chip: "Year 4", "2.1". */
 export function Chip({
   label,
   selected,
@@ -60,60 +99,35 @@ export function Chip({
   selected: boolean
   onPress: () => void
 }) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        selected && styles.chipSelected,
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text style={[styles.chipLabel, selected && styles.chipLabelSelected]}>
-        {selected ? `✓ ${label}` : label}
-      </Text>
-    </Pressable>
-  )
+  return <KitChip kind="filter" label={label} selected={selected} onPress={onPress} />
 }
 
 const styles = StyleSheet.create({
-  list: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: color.line,
-    backgroundColor: color.raised,
-    overflow: 'hidden',
-  },
+  list: { gap: 2 },
   row: {
     minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
+    gap: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: radius.xs,
+    overflow: 'hidden',
   },
-  separator: { borderBottomWidth: 1, borderBottomColor: color.line },
-  selected: { backgroundColor: color.sunken },
-  pressed: { opacity: 0.7 },
+  first: { borderTopLeftRadius: radius.lgInc, borderTopRightRadius: radius.lgInc },
+  last: { borderBottomLeftRadius: radius.lgInc, borderBottomRightRadius: radius.lgInc },
   text: { flex: 1, gap: 2 },
-  title: { ...type.body, color: color.ink },
-  subtitle: { ...type.caption, color: color.inkMuted },
-  check: { ...type.subtitle, color: color.accent },
-  chevron: { ...type.heading, color: color.inkMuted },
-  chip: {
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: space.lg,
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  shrink: { flexShrink: 1 },
+  radio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: color.onSurfaceVariant,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: color.line,
-    backgroundColor: color.raised,
   },
-  chipSelected: { borderColor: color.accent, backgroundColor: color.sunken },
-  chipLabel: { ...type.label, color: color.inkSoft },
-  chipLabelSelected: { color: color.accent },
+  radioOn: { borderColor: color.primary },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.primary },
 })
