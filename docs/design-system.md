@@ -21,6 +21,8 @@ the same design language, made for Android.
   deleted with the last old screen.
 - React Native has no `color-mix()`: `mix(a, b, p)` and `alpha(c, p)` in `src/design/mix.ts` do the
   same sRGB arithmetic as the browser.
+- **Gradients are SVG** (`react-native-svg`'s `LinearGradient`, as the calendar cell's sheen), never
+  `experimental_backgroundImage`: on Android 12 it crashed the app when a view's style changed.
 
 ## Type
 
