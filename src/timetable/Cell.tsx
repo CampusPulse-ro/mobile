@@ -1,5 +1,5 @@
 import { memo, useRef } from 'react'
-import { Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import Animated, {
   useAnimatedStyle,
@@ -114,7 +114,15 @@ export const Cell = memo(function Cell({
           course && !lite
             ? {
                 backgroundColor: look.fill,
-                boxShadow: `inset 0 0 0 1px ${look.edge}, inset 0 1px 0 ${look.sheen}, ${shadow.elevation2}`,
+                ...(ANDROID
+                  ? {
+                      boxShadow: `inset 0 0 0 1px ${look.edge}, inset 0 1px 0 ${look.sheen}`,
+                      elevation: 4,
+                      shadowColor: '#000000',
+                    }
+                  : {
+                      boxShadow: `inset 0 0 0 1px ${look.edge}, inset 0 1px 0 ${look.sheen}, ${shadow.elevation2}`,
+                    }),
               }
             : course
               ? { backgroundColor: look.fill, borderWidth: 1, borderColor: look.edge }
@@ -148,6 +156,13 @@ export const Cell = memo(function Cell({
     </Pressable>
   )
 })
+
+/**
+ * A raised course's shadow on Android is the view's own elevation, not the token's blurred box
+ * shadow: on the Galaxy S10+ the blur took a week swipe from a median 18 ms to 25 ms a frame (S8,
+ * #76), and the native shadow costs nothing measurable.
+ */
+const ANDROID = Platform.OS === 'android'
 
 /**
  * A raised course's sheen: its ink at 10 % at the top, gone by 55 % of the height. Drawn with an SVG

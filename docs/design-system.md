@@ -23,6 +23,9 @@ the same design language, made for Android.
   same sRGB arithmetic as the browser.
 - **Gradients are SVG** (`react-native-svg`'s `LinearGradient`, as the calendar cell's sheen), never
   `experimental_backgroundImage`: on Android 12 it crashed the app when a view's style changed.
+- **Many shadows that move together** (the calendar's raised cells, swiped a week at a time) use the
+  view's `elevation` on Android instead of a blurred `boxShadow` token: the blur costs a few ms a
+  frame per screenful. One-off shadows (a FAB, the segmented control's thumb) keep the token.
 
 ## Type
 
