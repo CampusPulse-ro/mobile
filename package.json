@@ -99,7 +99,8 @@
         "expo-notifications",
         "expo-router",
         "expo-splash-screen",
-        "expo-updates"
+        "expo-updates",
+        "expo-asset"
       ]
     }
   },
