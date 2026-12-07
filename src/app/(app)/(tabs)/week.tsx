@@ -125,7 +125,7 @@ export default function WeekScreen() {
       intro.set(0)
       intro.set(withSpring(1, springs.effectsDefault))
     } else if (transition.from === 'week') {
-      intro.set(withSpring(0, springs.effectsFast))
+      intro.set(withSpring(0, springs.effectsDefault))
     }
   }, [transition, reduced, intro])
   useFocusEffect(

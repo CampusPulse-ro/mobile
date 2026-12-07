@@ -41,7 +41,9 @@ export function TabScreen({
       first.current = false
       if (focused) return
     }
-    // Today ↔ Week: Week shows at once and runs its own reveal (or fold); Today fades.
+    // Today ↔ Week: Week shows at once and runs its own reveal (or fold) while Today fades under
+    // it. Back to Today: Today fades in at once under the folding calendar, and Week goes as the
+    // fold ends (on the Galaxy the fold took ~0.2 s; later, the folded column sat on Today's row).
     const t = tabTransition.get()
     const special = t != null && !reduced && (t.to === name || t.from === name)
     if (special && focused && name === 'week') {
@@ -51,11 +53,11 @@ export function TabScreen({
     }
     if (special && focused && name === 'index') {
       scale.set(1)
-      opacity.set(withDelay(160, withSpring(1, springs.effectsDefault)))
+      opacity.set(withSpring(1, springs.effectsDefault))
       return
     }
     if (special && !focused && name === 'week') {
-      opacity.set(withDelay(380, withSpring(0, springs.effectsFast)))
+      opacity.set(withDelay(150, withSpring(0, springs.effectsFast)))
       return
     }
     if (special && !focused && name === 'index') {
