@@ -18,20 +18,29 @@ const codeOf = (error: unknown) => (error as { code?: string } | null)?.code ?? 
  * chooser of the apps that open it) and **Save to Downloads** (Downloads/CampusPulse, then Open).
  * Each works on the phone's copy: the one the viewer has, the kept one, or one read now.
  */
-export function useFileActions(ref: FileRef, ready: string | null) {
+export function useFileActions(
+  ref: FileRef,
+  ready: string | null,
+  /** Not a Campus Virtual file (a zip's entry): only the copy on screen can be used. */
+  { local = false }: { local?: boolean } = {},
+) {
   const { t } = useTranslation()
   const snackbar = useSnackbar()
   const [busy, setBusy] = useState(false)
   const mime = mimeOf(ref.name, ref.mimeType)
 
-  const local = async () => ready ?? keptCopy(ref.fileId)?.uri ?? (await fetchFile(ref)).uri
+  const copy = async () => {
+    if (ready) return ready
+    if (local) throw new Error('not ready')
+    return keptCopy(ref.fileId)?.uri ?? (await fetchFile(ref)).uri
+  }
 
   const run = (action: (uri: string) => Promise<void>) => async () => {
     if (busy) return
     setBusy(true)
     let uri: string
     try {
-      uri = await local()
+      uri = await copy()
     } catch {
       snackbar(t('file.notReady'))
       setBusy(false)

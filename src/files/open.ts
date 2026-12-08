@@ -12,6 +12,10 @@ export type FileParams = {
   cv?: string
   /** The course it belongs to: a file saved from here counts under it in Storage. */
   course?: string
+  /** A file inside a zip: its path there, the zip's copy on the phone, and the zip's name. */
+  entry?: string
+  src?: string
+  zip?: string
 }
 
 export function fileParams(

@@ -12,6 +12,7 @@ import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated'
 import { ApiError } from '@/api/client'
 import { forgetStoredCache, queryClient, tidyStoredCache } from '@/api/queryClient'
 import { loadSession, signOut, useSession } from '@/auth'
+import { ConnectingAfterUpt } from '@/campusVirtual/ConnectingAfterUpt'
 import { SnackbarProvider } from '@/components/Snackbar'
 import { stopAllSaving } from '@/files/saveJobs'
 import { clearAllFiles, tidyFiles } from '@/files/store'
@@ -65,6 +66,7 @@ export default function RootLayout() {
             <SnackbarProvider>
               <Routes />
             </SnackbarProvider>
+            <ConnectingAfterUpt />
             {/* After the navigator, so a flight draws above every screen. */}
             <FlightHost />
           </ThemeProvider>

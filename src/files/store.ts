@@ -35,6 +35,13 @@ export interface KeptFile extends FileRef {
   courseId: number | null
 }
 
+/**
+ * An office file's PDF made by CampusPulse's converter is kept beside it as a file of its own
+ * (`<fileId>:pdf`), and saved and removed with it.
+ */
+export const previewIdOf = (fileId: string) => `${fileId}:pdf`
+const isPreview = (fileId: string) => fileId.endsWith(':pdf')
+
 /** Where a file read whole goes: kept, saved for offline, or a scratch copy for one viewing. */
 export type Where = 'kept' | 'saved' | 'scratch'
 
@@ -285,6 +292,11 @@ function record(ref: FileRef, file: File, kind: 'kept' | 'saved', courseId: numb
     now,
   )
   if (kind === 'kept') prune()
+  // A saved office file takes its kept PDF with it.
+  if (kind === 'saved' && !isPreview(ref.fileId)) {
+    const pdf = keptCopy(previewIdOf(ref.fileId), { open: false })
+    if (pdf && !pdf.saved) move(pdf, 'saved', courseId)
+  }
   changed()
 }
 
@@ -308,6 +320,10 @@ function move(copy: KeptFile, to: 'kept' | 'saved', courseId: number | null) {
     copy.fileId,
   )
   if (to === 'kept') prune()
+  if (!isPreview(copy.fileId)) {
+    const pdf = keptCopy(previewIdOf(copy.fileId), { open: false })
+    if (pdf && pdf.saved !== (to === 'saved')) move(pdf, to, courseId)
+  }
   changed()
 }
 
@@ -333,6 +349,26 @@ export function unsave(fileId: string) {
   else remove([{ file_id: fileId }])
 }
 
+/** A scratch file for one viewing that isn't a Campus Virtual file (a zip's entry), by a key. */
+export function scratchFileFor(key: string, name: string): File {
+  let hash = 5381
+  for (let i = 0; i < key.length; i++) hash = ((hash * 33) ^ key.charCodeAt(i)) >>> 0
+  const dir = new Directory(scratchRoot(), `entry-${hash.toString(36)}`)
+  if (dir.exists) dir.delete()
+  dir.create({ intermediates: true, idempotent: true })
+  return new File(dir, safeName(name))
+}
+
+/** Deletes a scratch file made by `scratchFileFor` (its viewer closed). */
+export function dropScratchFile(file: File) {
+  try {
+    const dir = file.parentDirectory
+    if (dir.exists) dir.delete()
+  } catch {
+    // already gone
+  }
+}
+
 /** Deletes a file read with keeping off (its viewer closed). */
 export function dropScratch(fileId: string) {
   try {
@@ -345,8 +381,12 @@ export function dropScratch(fileId: string) {
 
 function remove(rows: { file_id: string }[]) {
   for (const row of rows) {
-    deleteFolders(row.file_id)
-    index().runSync('DELETE FROM files WHERE file_id = ?', row.file_id)
+    // An office file's PDF goes with it.
+    const ids = isPreview(row.file_id) ? [row.file_id] : [row.file_id, previewIdOf(row.file_id)]
+    for (const id of ids) {
+      deleteFolders(id)
+      index().runSync('DELETE FROM files WHERE file_id = ?', id)
+    }
   }
   if (rows.length) changed()
 }

@@ -290,7 +290,8 @@
           "body": "Ceva n-a mers și nu s-a salvat nimic. Încearcă din nou."
         }
       }
-    }
+    },
+    "connectingAfterUpt": "Se conectează Campus Virtual…"
   },
   "deadlines": {
     "title": "Termene",
@@ -620,7 +621,6 @@
     "uptUnavailable": "Asocierea cu UPT nu funcționează acum. Încearcă mai târziu.",
     "linkFailed": "Asocierea nu s-a încheiat. Încearcă din nou.",
     "wait": "Prea multe încercări. Încearcă din nou peste {{minutes}} min.",
-    "offerCampusVirtual": "Conectează acum Campus Virtual ca să vezi aici termenele de la cursuri.",
     "addEmail": "Adaugă un email",
     "addEmailTitle": "Adaugă un email",
     "addEmailAbout": "Îți trimitem pe email un cod de 6 cifre ca să verificăm că e al tău. Apoi te poți conecta și cu un cod trimis la el și poți dezasocia contul UPT, dacă vrei.",
@@ -1342,7 +1342,35 @@
     "savedOnPhone": "Salvat pe acest telefon",
     "olderVersion": "Aceasta e versiunea din {{old}}. Profesorul a actualizat-o pe {{new}}.",
     "earlier": "mai devreme",
-    "dismiss": "Închide"
+    "dismiss": "Închide",
+    "convertedFrom": "convertit din {{from}}",
+    "inZip": "în {{name}}",
+    "savePdfToDownloads": "Salvează PDF-ul în Descărcări",
+    "preparing": {
+      "slides": "Se pregătesc slide-urile. De obicei durează câteva secunde.",
+      "doc": "Se pregătește documentul. De obicei durează câteva secunde."
+    },
+    "queued_one": "{{count}} fișier înaintea ta.",
+    "queued_few": "{{count}} fișiere înaintea ta.",
+    "queued_other": "{{count}} de fișiere înaintea ta.",
+    "slow": "Durează mai mult decât de obicei. Între timp îl poți deschide cu altă aplicație.",
+    "cantPreview": "CampusPulse n-a putut transforma fișierul în PDF. Deschide-l cu o aplicație de pe telefon sau salvează-l în Descărcări.",
+    "passwordProtected": "Fișierele protejate cu parolă nu au previzualizare. Deschide-l cu o aplicație de pe telefon.",
+    "tooBigToPreview": "Fișierele de peste 50 MB nu au previzualizare. Deschide-l cu o aplicație de pe telefon.",
+    "previewsOff": "Previzualizările sunt oprite acum. Deschide-l cu o aplicație de pe telefon sau salvează-l în Descărcări.",
+    "previewLimit": "Ai mai multe previzualizări în așteptare. Încearcă peste un minut sau deschide-l cu o aplicație de pe telefon.",
+    "officeInArchive": "CampusPulse nu poate previzualiza fișiere Word sau PowerPoint dintr-o arhivă. Deschide-l cu o aplicație de pe telefon.",
+    "zipFiles_one": "{{count}} fișier",
+    "zipFiles_few": "{{count}} fișiere",
+    "zipFiles_other": "{{count}} de fișiere",
+    "protected": "Protejat",
+    "zipPassword": "Fișierul e protejat cu parolă. Deschide arhiva cu altă aplicație.",
+    "zipTooBig": "Arhiva e prea mare ca s-o listăm aici. Deschide-o cu altă aplicație.",
+    "zipUnsupported": "CampusPulse nu poate deschide această arhivă. Deschide-o cu altă aplicație.",
+    "downloadAll": "Descarcă tot",
+    "zipping": "Se iau {{done}} din {{count}} fișiere…",
+    "zipFailed": "Folderul nu s-a putut descărca. Încearcă din nou.",
+    "zipFailedFile": "{{name}} nu s-a putut lua, așa că folderul nu s-a descărcat. Încearcă din nou."
   },
   "storage": {
     "titlePhone": "Spațiu pe acest telefon",

@@ -59,7 +59,7 @@ function downloadStatus(error: unknown): number | null {
 }
 
 /** Where a file read for viewing goes: kept, or a scratch copy when keeping is off. */
-const viewingPlace = (): Where => (keepFilesOn() ? 'kept' : 'scratch')
+export const viewingPlace = (): Where => (keepFilesOn() ? 'kept' : 'scratch')
 
 /**
  * Reads a file onto the phone through a fresh signed link, with progress, and puts it in place
@@ -73,15 +73,18 @@ export async function fetchFile(
     signal,
     where = viewingPlace(),
     courseId = null,
+    link = () => fileLink(ref.fileId),
   }: {
     onProgress?: (share: number | null) => void
     signal?: AbortSignal
     where?: Where
     courseId?: number | null
+    /** Mints the signed link to read (by default the file's own; a preview's for its PDF). */
+    link?: () => Promise<string>
   } = {},
 ): Promise<File> {
   for (let attempt = 0; ; attempt++) {
-    const url = await fileLink(ref.fileId)
+    const url = await link()
     const temp = tempFor(ref)
     try {
       await File.downloadFileAsync(url, temp, {
