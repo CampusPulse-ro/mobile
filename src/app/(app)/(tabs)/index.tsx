@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useMe } from '@/auth'
 import { UptNudge } from '@/auth/UptNudge'
-import type { Deadline } from '@/campusVirtual'
 import { AccountButton } from '@/components/Avatar'
 import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
@@ -18,9 +17,9 @@ import { ShapeBadge } from '@/components/Shape'
 import { Skeleton, useSkeletonGate } from '@/components/Skeleton'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import {
-  DeadlineSheet,
   DueSoon,
   ManualDeadlineSheet,
+  openCampusVirtualDeadline,
   useDeadlines,
   useManualDeadlines,
   type DueItem,
@@ -134,12 +133,11 @@ export default function TodayScreen() {
   // Deadlines (Campus Virtual's and the student's own): their own states.
   const deadlines = useDeadlines()
   const manual = useManualDeadlines()
-  const [deadline, setDeadline] = useState<Deadline | null>(null)
   const [manualId, setManualId] = useState<string | null>(null)
   const manualOpen = manual.data?.find((d) => d.id === manualId) ?? null
   const openDeadline = (item: DueItem) => {
     if (item.kind === 'manual') setManualId(item.deadline.id)
-    else setDeadline(item.deadline)
+    else openCampusVirtualDeadline(router, item.deadline)
   }
 
   const [refreshing, setRefreshing] = useState(false)
@@ -282,7 +280,6 @@ export default function TodayScreen() {
         semester={semester.data}
         onClose={close}
       />
-      <DeadlineSheet deadline={deadline} onClose={() => setDeadline(null)} />
       <ManualDeadlineSheet deadline={manualOpen} onClose={() => setManualId(null)} />
     </View>
   )

@@ -26,14 +26,24 @@ const TIMEOUT_MS = 15_000
  */
 const CAMPUS_VIRTUAL_TIMEOUT_MS = 45_000
 
-/** How long `request` may take: `CAMPUS_VIRTUAL_TIMEOUT_MS` for those two, else `TIMEOUT_MS`. */
+/**
+ * Saving an assignment's submission streams its files through the API to Campus Virtual: on a
+ * slow phone connection that takes minutes, not seconds.
+ */
+const SUBMISSION_TIMEOUT_MS = 5 * 60_000
+
+/**
+ * How long `request` may take: `SUBMISSION_TIMEOUT_MS` for a submission save, `CAMPUS_VIRTUAL_
+ * TIMEOUT_MS` for a write that goes on to Campus Virtual (connecting, a completion, submitting),
+ * else `TIMEOUT_MS`.
+ */
 export function timeoutFor(request: Pick<Request, 'method' | 'url'>): number {
   // No URL parsing: React Native's URL lacks parts of the standard.
   const path = request.url.split(/[?#]/)[0].replace(/\/+$/, '')
   const method = request.method.toUpperCase()
-  return (method === 'PUT' || method === 'DELETE') && path.endsWith('/me/campus-virtual')
-    ? CAMPUS_VIRTUAL_TIMEOUT_MS
-    : TIMEOUT_MS
+  if (method === 'GET') return TIMEOUT_MS
+  if (method === 'PUT' && path.endsWith('/submission')) return SUBMISSION_TIMEOUT_MS
+  return path.includes('/me/campus-virtual') ? CAMPUS_VIRTUAL_TIMEOUT_MS : TIMEOUT_MS
 }
 
 /** A request that took longer than its timeout; shown like any other "can't reach" failure. */

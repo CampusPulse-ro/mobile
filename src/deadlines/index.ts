@@ -1,5 +1,5 @@
 export * from './api'
-export { DeadlineSheet } from './DeadlineSheet'
+export { openCampusVirtualDeadline } from './open'
 export { DueRow } from './DueRow'
 export { CampusVirtualLine, DueSoon, ManualProblem } from './DueSoon'
 export * from './manual'

@@ -1,139 +1,110 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { isUnreachable } from '@/api/client'
-import { useMe } from '@/auth/account'
+import { meKey, useMe } from '@/auth/account'
 
 import {
-  CampusVirtualError,
-  CampusVirtualExpiredError,
-  connect as connectAccount,
-  getSiteInfo,
-  type SiteInfo,
-} from './index'
-import {
-  disconnectEverywhere,
-  sendStoredToken,
-  serverRefusal,
-  type ServerOutcome,
-} from './serverApi'
+  disconnectCampusVirtual,
+  statusKey,
+  useCampusVirtualStatus,
+  type CampusVirtualStatus,
+} from './api'
+import { connectCampusVirtual } from './connect'
+import type { ConnectProblem } from './problems'
 
 export type CampusVirtualState =
   | { status: 'loading' }
   | { status: 'disconnected' }
   | { status: 'connecting' }
-  /** `server`: how handing the token to CampusPulse's server went, when there is something to say
-   * (right after a connect, or a lasting refusal); null otherwise. */
-  | { status: 'connected'; fullname: string; server: ServerOutcome | null }
+  | { status: 'connected'; fullname: string | null }
+  /** The API's connection stopped working (Moodle refused the token): connect again. */
   | { status: 'expired' }
-  | { status: 'error'; problem: 'unreachable' | 'refused' }
-  | { status: 'error'; problem: 'rejected'; code: string }
+  /** CampusPulse couldn't be asked. */
+  | { status: 'error' }
 
 /** Why the student's Disconnect didn't happen: CampusPulse unreachable, or another failure. */
 export type DisconnectProblem = 'unreachable' | 'failed'
 
-function fromInfo(info: SiteInfo | null, server: ServerOutcome | null = null): CampusVirtualState {
-  return info
-    ? { status: 'connected', fullname: info.fullname, server }
-    : { status: 'disconnected' }
-}
-
-function fromError(error: unknown): CampusVirtualState {
-  if (error instanceof CampusVirtualExpiredError) return { status: 'expired' }
-  if (error instanceof CampusVirtualError && error.kind === 'rejected') {
-    return { status: 'error', problem: 'rejected', code: error.code }
+function stateOf(status: CampusVirtualStatus): CampusVirtualState {
+  if (status.status === 'connected') {
+    return { status: 'connected', fullname: status.moodleUser?.fullName ?? null }
   }
-  return { status: 'error', problem: 'unreachable' }
+  return status.status === 'reconnect' ? { status: 'expired' } : { status: 'disconnected' }
 }
 
 /**
- * The Campus Virtual connection as a screen needs it: loading, error, empty and data. Connecting
- * also hands the token to CampusPulse's server, and Disconnect removes it there first
- * (`serverApi.ts`).
+ * The Campus Virtual connection as a screen needs it, from CampusPulse's API (`GET /me/campus-
+ * virtual`): loading, connected (as whom), to connect again, not connected, or unknown. `connect`
+ * runs Campus Virtual's sign-in and hands the answer to the API (`connect.ts`); a refusal lands in
+ * `problem` for the screen's sheet. `disconnect` removes it on the server, for every device.
  */
 export function useCampusVirtual() {
   const queryClient = useQueryClient()
   const me = useMe()
-  const userId = me.data?.id ?? null
-  const [state, setState] = useState<CampusVirtualState>({ status: 'loading' })
+  const status = useCampusVirtualStatus({ enabled: me.data !== undefined })
+  const [connecting, setConnecting] = useState(false)
+  const [problem, setProblem] = useState<ConnectProblem | null>(null)
   const [disconnectProblem, setDisconnectProblem] = useState<DisconnectProblem | null>(null)
-  // Deadlines and completion belong to the account: drop them when it changes.
+
+  // Everything read through the connection belongs to it: drop it when it changes.
   const forgetData = useCallback(
-    () => void queryClient.resetQueries({ queryKey: ['campusVirtual'] }),
+    () =>
+      void queryClient.resetQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'campusVirtual' && query.queryKey[1] !== statusKey[1],
+      }),
     [queryClient],
   )
 
-  // The stored connection, read once when the screen mounts (the state starts as 'loading').
-  useEffect(() => {
-    let cancelled = false
-    getSiteInfo().then(
-      (info) => {
-        if (!cancelled) setState(fromInfo(info))
-      },
-      (error: unknown) => {
-        if (!cancelled) setState(fromError(error))
-      },
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  // A refusal the server gave for this phone's token earlier (another account, invalid) stays
-  // on the card until the token changes.
-  useEffect(() => {
-    if (userId === null || state.status !== 'connected' || state.server !== null) return
-    let cancelled = false
-    void serverRefusal(userId).then((refusal) => {
-      if (!cancelled && refusal) {
-        setState((now) => (now.status === 'connected' ? { ...now, server: refusal } : now))
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [userId, state])
-
-  const reload = useCallback(async () => {
-    try {
-      setState(fromInfo(await getSiteInfo()))
-    } catch (error) {
-      setState(fromError(error))
-    }
-  }, [])
-
-  const retry = useCallback(() => {
-    setState({ status: 'loading' })
-    void reload()
-  }, [reload])
-
   const connect = useCallback(async () => {
-    setState({ status: 'connecting' })
+    setConnecting(true)
+    setProblem(null)
     setDisconnectProblem(null)
     try {
-      const outcome = await connectAccount()
-      if (outcome.kind === 'connected') {
-        // The server gets it at once; the phone keeps its connection whatever it answers.
-        setState(fromInfo(outcome.info, await sendStoredToken()))
+      const result = await connectCampusVirtual()
+      if (result.kind === 'connected') {
+        queryClient.setQueryData(statusKey, result.status)
         forgetData()
-      } else if (outcome.kind === 'refused') setState({ status: 'error', problem: 'refused' })
-      else await reload() // cancelled: show whatever is stored (maybe still connected)
-    } catch (error) {
-      setState(fromError(error))
+      } else if (result.kind === 'problem') {
+        setProblem(result.problem)
+        // The account's links changed elsewhere (UPT unlinked on the web): show them as they are.
+        if (result.problem === 'needs-upt' || result.problem === 'wrong-account') {
+          void queryClient.invalidateQueries({ queryKey: meKey })
+        }
+      }
+    } finally {
+      setConnecting(false)
     }
-  }, [reload, forgetData])
+  }, [queryClient, forgetData])
 
   const disconnect = useCallback(async () => {
     setDisconnectProblem(null)
     try {
-      await disconnectEverywhere()
+      await disconnectCampusVirtual()
     } catch (error) {
       setDisconnectProblem(isUnreachable(error) ? 'unreachable' : 'failed')
       return
     }
-    setState({ status: 'disconnected' })
+    await queryClient.invalidateQueries({ queryKey: statusKey })
     forgetData()
-  }, [forgetData])
+  }, [queryClient, forgetData])
 
-  return { state, connect, disconnect, disconnectProblem, retry }
+  const state: CampusVirtualState = connecting
+    ? { status: 'connecting' }
+    : status.data
+      ? stateOf(status.data)
+      : status.isError
+        ? { status: 'error' }
+        : { status: 'loading' }
+
+  return {
+    state,
+    connect,
+    disconnect,
+    disconnectProblem,
+    problem,
+    clearProblem: () => setProblem(null),
+    retry: () => void status.refetch(),
+  }
 }

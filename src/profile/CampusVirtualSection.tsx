@@ -1,10 +1,8 @@
-import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
-import { useMe } from '@/auth/account'
-import type { ServerOutcome } from '@/campusVirtual/serverApi'
+import { ConnectProblemSheet } from '@/campusVirtual/ConnectProblemSheet'
 import type { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
@@ -15,11 +13,10 @@ import { Text } from '@/components/Text'
 import { color, radius, space, type } from '@/theme'
 
 /**
- * Profile → Campus Virtual, in D: connect, who is connected, the assignments, reconnect and
- * disconnect, and whether CampusPulse's server has the connection (so the web app can use it),
- * with why not when it refused it. Disconnect asks first: it removes the connection from the
- * server too. The connection (`useCampusVirtual()`) comes from the screen, which shares it with
- * the account section's offer after UPT is linked. (Connecting through the API alone is 3b.)
+ * Profile → Campus Virtual, in D: connect, who is connected, connect again and disconnect. The
+ * connection lives on CampusPulse's server (`useCampusVirtual()`, from the screen, which shares it
+ * with the account section's offer after UPT is linked); a connect that didn't work says why in a
+ * sheet. Disconnect asks first: every device and the web app lose it.
  */
 export function CampusVirtualSection({
   campusVirtual,
@@ -27,17 +24,9 @@ export function CampusVirtualSection({
   campusVirtual: ReturnType<typeof useCampusVirtual>
 }) {
   const { t } = useTranslation()
-  const router = useRouter()
-  const me = useMe()
   const [confirming, setConfirming] = useState(false)
-  const { state, connect, disconnect, disconnectProblem, retry } = campusVirtual
-
-  const server: ServerOutcome | null =
-    state.status === 'connected' && me.data?.uptLinked === false
-      ? 'needsUpt'
-      : state.status === 'connected'
-        ? state.server
-        : null
+  const { state, connect, disconnect, disconnectProblem, retry, problem, clearProblem } =
+    campusVirtual
 
   const disconnectButton = (
     <Button
@@ -82,14 +71,8 @@ export function CampusVirtualSection({
               ? t('campusVirtual.connectedAs', { name: state.fullname })
               : t('campusVirtual.connected')
           }
-          supporting={server === 'saved' ? t('campusVirtual.server.saved') : undefined}
+          supporting={t('campusVirtual.server.saved')}
           trailing={disconnectButton}
-        />
-        <ListItem
-          icon="assignment"
-          headline={t('assignments.title')}
-          chevron
-          onPress={() => router.push('/assignments')}
         />
       </List>
     )
@@ -108,37 +91,20 @@ export function CampusVirtualSection({
     )
   } else {
     body = (
-      <View style={styles.stack}>
-        <Banner
-          tone="error"
-          action={
-            <Button
-              label={t('campusVirtual.retry')}
-              variant="text"
-              size="sm"
-              onPress={() => void (state.problem === 'refused' ? connect() : retry())}
-            />
-          }
-        >
-          {state.problem === 'refused'
-            ? t('campusVirtual.errorRefused')
-            : state.problem === 'rejected'
-              ? t('campusVirtual.errorRejected', { code: state.code })
-              : t('campusVirtual.errorUnreachable')}
-        </Banner>
-        <View style={styles.end}>{disconnectButton}</View>
-      </View>
+      <Banner
+        tone="error"
+        action={
+          <Button label={t('campusVirtual.retry')} variant="text" size="sm" onPress={retry} />
+        }
+      >
+        {t('campusVirtual.errorUnreachable')}
+      </Banner>
     )
   }
 
   return (
     <>
       <SectionTitle>{t('campusVirtual.title')}</SectionTitle>
-      {server && server !== 'saved' ? (
-        <View style={styles.banner}>
-          <Banner tone="warning">{t(`campusVirtual.server.${server}`)}</Banner>
-        </View>
-      ) : null}
       {body}
       {disconnectProblem ? (
         <View style={styles.banner}>
@@ -174,6 +140,11 @@ export function CampusVirtualSection({
       >
         <Text style={[type.bodyM, styles.muted]}>{t('campusVirtual.disconnectBody')}</Text>
       </Dialog>
+      <ConnectProblemSheet
+        problem={problem}
+        onClose={clearProblem}
+        onConnect={() => void connect()}
+      />
     </>
   )
 }

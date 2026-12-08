@@ -1,0 +1,38 @@
+/**
+ * Campus Virtual's HTML (as the API cleaned it) as plain text for the screen, until the app renders
+ * HTML (step 4's `HtmlContent`): one line per paragraph, break or list item, entities decoded.
+ */
+export function htmlToText(html: string): string {
+  return decodeEntities(
+    html
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<li[^>]*>/gi, '• ')
+      .replace(/<\/(p|div|li|h[1-6]|tr|blockquote|pre)>/gi, '\n')
+      .replace(/<[^>]+>/g, ''),
+  )
+    .replace(/[ \t ]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+/** A Moodle string or warning (HTML, sometimes escaped twice) as one line of plain text. */
+export function moodleText(value: string): string {
+  let text = value
+  for (let i = 0; i < 2 && /&(lt|gt|amp|quot|#\d+);/.test(text); i++) text = decodeEntities(text)
+  return text
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function decodeEntities(text: string): string {
+  return text
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+}

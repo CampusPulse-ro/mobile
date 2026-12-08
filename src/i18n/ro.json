@@ -221,30 +221,76 @@
   "campusVirtual": {
     "title": "Campus Virtual",
     "about": "Conectează-ți contul Campus Virtual UPT ca să-ți vezi aici cursurile și termenele limită. Te autentifici cu contul UPT pe pagina Microsoft, așa că aplicația nu îți vede niciodată parola. Serverul CampusPulse păstrează conexiunea, criptată, ca s-o poată folosi și aplicația web.",
-    "loading": "Se verifică conexiunea cu Campus Virtual…",
     "connect": "Conectează Campus Virtual",
-    "connecting": "Se așteaptă Campus Virtual…",
     "connected": "Cont conectat",
     "connectedAs": "Cont conectat: {{name}}",
     "disconnect": "Deconectează",
     "expired": "Conexiunea cu Campus Virtual a expirat. Conectează-te din nou ca datele să rămână la zi.",
     "reconnect": "Reconectează",
     "errorUnreachable": "Campus Virtual nu răspunde. Verifică conexiunea la internet și încearcă din nou.",
-    "errorRefused": "Autentificarea nu a putut fi verificată, așa că nu s-a salvat nimic. Încearcă din nou.",
-    "errorRejected": "Campus Virtual a refuzat cererea ({{code}}). Încearcă mai târziu sau deconectează-te și conectează-te din nou.",
     "retry": "Încearcă din nou",
     "server": {
-      "saved": "Aplicația web și celelalte dispozitive ale tale folosesc și ele această conexiune.",
-      "needsUpt": "Conectat doar pe acest telefon: asociază-ți contul UPT mai sus și o primește și aplicația web.",
-      "wrongAccount": "Conectat doar pe acest telefon: acest cont Campus Virtual nu e contul UPT asociat, așa că serverul CampusPulse nu l-a păstrat. Ca să folosești Campus Virtual și pe web, deconectează-l și conectează-te din nou cu contul tău UPT.",
-      "invalid": "Conectat pe acest telefon, dar Campus Virtual nu a acceptat conexiunea când a verificat-o serverul CampusPulse. Dacă Campus Virtual nu mai merge aici, conectează-te din nou.",
-      "later": "Conectat pe acest telefon. Serverul CampusPulse nu a răspuns, așa că aplicația web încă nu o are: aplicația încearcă din nou data viitoare când o deschizi."
+      "saved": "Aplicația web și celelalte dispozitive ale tale folosesc și ele această conexiune."
     },
     "disconnectTitle": "Deconectezi Campus Virtual?",
     "disconnectBody": "CampusPulse o uită pe acest telefon și pe serverul său, așa că o pierde și aplicația web. Cursurile, termenele și predarea temelor din Campus Virtual nu mai merg în CampusPulse până te conectezi din nou. Pe Campus Virtual nu se schimbă nimic.",
     "cancel": "Anulează",
     "disconnectUnreachable": "CampusPulse nu răspunde, așa că nu s-a deconectat nimic. Încearcă din nou când ai internet.",
-    "disconnectFailed": "Campus Virtual nu s-a putut deconecta. Încearcă din nou."
+    "disconnectFailed": "Campus Virtual nu s-a putut deconecta. Încearcă din nou.",
+    "callback": {
+      "connectAgain": "Conectează din nou",
+      "tryAgain": "Încearcă din nou",
+      "back": "Înapoi",
+      "linkUpt": "Asociază contul UPT",
+      "signOutOfCampusVirtual": "Ieși din contul Campus Virtual",
+      "problems": {
+        "needs-upt": {
+          "title": "Asociază mai întâi contul UPT",
+          "body": "Campus Virtual se conectează prin contul tău UPT, iar acest cont CampusPulse nu are unul asociat. Asociază-l, apoi conectează Campus Virtual."
+        },
+        "wrong-account": {
+          "title": "E alt cont de Campus Virtual",
+          "body": "Campus Virtual e deschis cu un cont care nu e contul UPT asociat cu CampusPulse. Ieși din contul Campus Virtual, apoi conectează din nou cu contul tău UPT.",
+          "bodyEmail": "Campus Virtual e deschis cu alt cont decât {{email}}, contul UPT asociat cu CampusPulse. Ieși din contul Campus Virtual, apoi conectează din nou și alege {{email}} dacă Microsoft te întreabă."
+        },
+        "token-invalid": {
+          "title": "Campus Virtual nu a acceptat conexiunea",
+          "body": "Nu s-a salvat nimic. Conectează din nou; dacă se repetă, ieși mai întâi din contul Campus Virtual."
+        },
+        "malformed": {
+          "title": "Răspunsul de la Campus Virtual nu a putut fi citit",
+          "body": "Nu s-a salvat nimic. Conectează din nou."
+        },
+        "site-mismatch": {
+          "title": "Răspunsul acesta nu e pentru conectarea ta",
+          "body": "Ce s-a întors nu aparține conectării pornite de CampusPulse, așa că nu a fost folosit. Conectează din nou."
+        },
+        "unavailable": {
+          "title": "Campus Virtual nu răspunde",
+          "body": "CampusPulse nu a putut verifica conexiunea cu Campus Virtual. Încearcă din nou peste câteva minute."
+        },
+        "moodle-error": {
+          "title": "Campus Virtual a răspuns cu o eroare",
+          "body": "Nu s-a salvat nimic. Încearcă din nou peste câteva minute."
+        },
+        "unreachable": {
+          "title": "CampusPulse nu răspunde",
+          "body": "Verifică-ți conexiunea și încearcă din nou."
+        },
+        "not-configured": {
+          "title": "Campus Virtual nu e disponibil acum",
+          "body": "CampusPulse nu poate păstra conexiuni Campus Virtual momentan. Încearcă mai târziu."
+        },
+        "rate-limited": {
+          "title": "Prea multe încercări",
+          "body": "Așteaptă puțin, apoi încearcă din nou."
+        },
+        "unknown": {
+          "title": "Campus Virtual nu s-a putut conecta",
+          "body": "Ceva n-a mers și nu s-a salvat nimic. Încearcă din nou."
+        }
+      }
+    }
   },
   "deadlines": {
     "title": "Termene apropiate",
@@ -276,32 +322,10 @@
       "other": "Activitate"
     },
     "detail": {
-      "type": "Tip",
       "due": "Termen",
       "closes": "Se închide",
       "expected": "De finalizat până la",
-      "action": "De făcut",
-      "completion": "Finalizare",
-      "open": "Deschide în Campus Virtual",
       "close": "Închide"
-    },
-    "completion": {
-      "done": "Ai marcat-o ca finalizată.",
-      "notDone": "Nu e marcată ca finalizată.",
-      "markDone": "Marchează ca finalizată",
-      "markNotDone": "Marchează ca nefinalizată",
-      "confirmTitleDone": "Marchezi ca finalizată?",
-      "confirmTitleNotDone": "Marchezi ca nefinalizată?",
-      "confirmDone": "Marchezi „{{name}}” de la {{course}} ca finalizată în Campus Virtual?",
-      "confirmNotDone": "Marchezi „{{name}}” de la {{course}} ca nefinalizată în Campus Virtual?",
-      "cancel": "Anulează",
-      "savedDone": "Marcată ca finalizată în Campus Virtual.",
-      "savedNotDone": "Marcată ca nefinalizată în Campus Virtual.",
-      "notAllowed": "Campus Virtual nu mai permite să schimbi manual această activitate.",
-      "notRecorded": "Campus Virtual a răspuns, dar schimbarea nu apare acolo. Verifică activitatea în Campus Virtual.",
-      "failed": "Campus Virtual nu a făcut schimbarea.",
-      "failedReason": "Campus Virtual nu a făcut schimbarea: {{reason}}",
-      "unreachable": "Campus Virtual nu răspunde. Verifică conexiunea la internet și încearcă din nou."
     },
     "all": "Toate termenele",
     "refreshFailed": "Termenele din Campus Virtual nu au putut fi actualizate.",
@@ -359,39 +383,11 @@
     }
   },
   "assignments": {
-    "title": "Teme",
-    "about": "Din cursurile tale de pe Campus Virtual",
-    "assignment": "Temă",
     "back": "Înapoi",
     "cancel": "Anulează",
-    "retry": "Încearcă din nou",
-    "openAssignment": "Deschide tema",
-    "loadFailed": "Temele nu au putut fi încărcate",
-    "loadFailedAbout": "Campus Virtual nu răspunde. Verifică conexiunea la internet și încearcă din nou.",
-    "empty": "Nicio temă",
-    "emptyAbout": "Niciunul dintre cursurile tale de pe Campus Virtual nu are teme.",
-    "noUpcoming": "Nimic de predat în curând.",
-    "notConnected": "Campus Virtual nu e conectat",
-    "notConnectedAbout": "Conectează Campus Virtual din Profil ca să-ți vezi aici temele.",
-    "expired": "Conexiunea cu Campus Virtual a expirat",
-    "expiredAbout": "Reconectează Campus Virtual din Profil ca să-ți vezi aici temele.",
-    "goToProfile": "Mergi la Profil",
-    "notFound": "Tema nu a fost găsită",
-    "notFoundAbout": "Nu (mai) apare în cursurile tale de pe Campus Virtual.",
-    "past": "Trecute ({{n}})",
     "showPast": "Arată",
     "hidePast": "Ascunde",
-    "courseN": "Cursul {{id}}",
-    "row": {
-      "due": "Termen: {{when}}",
-      "noDueDate": "Fără termen",
-      "opens": "Se deschide: {{when}}",
-      "closed": "Închisă",
-      "cutoffPassed": "Termenul final a trecut"
-    },
     "when": {
-      "today": "azi, {{time}}",
-      "tomorrow": "mâine, {{time}}",
       "day": "{{day}}, {{time}}"
     },
     "status": {
@@ -404,17 +400,14 @@
     "detail": {
       "opens": "Deschisă de la",
       "due": "Termen",
-      "cutoff": "Data limită: după ea nu se mai poate trimite nimic",
-      "extension": "Prelungirea ta",
       "submission": "Trimiterea ta",
       "lastModified": "Ultima modificare: {{when}}",
       "onlineText": "Text online",
       "noText": "Niciun text online.",
       "files": "Fișiere",
       "noFiles": "Niciun fișier.",
-      "loadingSubmission": "Se încarcă trimiterea ta…",
-      "submissionFailed": "Trimiterea ta nu a putut fi încărcată din Campus Virtual.",
-      "openInCampusVirtual": "Deschide în Campus Virtual"
+      "openFile": "Îl deschide în browser",
+      "sending": "Se trimite în Campus Virtual…"
     },
     "reason": {
       "notOpen": "Se deschide: {{when}}.",
@@ -430,20 +423,20 @@
       "textPlaceholder": "Scrie răspunsul",
       "words": "Cuvinte: {{n}}",
       "wordsLimit": "Cuvinte: {{n}} / {{limit}}",
-      "chooseFiles": "Alege fișiere",
       "sizeUnknown": "Dimensiune necunoscută",
       "removeFile": "Elimină {{name}}",
-      "replacesOne": "Salvarea înlocuiește fișierul pe care l-ai trimis.",
-      "replacesMany": "Salvarea înlocuiește fișierele pe care le-ai trimis ({{n}}).",
       "pickerUnavailable": "Ca să alegi fișiere ai nevoie de cea mai nouă versiune a aplicației. Actualizeaz-o sau trimite fișierele din Campus Virtual.",
       "pickerFailed": "Selectorul de fișiere nu s-a deschis. Încearcă din nou.",
       "saveDraft": "Salvează ciorna",
       "saveAndSubmit": "Salvează și trimite",
       "noChanges": "Schimbă textul sau alege fișiere ca să salvezi.",
-      "fixProblems": "Corectează ce e marcat cu roșu ca să salvezi.",
       "acceptStatement": "Acceptă declarația de mai sus ca să trimiți.",
-      "formattedText": "Textul are formatare (îngroșat, liste, linkuri sau imagini) pe care aplicația nu o poate afișa. Dacă salvezi aici o modificare, rămân doar cuvintele.",
-      "embeddedFiles": "Textul online conține imagini, pe care o salvare din aplicație le-ar pierde. Modifică această lucrare pe Campus Virtual."
+      "embeddedFiles": "Textul online conține imagini, pe care o salvare din aplicație le-ar pierde. Modifică această lucrare pe Campus Virtual.",
+      "addFiles": "Adaugă fișiere",
+      "takenOut": "Scos",
+      "putBackFile": "Pune la loc {{name}}",
+      "newFile": "Nou",
+      "cantKeep": "Campus Virtual nu a spus cum se păstrează {{name}}: salvarea fișierelor îl înlocuiește."
     },
     "limits": {
       "one": "1 fișier",
@@ -461,14 +454,20 @@
       "label": "Accept această declarație"
     },
     "problem": {
-      "empty": "Nu e nimic de salvat.",
       "statement": "Declarația nu a fost acceptată.",
       "tooManyWords": "Prea multe cuvinte: {{words}}, cel mult {{limit}}.",
       "tooMany": "Prea multe fișiere: cel mult {{max}}.",
       "tooBig": "Prea mare: cel mult {{size}}.",
-      "unknownSize": "Dimensiunea nu poate fi citită, așa că nu poate fi verificată.",
+      "unknownSize": "Dimensiunea nu poate fi citită, așa că nu poate fi verificat sau trimis. Alege-l din nou sau trimite-l din Campus Virtual.",
       "wrongType": "Tip neacceptat (se acceptă: {{types}}).",
-      "typesUnknown": "Această temă acceptă tipuri de fișiere pe care aplicația nu le poate verifica. Încarcă fișierele pe Campus Virtual."
+      "typesUnknown": "Această temă acceptă tipuri de fișiere pe care aplicația nu le poate verifica. Încarcă fișierele pe Campus Virtual.",
+      "emptyFile": "Fișierul e gol.",
+      "duplicate": "Mai e un fișier cu același nume.",
+      "emptySubmission": "Campus Virtual nu poate păstra o trimitere goală: păstrează un fișier, adaugă unul sau scrie ceva.",
+      "sizeMismatch": "Un fișier s-a schimbat în timp ce se trimitea. Încearcă din nou.",
+      "unknownFile": "Un fișier păstrat nu mai e în trimiterea ta. Trage în jos ca să reîncarci, apoi încearcă din nou.",
+      "tooLong": "Textul e prea lung.",
+      "other": "Regulile temei din Campus Virtual nu permit asta."
     },
     "confirm": {
       "draftTitle": "Salvezi ciorna?",
@@ -479,10 +478,10 @@
       "change": "Schimbi ce ai trimis la „{{name}}” de la {{course}} în Campus Virtual? Profesorul va vedea noua variantă.",
       "text": "Textul online e înlocuit cu cel nou (cuvinte: {{n}}).",
       "textCleared": "Textul online e golit.",
-      "formattingLost": "Formatarea lui (îngroșat, liste, linkuri, imagini) se pierde: rămân doar cuvintele.",
       "files": "Fișiere trimise: {{names}}.",
-      "replacesOne": "Înlocuiește fișierul pe care l-ai trimis.",
-      "replacesMany": "Înlocuiește fișierele pe care le-ai trimis ({{n}})."
+      "keeps": "Fișiere păstrate: {{names}}.",
+      "removes": "Fișiere scoase: {{names}}.",
+      "noFiles": "Toate fișierele sunt scoase."
     },
     "grading": {
       "heading": "Trimite pentru notare",
@@ -506,12 +505,11 @@
       "failed": "Campus Virtual nu a făcut schimbarea.",
       "failedReason": "Campus Virtual nu a făcut schimbarea: {{reason}}",
       "rejected": "Campus Virtual a refuzat cererea: {{reason}}",
-      "expired": "Conexiunea cu Campus Virtual a expirat. Reconectează-te din Profil, apoi verifică în Campus Virtual ce s-a salvat.",
-      "unreachable": "Campus Virtual nu răspunde, așa că nu e sigur că schimbarea s-a făcut. Verifică tema în Campus Virtual înainte să încerci din nou.",
-      "notConnectedBefore": "Campus Virtual nu e conectat, așa că nu s-a trimis nimic. Conectează-l din Profil.",
-      "expiredBefore": "Conexiunea cu Campus Virtual a expirat, așa că nu s-a trimis nimic. Reconectează-te din Profil.",
-      "rejectedBefore": "Campus Virtual a refuzat cererea, așa că nu s-a trimis nimic: {{reason}}",
-      "unreachableBefore": "Campus Virtual nu răspunde, așa că nu s-a trimis nimic. Verifică conexiunea la internet și încearcă din nou."
+      "unreachable": "Nu a venit niciun răspuns, așa că nu e sigur că schimbarea s-a făcut. Trage în jos ca să vezi ce are Campus Virtual înainte să încerci din nou.",
+      "notConnectedBefore": "Campus Virtual nu e conectat, așa că nu s-a trimis nimic. Conectează-l, apoi încearcă iar.",
+      "expiredBefore": "Accesul la Campus Virtual a expirat, așa că nu s-a trimis nimic. Conectează din nou, apoi încearcă iar.",
+      "unreachableBefore": "Campus Virtual nu răspunde, așa că nu s-a trimis nimic. Verifică conexiunea la internet și încearcă din nou.",
+      "filesDiffer": "S-a salvat, dar Campus Virtual arată alte fișiere decât cele trimise. Verifică-le mai jos."
     },
     "statementFallback": "Confirm că această lucrare îmi aparține."
   },
@@ -913,5 +911,125 @@
     "dismiss": "Închide",
     "back": "Înapoi",
     "close": "Închide"
+  },
+  "due": {
+    "today": "Azi, {{time}}",
+    "tomorrow": "Mâine, {{time}}",
+    "yesterday": "Ieri, {{time}}",
+    "on": "{{day}}, {{time}}",
+    "inMinutes": "în {{count}} min",
+    "inHours": "în {{count}} h",
+    "minutesLate": "acum {{count}} min",
+    "hoursLate": "acum {{count}} h",
+    "inDays_one": "într-o zi",
+    "inDays_few": "în {{count}} zile",
+    "inDays_other": "în {{count}} de zile",
+    "daysLate_one": "acum o zi",
+    "daysLate_few": "acum {{count}} zile",
+    "daysLate_other": "acum {{count}} de zile"
+  },
+  "activity": {
+    "loading": "Se încarcă…",
+    "noCourse": "Fără materie",
+    "when": "Când",
+    "openOnCv": "Deschide în Campus Virtual",
+    "kind": {
+      "assign": "Temă",
+      "quiz": "Test",
+      "forum": "Forum",
+      "choice": "Alegere",
+      "choicegroup": "Alegere de grupă",
+      "feedback": "Feedback",
+      "questionnaire": "Chestionar",
+      "attendance": "Prezență",
+      "lesson": "Lecție",
+      "workshop": "Atelier",
+      "data": "Bază de date",
+      "glossary": "Glosar",
+      "wiki": "Wiki",
+      "scorm": "Pachet SCORM",
+      "h5pactivity": "Conținut interactiv",
+      "lti": "Instrument extern",
+      "bigbluebuttonbn": "Întâlnire online",
+      "resource": "Fișier",
+      "folder": "Dosar",
+      "page": "Pagină",
+      "url": "Link",
+      "book": "Carte",
+      "label": "Text",
+      "other": "Activitate",
+      "own": "Termenul tău"
+    },
+    "event": {
+      "due": "Termen",
+      "close": "Se închide",
+      "open": "Se deschide",
+      "expectcompletionon": "De terminat",
+      "other": "Data"
+    },
+    "future": {
+      "due": "Termen {{when}}",
+      "close": "Se închide {{when}}",
+      "open": "Se deschide {{when}}",
+      "expectcompletionon": "De terminat {{when}}",
+      "other": "{{when}}"
+    },
+    "past": {
+      "due": "Termenul a fost {{date}}",
+      "close": "S-a închis {{date}}",
+      "open": "S-a deschis {{date}}",
+      "expectcompletionon": "Trebuia terminată până la {{date}}",
+      "other": "{{date}}"
+    },
+    "extendedFuture": "Termen {{when}}, cu prelungirea ta",
+    "extendedPast": "Termenul a fost {{date}}, cu prelungirea ta",
+    "share": "Distribuie",
+    "shareText": "{{name}}, {{course}}: {{link}}",
+    "shareCv": "În Campus Virtual: {{link}}",
+    "more": "Mai mult",
+    "less": "Mai puțin",
+    "files": "Fișiere",
+    "fileFailed": "Fișierul nu s-a putut deschide. Verifică-ți conexiunea și încearcă din nou.",
+    "notFound": "Nu am găsit-o în Campus Virtual",
+    "notFoundAbout": "Poate profesorul a scos-o sau a ascuns-o, sau nu mai ești la materia ei.",
+    "loadFailed": "Nu s-a putut încărca din Campus Virtual",
+    "loadFailedAbout": "Campus Virtual nu a răspuns. Verifică-ți conexiunea și încearcă din nou.",
+    "refreshFailed": "Se vede ce s-a încărcat înainte: Campus Virtual nu a răspuns acum.",
+    "retry": "Încearcă din nou",
+    "notConnected": "Campus Virtual nu e conectat",
+    "notConnectedAbout": "Conectează-l ca să vezi activitatea și să predai de aici.",
+    "expired": "Accesul la Campus Virtual a expirat",
+    "expiredAbout": "Conectează din nou ca să vezi activitatea și să predai de aici.",
+    "needsUpt": "Campus Virtual se conectează prin contul tău UPT. Asociază-l mai întâi din Profil.",
+    "connect": "Conectează Campus Virtual",
+    "connectAgain": "Conectează din nou",
+    "goToProfile": "Mergi la Profil",
+    "restricted": "Nu e încă disponibilă pentru tine",
+    "cutoff": "Limită: după ea nu se mai primește nimic",
+    "extension": "Prelungirea ta",
+    "completion": {
+      "title": "Gata",
+      "manual": "O bifezi tu.",
+      "automatic": "Campus Virtual o bifează când o termini.",
+      "isDone": "Gata",
+      "notDone": "Încă nu e gata",
+      "markDone": "Marchează ca finalizată",
+      "markNotDone": "Marchează ca nefinalizată",
+      "confirmTitleDone": "Marchezi ca finalizată?",
+      "confirmTitleNotDone": "Marchezi ca nefinalizată?",
+      "confirmDone": "Marchezi „{{name}}” de la {{course}} ca finalizată în Campus Virtual?",
+      "confirmNotDone": "Marchezi „{{name}}” de la {{course}} ca nefinalizată în Campus Virtual?",
+      "cancel": "Anulează",
+      "savedDone": "Marcată ca finalizată în Campus Virtual.",
+      "savedNotDone": "Marcată ca nefinalizată în Campus Virtual.",
+      "notAllowed": "Campus Virtual nu mai permite să schimbi manual această activitate.",
+      "notRecorded": "Campus Virtual a răspuns, dar schimbarea nu apare acolo. Verifică activitatea în Campus Virtual.",
+      "failed": "Campus Virtual nu a făcut schimbarea.",
+      "unreachable": "Campus Virtual nu răspunde. Verifică conexiunea la internet și încearcă din nou."
+    }
+  },
+  "cvOnly": {
+    "reason": "CampusPulse nu poate arăta încă acest fel de activitate. Se deschide în Campus Virtual.",
+    "reasonOther": "Campus Virtual nu lasă aplicațiile să arate această activitate. Se deschide în Campus Virtual."
   }
 }

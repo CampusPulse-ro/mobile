@@ -6,7 +6,7 @@ import { color } from '@/theme'
 export const unstable_settings = { initialRouteName: '(tabs)' }
 
 /**
- * Signed in, with a group: the tabs, and the screens pushed over them (Profile, assignments,
+ * Signed in, with a group: the tabs, and the screens pushed over them (Profile, an activity,
  * deadlines, email changes). Pushed screens arrive with no animation of their own: a flight from
  * what was tapped brings them in (the Flight layer), or a shared-axis push when there is none.
  */
@@ -22,6 +22,7 @@ export default function AppLayout() {
       <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
       <Stack.Screen name="profile/index" options={{ animation: 'none' }} />
       <Stack.Screen name="profile/native" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="activity/[cmid]" options={{ animation: 'slide_from_right' }} />
     </Stack>
   )
 }
