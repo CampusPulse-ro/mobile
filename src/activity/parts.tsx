@@ -64,7 +64,7 @@ export function useKindLabel() {
   }
 }
 
-type EventWord = 'due' | 'close' | 'open' | 'expectcompletionon' | 'other'
+export type EventWord = 'due' | 'close' | 'open' | 'expectcompletionon' | 'other'
 
 /** What a timeline date means, from Moodle's event type (the web's `eventWordOf`). */
 function eventWordOf(eventType: string): EventWord {
@@ -134,7 +134,7 @@ export function DueLine({
 const cleanLabel = (label: string) => moodleText(label).replace(/[:：]\s*$/, '')
 
 /** Moodle's date kinds (`dataid`) the app has its own words for; others keep Moodle's label. */
-const DATE_WORDS: Record<string, EventWord> = {
+export const DATE_WORDS: Record<string, EventWord> = {
   timeopen: 'open',
   allowsubmissionsfromdate: 'open',
   timeclose: 'close',

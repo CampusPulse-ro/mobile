@@ -12,7 +12,7 @@ import { emitReselect } from '@/tabs/reselect'
 import { TabScreen } from '@/tabs/TabScreen'
 import { tabTransition } from '@/tabs/transition'
 
-type Tab = 'index' | 'week' | 'deadlines'
+type Tab = 'index' | 'week' | 'deadlines' | 'courses'
 
 /**
  * Week renders in the background this long after the tabs mount (a transition, so it never holds
@@ -24,7 +24,13 @@ const PRELOAD_WEEK_AFTER = 1500
 /** The nav bar's own height (`NavBar`'s minimum), above the system navigation bar. */
 const NAV_BAR_HEIGHT = 80
 const tabOf = (path: string): Tab =>
-  path.startsWith('/week') ? 'week' : path.startsWith('/deadlines') ? 'deadlines' : 'index'
+  path.startsWith('/week')
+    ? 'week'
+    : path.startsWith('/deadlines')
+      ? 'deadlines'
+      : path.startsWith('/courses')
+        ? 'courses'
+        : 'index'
 
 /**
  * The app's destinations on expo-router's headless tabs with D's own navigation bar: a tab mounts
@@ -41,7 +47,7 @@ export default function TabsLayout() {
   useServerSync()
   // Snackbars sit above the nav bar (its height without the system bar's, which the host adds).
   useSnackbarOffset(NAV_BAR_HEIGHT)
-  const count = 3
+  const count = 4
   const position = (index: number) => t('nav.position', { index, count })
   const [preloadWeek, setPreloadWeek] = useState(false)
   useEffect(() => {
@@ -96,6 +102,16 @@ export default function TabsLayout() {
               icon="assignment"
               selectedIcon="assignmentFill"
               a11yPosition={position(3)}
+            />
+          </TabTrigger>
+          <TabTrigger name="courses" href="/courses" asChild>
+            <Trigger
+              current={current}
+              target="courses"
+              label={t('nav.courses')}
+              icon="menuBook"
+              selectedIcon="menuBookFill"
+              a11yPosition={position(4)}
             />
           </TabTrigger>
         </NavBar>

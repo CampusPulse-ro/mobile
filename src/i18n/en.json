@@ -1025,5 +1025,261 @@
     "kindCourse": "{{kind}}, {{course}}",
     "overdue": "Overdue",
     "closed": "Closed"
+  },
+  "courses": {
+    "title": "Courses",
+    "subtitle": "Year {{year}}, semester {{semester}}, {{academicYear}}",
+    "subtitleNoYear": "Semester {{semester}}, {{academicYear}}",
+    "loading": "Loading your courses…",
+    "empty": {
+      "title": "No courses yet",
+      "body": "You're not enrolled in any course on Campus Virtual yet. UPT usually enrols students in the first week of the semester."
+    },
+    "group": {
+      "year": "Year {{year}}",
+      "otherYears": "Other years",
+      "thisSemester": "This semester",
+      "semesterStarts": "Semester {{semester}}, starts {{date}}",
+      "semester": "Semester {{semester}}",
+      "earlier": "Earlier this year",
+      "otherYear_one": "A course from another year you're enrolled in",
+      "otherYear_few": "Courses from another year you're enrolled in",
+      "otherYear_other": "Courses from another year you're enrolled in",
+      "faculty": "Faculty and administration",
+      "past": "Past years"
+    },
+    "showAll_one": "Show all {{count}}",
+    "showAll_few": "Show all {{count}}",
+    "showAll_other": "Show all {{count}}",
+    "past": {
+      "empty": "Campus Virtual removes last year's courses each autumn. From now on CampusPulse keeps their structure and your grades, so they stay here.",
+      "count_one": "{{count}} course, kept by CampusPulse",
+      "count_few": "{{count}} courses, kept by CampusPulse",
+      "count_other": "{{count}} courses, kept by CampusPulse",
+      "kept": "Kept {{date}}"
+    },
+    "card": {
+      "new_one": "{{count}} new",
+      "new_few": "{{count}} new",
+      "new_other": "{{count}} new",
+      "due_one": "{{count}} due",
+      "due_few": "{{count}} due",
+      "due_other": "{{count}} due",
+      "signups_one": "{{count}} sign-up open",
+      "signups_few": "{{count}} sign-ups open",
+      "signups_other": "{{count}} sign-ups open",
+      "elective": "Elective",
+      "nextClass": "next class {{line}}",
+      "notInTimetable": "Not in your timetable",
+      "noStaff": "Teachers not listed",
+      "staffMore_one": "{{names}} and {{count}} more",
+      "staffMore_few": "{{names}} and {{count}} more",
+      "staffMore_other": "{{names}} and {{count}} more",
+      "handedIn": "{{done}} of {{total}} handed in",
+      "done": "{{done}} of {{total}} done"
+    },
+    "row": {
+      "startsOn": "Starts {{date}}",
+      "lastYearMaterial": "What's there now may be from last year",
+      "facultyPage": "Faculty page"
+    },
+    "classLine": "{{day}} {{time}}, {{kind}} in {{room}}",
+    "classLineNoRoom": "{{day}} {{time}}, {{kind}}",
+    "classNow": "Now, {{kind}} in {{room}}, until {{end}}",
+    "classNowNoRoom": "Now, {{kind}}, until {{end}}",
+    "dueLine": "{{name}}, {{when}}",
+    "dueLate": "{{name}}, {{late}}",
+    "search": {
+      "label": "Search courses, files and activities",
+      "placeholder": "Search courses, files and activities",
+      "clear": "Clear the search",
+      "results": "Search results",
+      "none": "Nothing named “{{q}}” in your courses. Search looks at names of courses, sections, activities and files.",
+      "failed": "Couldn't search your courses.",
+      "count_one": "{{count}} result",
+      "count_few": "{{count}} results",
+      "count_other": "{{count}} results",
+      "seeAll_one": "See all {{count}} results",
+      "seeAll_few": "See all {{count}} results",
+      "seeAll_other": "See all {{count}} results",
+      "kind": {
+        "course": "Course",
+        "section": "Section",
+        "activity": "Activity",
+        "file": "File",
+        "label": "Text"
+      }
+    },
+    "connectAbout": "Connect Campus Virtual to see your courses here."
+  },
+  "course": {
+    "title": "Course",
+    "meta": {
+      "year": "year {{year}}",
+      "semester": "semester {{semester}}",
+      "wholeYear": "both semesters",
+      "elective": "elective"
+    },
+    "openOnCv": "Open on Campus Virtual",
+    "back": "Back",
+    "more": "More for this course",
+    "notFound": "There's no course at this address.",
+    "loading": "Loading the course…",
+    "side": "Classes, staff and grades",
+    "resetGrouping": "Reset grouping",
+    "groupingReset": "Grouping reset to the section names",
+    "history": {
+      "forget": "Delete what CampusPulse kept",
+      "forgotten": "Deleted what CampusPulse kept for this course",
+      "forgetFailed": "Couldn't delete it. Try again.",
+      "forgetTitle": "Delete what CampusPulse kept?",
+      "forgetBody": "Its sections and your grades go from CampusPulse for good. Campus Virtual doesn't have them any more, so they can't come back.",
+      "keep": "Keep it",
+      "forgetConfirm": "Delete"
+    },
+    "noAccess": {
+      "title": "No access to this course",
+      "none": "Campus Virtual no longer gives you access to this course, and CampusPulse has nothing kept for it.",
+      "kept": "Campus Virtual no longer gives you access to this course. This is what CampusPulse kept on {{date}}: the sections and your grades.",
+      "keptNoDate": "Campus Virtual no longer gives you access to this course. This is what CampusPulse kept: the sections and your grades."
+    },
+    "notStarted": "Starts {{date}}. What's here now may be from last year, and your teacher may replace it.",
+    "view": {
+      "label": "Show",
+      "content": "Content",
+      "grades": "Grades"
+    },
+    "emptyTitle": "Nothing here yet",
+    "empty": "Your teacher hasn't added anything to this course on Campus Virtual.",
+    "upNext": "Up next",
+    "nextClasses": "Next classes",
+    "classIn": "{{kind}} in {{room}}",
+    "new": "New",
+    "thisWeek": "This week",
+    "parts": {
+      "all": "All",
+      "info": "Course information",
+      "course": "Course",
+      "lab": "Lab",
+      "seminar": "Seminar",
+      "project": "Project",
+      "exam": "Exam",
+      "other": "Other",
+      "label": "Part of the course",
+      "items_one": "{{count}} item",
+      "items_few": "{{count}} items",
+      "items_other": "{{count}} items"
+    },
+    "mode": {
+      "parts": "Grouped by the section names on Campus Virtual.",
+      "weeks": "Arranged by week, as your teacher does."
+    },
+    "wrongPlace": "Wrong place?",
+    "wrongPlaceBody": "CampusPulse groups sections by their names. Use a section's menu to say what it is: only you see the change.",
+    "weeks": {
+      "filter": "Show",
+      "everything": "Everything",
+      "nothingFor": "{{section}}, nothing for {{kind}}"
+    },
+    "section": {
+      "isA": "This section is…",
+      "movedByYou": "Moved by you",
+      "menu": "More for {{section}}",
+      "movedTo": "Moved to {{part}}",
+      "undo": "Undo",
+      "retagFailed": "Couldn't save that. Try again.",
+      "itemsOf": {
+        "info": "{{section}}, course information",
+        "course": "{{section}}, course items",
+        "lab": "{{section}}, lab items",
+        "seminar": "{{section}}, seminar items",
+        "project": "{{section}}, project items",
+        "exam": "{{section}}, exam items",
+        "other": "{{section}}, other items"
+      },
+      "untitled": "Section {{n}}",
+      "retagHint": "Long press to say what this section is",
+      "movedByName": "Moved here by its name"
+    },
+    "item": {
+      "folder_one": "Folder, {{count}} file",
+      "folder_few": "Folder, {{count}} files",
+      "folder_other": "Folder, {{count}} files",
+      "opensOnCv": "{{kind}}, opens on Campus Virtual",
+      "kindDue": "{{kind}}, {{when}}",
+      "inSection": "In {{section}} on Campus Virtual",
+      "done": "Done",
+      "restricted": "Not available yet",
+      "subsection_one": "{{count}} item",
+      "subsection_few": "{{count}} items",
+      "subsection_other": "{{count}} items",
+      "notOnDevice": "Not on this device",
+      "microsoftNote": "SharePoint and OneDrive files open in your browser, where you're signed in to UPT. If Microsoft asks, sign in with your UPT account.",
+      "opensIn": "Opens in {{place}}"
+    },
+    "fileType": {
+      "pdf": "PDF",
+      "slides": "Slides",
+      "sheet": "Spreadsheet",
+      "doc": "Document",
+      "image": "Image",
+      "video": "Video",
+      "audio": "Audio",
+      "code": "Code",
+      "text": "Text",
+      "archive": "Archive",
+      "web": "Web page",
+      "file": "File"
+    },
+    "staff": {
+      "label": "Teaching staff",
+      "title": "Staff",
+      "lecture": "Lecture",
+      "lab": "Your lab",
+      "seminar": "Seminar",
+      "project": "Project",
+      "staff": "Teaching staff",
+      "more_one": "+{{count}} staff",
+      "more_few": "+{{count}} staff",
+      "more_other": "+{{count}} staff"
+    },
+    "files": {
+      "save": "Save files for offline",
+      "remove": "Remove saved files ({{size}})"
+    },
+    "newCount_one": "{{count}} new since your last visit",
+    "newCount_few": "{{count}} new since your last visit",
+    "newCount_other": "{{count}} new since your last visit",
+    "openActivity": "Open the activity"
+  },
+  "grades": {
+    "title": "Grades",
+    "titleOf": "{{course}} grades",
+    "noneYet": "Nothing graded yet",
+    "seeAll": "See all grades",
+    "total": "Course total on Campus Virtual",
+    "totalNote": "It may not count everything. Your final grade is in UPT's student records.",
+    "dash": "–",
+    "notYet": "Not graded yet",
+    "feedback": "Feedback",
+    "loading": "Loading the grades…",
+    "notShown": "This course doesn't show grades."
+  },
+  "person": {
+    "title": "Person",
+    "online": "Online",
+    "roleIn": "{{role}}, {{course}}",
+    "contactsOnly": "{{name}} accepts messages from contacts only: the conversation lets you send a contact request.",
+    "cannotMessage": "You can't message {{name}} on Campus Virtual.",
+    "profileOnCv": "Their profile on Campus Virtual",
+    "alsoTeaches": "Also teaches you",
+    "message": "Message",
+    "messageNamed": "Message {{name}}",
+    "emailFromProfile": "From their Campus Virtual profile",
+    "emailFromCourse": "From the course's own text on Campus Virtual",
+    "emailFromStaffPage": "From {{page}}",
+    "email": "Email",
+    "noEmail": "No work address found for them. Look them up on:",
+    "emailTo": "Email {{name}}"
   }
 }
