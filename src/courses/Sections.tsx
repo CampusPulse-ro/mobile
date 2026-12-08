@@ -11,6 +11,7 @@ import { haptic } from '@/design/haptics'
 import { color, radius, space, type } from '@/theme'
 
 import type { Item, Part, Section } from './api'
+import { Focusable, holdsTarget, useCourseFocus } from './focus'
 import { ItemRow } from './ItemRow'
 
 /**
@@ -34,52 +35,64 @@ export function SectionBlock({
   onRetag?: (section: Section) => void
 }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(startOpen)
+  const focus = useCourseFocus()
+  const holds = holdsTarget(focus.target, section.id, items)
+  const [open, setOpen] = useState(startOpen || holds)
+  // A search result inside opens it (each new trip, even when the student had folded it).
+  const [trip, setTrip] = useState(focus.trip)
+  if (trip !== focus.trip) {
+    setTrip(focus.trip)
+    if (holds) setOpen(true)
+  }
   const summary = htmlToText(section.summaryHtml)
   const name = title ?? (section.name || t('course.section.untitled', { n: section.number }))
   return (
     <Animated.View layout={LinearTransition} style={styles.section}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityHint={onRetag ? t('course.section.retagHint') : undefined}
-        accessibilityActions={
-          onRetag ? [{ name: 'retag', label: t('course.section.isA') }] : undefined
-        }
-        onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === 'retag') onRetag?.(section)
-        }}
-        onPress={() => setOpen(!open)}
-        onLongPress={
-          onRetag
-            ? () => {
-                haptic('longPress')
-                onRetag(section)
-              }
-            : undefined
-        }
-        delayLongPress={400}
-        style={({ pressed }) => [styles.heading, pressed && styles.pressed]}
-      >
-        <View style={open ? undefined : styles.closed}>
-          <Icon name="keyboardArrowDown" color={color.onSurfaceVariant} />
-        </View>
-        <View style={styles.flex}>
-          <Text style={[type.titleM, styles.ink]} accessibilityRole="header">
-            {name}
-          </Text>
-          {moved || section.retagged ? (
-            <Text style={[type.bodyS, styles.muted]}>
-              {section.retagged ? t('course.section.movedByYou') : t('course.section.movedByName')}
-            </Text>
-          ) : null}
-        </View>
-        {section.isNew ? (
-          <View style={styles.new}>
-            <Text style={[type.labelS, styles.newText]}>{t('course.new')}</Text>
+      <Focusable section={section.id} corner={radius.md}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityHint={onRetag ? t('course.section.retagHint') : undefined}
+          accessibilityActions={
+            onRetag ? [{ name: 'retag', label: t('course.section.isA') }] : undefined
+          }
+          onAccessibilityAction={(e) => {
+            if (e.nativeEvent.actionName === 'retag') onRetag?.(section)
+          }}
+          onPress={() => setOpen(!open)}
+          onLongPress={
+            onRetag
+              ? () => {
+                  haptic('longPress')
+                  onRetag(section)
+                }
+              : undefined
+          }
+          delayLongPress={400}
+          style={({ pressed }) => [styles.heading, pressed && styles.pressed]}
+        >
+          <View style={open ? undefined : styles.closed}>
+            <Icon name="keyboardArrowDown" color={color.onSurfaceVariant} />
           </View>
-        ) : null}
-      </Pressable>
+          <View style={styles.flex}>
+            <Text style={[type.titleM, styles.ink]} accessibilityRole="header">
+              {name}
+            </Text>
+            {moved || section.retagged ? (
+              <Text style={[type.bodyS, styles.muted]}>
+                {section.retagged
+                  ? t('course.section.movedByYou')
+                  : t('course.section.movedByName')}
+              </Text>
+            ) : null}
+          </View>
+          {section.isNew ? (
+            <View style={styles.new}>
+              <Text style={[type.labelS, styles.newText]}>{t('course.new')}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </Focusable>
       {open ? (
         <Animated.View entering={FadeIn} exiting={FadeOut} style={styles.body}>
           {summary && !moved ? (
@@ -111,7 +124,9 @@ function Items({ items }: { items: Item[] }) {
         Array.isArray(run) ? (
           <List key={`run-${index}`}>
             {run.map((item) => (
-              <ItemRow key={item.cmid} item={item} />
+              <Focusable key={item.cmid} cmid={item.cmid}>
+                <ItemRow item={item} />
+              </Focusable>
             ))}
           </List>
         ) : run.subsection ? (

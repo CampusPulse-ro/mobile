@@ -32,8 +32,16 @@ import {
   type StaffMember,
 } from '@/courses/api'
 import { useCourseFacts } from '@/courses/facts'
+import { CourseFocusProvider, type FocusTarget } from '@/courses/focus'
 import { GradesView } from '@/courses/Grades'
-import { blocksByPart, leavesOf, partCounts, RETAG_PARTS, useCourseMeta } from '@/courses/model'
+import {
+  allSections,
+  blocksByPart,
+  leavesOf,
+  partCounts,
+  RETAG_PARTS,
+  useCourseMeta,
+} from '@/courses/model'
 import { SectionBlock, usePartLabel } from '@/courses/Sections'
 import { PersonSheet, StaffChips } from '@/courses/Staff'
 import { useLandingFade } from '@/flight/FlightHost'
@@ -50,15 +58,25 @@ type View_ = 'content' | 'grades'
  * student, with Undo). The visit is recorded when the student leaves, so what's new stays marked
  * while they look.
  */
+/**
+ * Where to go once the contents are on screen (a search result): `section` (its name, as on the
+ * web) or `at` (an item's cmid); `n` makes each trip new, so the same result goes there again.
+ */
+type Place = { section?: string; at?: string; n?: string }
+
 export default function CourseScreen() {
-  const params = useLocalSearchParams<{ courseId: string }>()
+  const params = useLocalSearchParams<{ courseId: string } & Place>()
   const courseId = Number(params.courseId)
   return Number.isInteger(courseId) && courseId > 0 ? (
-    <CoursePage key={courseId} courseId={courseId} />
+    <CoursePage
+      key={courseId}
+      courseId={courseId}
+      place={{ section: params.section, at: params.at, n: params.n }}
+    />
   ) : null
 }
 
-function CoursePage({ courseId }: { courseId: number }) {
+function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
   const { t } = useTranslation()
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -83,8 +101,10 @@ function CoursePage({ courseId }: { courseId: number }) {
   const [refreshing, setRefreshing] = useState(false)
   const [titleBottom, setTitleBottom] = useState(0)
   const [chipsY, setChipsY] = useState(0)
+  const [chipsHeight, setChipsHeight] = useState(0)
   const setSectionPart = useSetSectionPart(courseId)
   const page = useRef<Animated.ScrollView>(null)
+  const frame = useRef<View>(null)
 
   // The visit counts when the student leaves: what's new stays marked while they look.
   useEffect(() => () => void recordVisit(courseId), [courseId])
@@ -102,6 +122,48 @@ function CoursePage({ courseId }: { courseId: number }) {
   const next = summary ? facts.nextClass(summary) : null
   const due = facts.nextDue(courseId)
   const cvUrl = course?.cvUrl ?? summary?.cvUrl ?? ''
+
+  // A search result: All and Content (once per trip), the sections holding it open, then there.
+  const at = Number(place.at)
+  const target: FocusTarget | null =
+    Number.isInteger(at) && at > 0
+      ? { kind: 'item', cmid: at }
+      : place.section && data
+        ? (() => {
+            const section = allSections(data.sections).find((s) => s.name === place.section)
+            return section ? { kind: 'section', id: section.id } : null
+          })()
+        : null
+  const trip = target ? `${place.at ?? ''}|${place.section ?? ''}|${place.n ?? ''}` : ''
+  const [tripTaken, setTripTaken] = useState('')
+  if (trip && trip !== tripTaken) {
+    setTripTaken(trip)
+    setPart('all')
+    setView('content')
+  }
+  const went = useRef('')
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(settle.current), [])
+  const goTo = (view: View, flash: () => void) => {
+    if (went.current === trip) return
+    // After the last layout change (sections opening, Up next arriving), centre it below the bar
+    // and the chips, then flash it.
+    clearTimeout(settle.current)
+    settle.current = setTimeout(() => {
+      const scroller = page.current
+      if (!scroller || !frame.current) return
+      went.current = trip
+      // The page's own frame: it ends above the navigation bar.
+      frame.current.measureInWindow((_sx, pageY, _sw, pageHeight) => {
+        view.measureInWindow((_x, y, _w, height) => {
+          const top = Math.max(pageY, insets.top + BAR + (parts.length > 1 ? chipsHeight : 0))
+          const want = top + Math.max(space.lg, (pageY + pageHeight - top - height) / 2)
+          scroller.scrollTo({ y: Math.max(0, scrollY.get() + y - want), animated: true })
+          settle.current = setTimeout(flash, 300)
+        })
+      })
+    }, 350)
+  }
 
   const refresh = async () => {
     setRefreshing(true)
@@ -202,7 +264,7 @@ function CoursePage({ courseId }: { courseId: number }) {
   }
 
   return (
-    <View style={styles.screen}>
+    <View ref={frame} collapsable={false} style={styles.screen}>
       <Animated.View style={[styles.screen, landing]}>
         <Animated.ScrollView
           ref={page}
@@ -271,13 +333,22 @@ function CoursePage({ courseId }: { courseId: number }) {
             />
           </View>
           {view === 'content' && parts.length > 1 ? (
-            <View onLayout={(e) => setChipsY(e.nativeEvent.layout.y)}>{chips}</View>
+            <View
+              onLayout={(e) => {
+                setChipsY(e.nativeEvent.layout.y)
+                setChipsHeight(e.nativeEvent.layout.height)
+              }}
+            >
+              {chips}
+            </View>
           ) : null}
           <View style={styles.list}>
             {view === 'content' && data?.mode === 'parts' && part === 'all' ? (
               <Text style={[type.bodyS, styles.muted, styles.mode]}>{t('course.mode.parts')}</Text>
             ) : null}
-            {body}
+            <CourseFocusProvider value={{ target, trip, onTarget: goTo }}>
+              {body}
+            </CourseFocusProvider>
           </View>
         </Animated.ScrollView>
       </Animated.View>

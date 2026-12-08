@@ -138,6 +138,14 @@ export function kindIcon(modName: string): IconName {
   }
 }
 
+/** Every section, each subsection after its parent (a search result names either). */
+export function allSections(sections: Section[]): Section[] {
+  return sections.flatMap((section) => [
+    section,
+    ...allSections(section.items.flatMap((item) => (item.subsection ? [item.subsection] : []))),
+  ])
+}
+
 /** Every item that is not a subsection, nested ones included. */
 export function leavesOf(items: Item[]): Item[] {
   return items.flatMap((item) => (item.subsection ? leavesOf(item.subsection.items) : [item]))

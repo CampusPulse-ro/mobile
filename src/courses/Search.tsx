@@ -16,6 +16,9 @@ import { color, space, type } from '@/theme'
 import { useSearch, type SearchResult } from './api'
 import { fileTypeOf, FILE_TYPE_ICON, kindIcon } from './model'
 
+/** Numbers each trip to a place on a course page, so going to the same result again goes there. */
+let trips = 0
+
 /**
  * Android's full-screen search (M3 search view) over every course, its sections, activities and
  * files: typed with the keyboard up, debounced 150 ms, the previous results kept while the next
@@ -56,9 +59,16 @@ export function CourseSearch({ open, onClose }: { open: boolean; onClose: () => 
     if (result.kind === 'activity' && result.cmid !== null) {
       router.push({ pathname: '/activity/[cmid]', params: { cmid: String(result.cmid) } })
     } else {
+      // A section or a label: there, on its course's page (`n`: a new trip each time).
+      const place =
+        result.kind === 'section'
+          ? { section: result.name, n: String(++trips) }
+          : result.kind === 'label' && result.cmid !== null
+            ? { at: String(result.cmid), n: String(++trips) }
+            : {}
       router.navigate({
         pathname: '/courses/[courseId]',
-        params: { courseId: String(result.courseId) },
+        params: { courseId: String(result.courseId), ...place },
       })
     }
   }
