@@ -42,6 +42,7 @@ export function PdfView({
 }) {
   const { t } = useTranslation()
   const pdf = useRef<PdfRendererViewRefType>(null)
+  const opened = useRef(false)
   const [page, setPage] = useState(0)
   const [total, setTotal] = useState(0)
   // Where the student left this file last time, offered once (page numbers from 1).
@@ -67,6 +68,10 @@ export function PdfView({
         onPageChange={(at, pages) => {
           setPage(at)
           setTotal(pages)
+          // The renderer reports page 1 as it opens: that isn't the student going back to it.
+          const first = !opened.current
+          opened.current = true
+          if (first && at === 0) return
           // Page 1 is no place to come back to.
           rememberPlace(fileId, at > 0 ? at + 1 : null)
           if (at > 0) setResume(null)
@@ -87,7 +92,10 @@ export function PdfView({
             icon="close"
             label={t('file.startOver')}
             variant="tonal"
-            onPress={() => setResume(null)}
+            onPress={() => {
+              rememberPlace(fileId, null)
+              setResume(null)
+            }}
           />
         </View>
       ) : null}

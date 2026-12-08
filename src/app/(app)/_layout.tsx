@@ -22,6 +22,7 @@ export default function AppLayout() {
       <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
       <Stack.Screen name="profile/index" options={{ animation: 'none' }} />
       <Stack.Screen name="profile/native" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="profile/storage" options={{ animation: 'slide_from_right' }} />
       {/* A row's flight brings it in (`flown`); a link or a notification slides it in. */}
       <Stack.Screen
         name="activity/[cmid]"

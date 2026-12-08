@@ -8,20 +8,21 @@ import Animated, { FadeIn, FadeOut, useSharedValue } from 'react-native-reanimat
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAssignmentText } from '@/activity/text'
+import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
 import { MenuButton, type MenuItem } from '@/components/Menu'
 import { openLink } from '@/components/openLink'
 import { LoadingIndicator } from '@/components/Shape'
-import { useSnackbarOffset } from '@/components/Snackbar'
+import { useSnackbar, useSnackbarOffset } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, TopAppBar } from '@/components/TopAppBar'
 import { fileTypeOf } from '@/courses/model'
 import { useFileActions } from '@/files/actions'
 import { STREAMED, viewerOf } from '@/files/kinds'
 import type { FileParams } from '@/files/open'
-import type { FileRef } from '@/files/store'
-import { useFileSource } from '@/files/useFileSource'
+import { unsave, useIsSaved, type FileRef } from '@/files/store'
+import { saveFile, useFileSource } from '@/files/useFileSource'
 import { CsvView } from '@/files/viewers/CsvView'
 import { FileCard } from '@/files/viewers/FileCard'
 import { ImageView } from '@/files/viewers/ImageView'
@@ -37,9 +38,10 @@ const TOOLBAR_SPACE = 72
 
 /**
  * A Campus Virtual file in the app (`mobile-d/04` §4.2), `/file/<fileId>`: a small bar with the
- * name, what it is ("PDF, 340 KB, updated 3 Dec") and whether it came from the phone, **Share**,
- * and ⋮ (**Open with…**, **Save to Downloads**, **Open on Campus Virtual**); under it the type's
- * viewer on a black canvas. A file opened once is kept, so it opens again at once and offline.
+ * name, what it is ("PDF, 340 KB, updated 3 Dec") and whether it came from the phone, **Save for
+ * offline**, **Share**, and ⋮ (**Open with…**, **Save to Downloads**, **Open on Campus Virtual**);
+ * under it the type's viewer on a black canvas. A file opened once is kept, so it opens again at
+ * once and offline; a saved copy older than Campus Virtual's says so.
  */
 export default function FileScreen() {
   const { t } = useTranslation()
@@ -48,6 +50,7 @@ export default function FileScreen() {
   const text = useAssignmentText()
   const format = useDateTimeFormat()
   const params = useLocalSearchParams<FileParams>()
+  const snackbar = useSnackbar()
   useSnackbarOffset(TOOLBAR_SPACE)
 
   const sizeParam = Number(params.size)
@@ -65,6 +68,11 @@ export default function FileScreen() {
   )
   const ready = source.state === 'ready' ? source.uri : null
   const actions = useFileActions(file, ready)
+  const saved = useIsSaved(file.fileId)
+  const courseParam = Number(params.course)
+  const courseId = Number.isInteger(courseParam) && courseParam > 0 ? courseParam : null
+  const [saving, setSaving] = useState(false)
+  const [olderGone, setOlderGone] = useState(false)
   // The viewer couldn't show what it was given (a broken or protected file): the card instead.
   const [broken, setBroken] = useState(false)
   const onFailed = useCallback(() => setBroken(true), [])
@@ -85,6 +93,29 @@ export default function FileScreen() {
     .filter(Boolean)
     .join(', ')
   const fromPhone = source.state === 'ready' && source.fromDevice
+  const older = source.state === 'ready' && !olderGone ? source.older : null
+
+  /** Save for offline, or no longer (with Undo: the copy stays on the phone either way). */
+  const toggleSave = async () => {
+    if (saving) return
+    if (saved) {
+      unsave(file.fileId)
+      snackbar(t('file.unsaved', { name: file.name }), {
+        label: t('deadlines.undo'),
+        onPress: () => void saveFile(file, courseId).catch(() => snackbar(t('file.saveFailed'))),
+      })
+      return
+    }
+    setSaving(true)
+    try {
+      await saveFile(file, courseId, { from: ready ?? undefined })
+      snackbar(t('file.savedNow', { name: file.name }))
+    } catch {
+      snackbar(t('file.saveFailed'))
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const menu: MenuItem[] = [
     { icon: 'apps', label: t('file.openWith'), onPress: actions.openWith },
@@ -95,7 +126,10 @@ export default function FileScreen() {
     menu.push({ icon: 'openInNew', label: t('file.openOnCv'), onPress: () => openLink(cv) })
   }
 
-  const top = insets.top + BAR
+  // The viewer starts under the bar, and under the "older version" banner while it shows.
+  const [bannerHeight, setBannerHeight] = useState(0)
+  const barBottom = insets.top + BAR
+  const top = barBottom + (older ? bannerHeight + space.sm * 2 : 0)
   let body
   if (source.state === 'opening') body = <Opening progress={source.progress} />
   else if (source.state === 'offline')
@@ -190,7 +224,7 @@ export default function FileScreen() {
         <Animated.View
           entering={FadeIn.duration(150)}
           exiting={FadeOut.duration(150)}
-          style={[styles.barBox, { height: top }]}
+          style={[styles.barBox, { height: barBottom }]}
         >
           <TopAppBar
             title={file.name}
@@ -212,12 +246,33 @@ export default function FileScreen() {
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.4}
                 >
-                  {fromPhone ? `${meta} · ${t('file.fromPhone')}` : meta}
+                  {saved
+                    ? `${meta} · ${t('file.savedOnPhone')}`
+                    : fromPhone
+                      ? `${meta} · ${t('file.fromPhone')}`
+                      : meta}
                 </Text>
               </View>
             }
             actions={
               <>
+                {saving ? (
+                  <View style={styles.busy}>
+                    <LoadingIndicator size={24} contained={false} tint={color.primary} />
+                  </View>
+                ) : (
+                  <IconButton
+                    icon={saved ? 'cloudDone' : 'cloudDownload'}
+                    label={
+                      saved
+                        ? t('file.savedToggle', { name: file.name })
+                        : t('file.save', { name: file.name })
+                    }
+                    selected={saved}
+                    tint={saved ? color.primary : undefined}
+                    onPress={() => void toggleSave()}
+                  />
+                )}
                 {actions.busy ? (
                   <View style={styles.busy}>
                     <LoadingIndicator size={24} contained={false} tint={color.primary} />
@@ -230,6 +285,24 @@ export default function FileScreen() {
             }
           />
         </Animated.View>
+      ) : null}
+      {older && shown ? (
+        <View
+          style={[styles.older, { top: barBottom + space.sm }]}
+          onLayout={(e) => setBannerHeight(e.nativeEvent.layout.height)}
+        >
+          <Banner
+            tone="info"
+            icon="history"
+            onDismiss={() => setOlderGone(true)}
+            dismissLabel={t('file.dismiss')}
+          >
+            {t('file.olderVersion', {
+              old: older.copy ? format.dayMonth(Date.parse(older.copy)) : t('file.earlier'),
+              new: format.dayMonth(Date.parse(older.now)),
+            })}
+          </Banner>
+        </View>
       ) : null}
     </View>
   )
@@ -275,4 +348,5 @@ const styles = StyleSheet.create({
   ink: { color: color.onSurface },
   muted: { color: color.onSurfaceVariant },
   busy: { width: 40, alignItems: 'center' },
+  older: { position: 'absolute', left: space.lg, right: space.lg, zIndex: 11 },
 })
