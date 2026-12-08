@@ -136,6 +136,8 @@ export function SubjectAvatar({
       <Text
         style={[styles.short, { fontSize: short.length > 3 ? 11 : 12, color: ink }]}
         maxFontSizeMultiplier={1.3}
+        numberOfLines={1}
+        adjustsFontSizeToFit
       >
         {short}
       </Text>

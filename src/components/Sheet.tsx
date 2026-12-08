@@ -1,7 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import {
+  Dimensions,
+  Keyboard,
   Modal,
   StyleSheet,
+  TextInput,
   useWindowDimensions,
   View,
   type LayoutChangeEvent,
@@ -12,6 +15,7 @@ import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller
 import Animated, {
   interpolate,
   scrollTo,
+  useAnimatedReaction,
   useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -182,11 +186,22 @@ function SheetBody({
     })
 
   // The keyboard's height counts the navigation bar, which the sheet's bottom padding already
-  // clears: lift by the rest, so the content sits right on the keyboard.
+  // clears: lift by the rest, so the content sits right on the keyboard. A tall sheet (a form)
+  // already reaches the status bar: it goes to its full detent and its content ends above the
+  // keyboard instead (bottom padding), so its top stays on screen.
   const bottomInset = insets.bottom
-  const sheet = useAnimatedStyle(() => ({
-    transform: [{ translateY: offset.get() + Math.min(0, keyboard.height.get() + bottomInset) }],
-  }))
+  useAnimatedReaction(
+    () => keyboard.height.get() < -bottomInset,
+    (shown, before) => {
+      if (tall && shown && !before && offset.get() > 0) settle(0)
+    },
+  )
+  const sheet = useAnimatedStyle(() => {
+    const over = Math.max(0, -keyboard.height.get() - bottomInset)
+    return tall
+      ? { transform: [{ translateY: offset.get() }], paddingBottom: bottomInset + over }
+      : { transform: [{ translateY: offset.get() - over }] }
+  })
   const scrim = useAnimatedStyle(() => ({
     opacity:
       height.get() === 0 ? 0 : interpolate(offset.get(), [0, height.get()], [0.4, 0], 'clamp'),
@@ -244,6 +259,21 @@ export function SheetScrollView(props: ScrollViewProps) {
     }
     scrollY.set(e.contentOffset.y)
   })
+  // Android scrolls a focused field into view only when it gets focus, before the keyboard has
+  // shrunk the sheet's content: once the keyboard is up, the focused field is brought above it.
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', (e) => {
+      const input = TextInput.State.currentlyFocusedInput()
+      const list = ref.current
+      if (!input || !list) return
+      input.measureInWindow((_x, y, _w, h) => {
+        const visible = Dimensions.get('window').height - e.endCoordinates.height - 24
+        const overflow = y + h - visible
+        if (overflow > 0) list.scrollTo({ y: (scrollY?.get() ?? 0) + overflow, animated: true })
+      })
+    })
+    return () => sub.remove()
+  }, [ref, scrollY])
   const list = (
     <Animated.ScrollView
       ref={ref}

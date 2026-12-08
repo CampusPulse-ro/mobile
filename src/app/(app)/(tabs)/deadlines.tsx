@@ -1,156 +1,381 @@
-import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  useAnimatedScrollHandler,
+  useSharedValue,
+} from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { scheduleOnRN } from 'react-native-worklets'
 
-import { useMe } from '@/auth'
+import { useMe } from '@/auth/account'
 import { UptNudge } from '@/auth/UptNudge'
-import { EmptyState, ErrorState, LoadingState } from '@/components/States'
-import { TabHeader } from '@/components/TabHeader'
-import { Button, Screen } from '@/components/ui'
-import {
-  CampusVirtualLine,
-  doneList,
-  dueList,
-  DueRow,
-  ManualDeadlineSheet,
-  ManualProblem,
-  openCampusVirtualDeadline,
-  useDeadlines,
-  useManualDeadlines,
-  type DueItem,
-  type ManualDeadline,
-} from '@/deadlines'
-import { color, space, type } from '@/design/legacy'
-import { campusToday, useNow } from '@/timetable'
+import { AccountButton } from '@/components/Avatar'
+import { Banner } from '@/components/Banner'
+import { Button } from '@/components/Button'
+import { EmptyState } from '@/components/EmptyState'
+import { Fab } from '@/components/Fab'
+import { Icon, type IconName } from '@/components/Icon'
+import { List } from '@/components/List'
+import { Skeleton } from '@/components/Skeleton'
+import { useSnackbar } from '@/components/Snackbar'
+import { Text } from '@/components/Text'
+import { BAR, LargeTitle, TopAppBar } from '@/components/TopAppBar'
+import { CampusVirtualLine } from '@/deadlines/DueSoon'
+import { DeadlineSheet, type Editing } from '@/deadlines/DeadlineSheet'
+import { bucketOf, buckets, isOpen, type Bucket, type DueItem } from '@/deadlines/items'
+import { useSetDeadlineDone, type ManualDeadline } from '@/deadlines/manual'
+import { CvDueRow, OwnDueRow } from '@/deadlines/rows'
+import { useDueItems } from '@/deadlines/useDueItems'
+import { haptic } from '@/design/haptics'
+import { color, radius, space, type } from '@/theme'
 
 /**
- * Every deadline: the student's own (all of them, overdue ones until marked done) and Campus
- * Virtual's for the next 14 days, soonest first; the done ones folded away below. "Add deadline"
- * on top, and while UPT isn't linked, the banner that suggests it.
+ * Deadlines, in D (the web's `DeadlinesPage` at phone size): Campus Virtual's deadlines and the
+ * student's own in one list, grouped by how soon they're due, each group with its count; the done
+ * ones and the closed assignments folded at the end. A Campus Virtual row opens its activity (a
+ * flight from the row); an own row opens its sheet (`?edit=<id>`), and its checkbox, or a swipe to
+ * the right, ticks it off with Undo. Add is the extended FAB (`?new`), smaller while scrolling down.
  */
 export default function DeadlinesScreen() {
   const { t } = useTranslation()
   const router = useRouter()
-  const now = useNow()
-  const today = campusToday(now)
+  const params = useLocalSearchParams<{ new?: string; edit?: string }>()
+  const insets = useSafeAreaInsets()
+  const snackbar = useSnackbar()
   const me = useMe()
-  const campusVirtual = useDeadlines()
-  const manual = useManualDeadlines()
-  const [showDone, setShowDone] = useState(false)
+  const { items, own, cv, now } = useDueItems()
+  const setDone = useSetDeadlineDone()
   const [refreshing, setRefreshing] = useState(false)
-  const [openManualId, setOpenManualId] = useState<string | null>(null)
-  // The sheet shows the cached copy, so marking it done here shows on the list at once.
-  const openManual: ManualDeadline | null =
-    manual.data?.find((deadline) => deadline.id === openManualId) ?? null
+  const [titleBottom, setTitleBottom] = useState(0)
+  const [extended, setExtended] = useState(true)
+
+  // The app bar follows the scroll; the FAB shrinks while scrolling down and grows back up.
+  const scrollY = useSharedValue(0)
+  const lastY = useSharedValue(0)
+  const fabOut = useSharedValue(1)
+  const onScroll = useAnimatedScrollHandler((e) => {
+    const y = e.contentOffset.y
+    const dy = y - lastY.get()
+    lastY.set(y)
+    scrollY.set(y)
+    if (dy > 6 && y > 0 && fabOut.get() === 1) {
+      fabOut.set(0)
+      scheduleOnRN(setExtended, false)
+    } else if ((dy < -6 || y <= 0) && fabOut.get() === 0) {
+      fabOut.set(1)
+      scheduleOnRN(setExtended, true)
+    }
+  })
+
+  // The sheet is a parameter, so a link (or Today's row) can open it, and Back closes it.
+  const editing: Editing =
+    params.new !== undefined
+      ? { mode: 'add' }
+      : params.edit
+        ? { mode: 'edit', id: params.edit }
+        : null
+  const openSheet = (next: Exclude<Editing, null>) =>
+    router.setParams(
+      next.mode === 'add' ? { new: '1', edit: undefined } : { edit: next.id, new: undefined },
+    )
+  const closeSheet = () => router.setParams({ new: undefined, edit: undefined })
+  // A deadline deleted elsewhere: its sheet can't open.
+  const missing = editing?.mode === 'edit' && own.data && !own.data.some((d) => d.id === editing.id)
+  useEffect(() => {
+    if (missing) {
+      router.setParams({ edit: undefined })
+      snackbar(t('deadlines.own.gone'))
+    }
+  }, [missing, router, snackbar, t])
+
+  const toggle = (deadline: ManualDeadline, done: boolean) => {
+    const failed = () => snackbar(t('deadlines.doneFailed'))
+    setDone.mutate({ id: deadline.id, done }, { onError: failed })
+    if (done) {
+      haptic('success')
+      snackbar(t('deadlines.markedDone', { title: deadline.title }), {
+        label: t('deadlines.undo'),
+        onPress: () => setDone.mutate({ id: deadline.id, done: false }, { onError: failed }),
+      })
+    }
+  }
 
   const refresh = async () => {
     setRefreshing(true)
-    await Promise.all([manual.refetch(), campusVirtual.refetch(), me.refetch()])
+    await Promise.all([own.refetch(), cv.refetch(), me.refetch()]).catch(() => undefined)
     setRefreshing(false)
   }
 
-  const open = (item: DueItem) => {
-    if (item.kind === 'manual') setOpenManualId(item.deadline.id)
-    else openCampusVirtualDeadline(router, item.deadline)
+  const linked = me.data?.uptLinked ?? false
+  const cvShown = cv.data !== undefined
+  const open = items.filter(isOpen)
+  const done = items.filter((item) => item.done).sort((a, b) => b.dueAt - a.dueAt)
+  const closed = items
+    .filter((item) => item.source === 'cv' && item.closed)
+    .sort((a, b) => b.dueAt - a.dueAt)
+  const grouped = new Map<Bucket, DueItem[]>()
+  for (const item of open) {
+    const bucket = bucketOf(item.dueAt, now)
+    grouped.set(bucket, [...(grouped.get(bucket) ?? []), item])
   }
 
-  const upcoming = dueList(campusVirtual.data, manual.data)
-  const done = doneList(manual.data)
-  const row = (item: DueItem) => (
-    <DueRow
-      key={item.key}
-      item={item}
-      today={today}
-      now={now.getTime()}
-      onPress={() => open(item)}
-    />
-  )
+  const row = (item: DueItem) =>
+    item.source === 'cv' ? (
+      <CvDueRow key={item.key} item={item} now={now} />
+    ) : (
+      <OwnDueRow
+        key={item.key}
+        item={item}
+        now={now}
+        onOpen={() => openSheet({ mode: 'edit', id: item.deadline.id })}
+        onToggle={(value) => toggle(item.deadline, value)}
+      />
+    )
 
-  // Own deadlines that failed with nothing else to show take the whole screen; otherwise their
-  // failure is one line above the list.
-  const manualFailed = manual.isError && !manual.data && upcoming.length === 0
-  let body
-  if (manualFailed) {
-    body = <ErrorState error={manual.error} onRetry={() => void manual.refetch()} />
-  } else if (upcoming.length === 0 && done.length === 0) {
-    // "No deadlines" only once both sources have answered, or a late one could contradict it.
-    body =
-      manual.isPending || campusVirtual.pending ? (
-        <LoadingState />
-      ) : (
-        <EmptyState title={t('deadlines.screen.empty')} about={t('deadlines.screen.emptyAbout')} />
-      )
+  let body: ReactNode
+  if (own.isPending && !own.data) {
+    body = <ListSkeleton label={t('deadlines.loading')} />
+  } else if (own.isError && !own.data) {
+    body = (
+      <EmptyState
+        icon="cloudOff"
+        title={t('deadlines.loadFailed')}
+        action={
+          <Button
+            label={t('deadlines.retry')}
+            icon="refresh"
+            variant="tonal"
+            onPress={() => void own.refetch()}
+          />
+        }
+      >
+        {t('deadlines.own.unreachable')}
+      </EmptyState>
+    )
+  } else if (items.length === 0 && !cv.pending) {
+    body = (
+      <EmptyState
+        icon="checklist"
+        title={t('deadlines.emptyTitle')}
+        action={
+          <Button
+            label={t('deadlines.add')}
+            icon="add"
+            onPress={() => openSheet({ mode: 'add' })}
+          />
+        }
+      >
+        {cvShown ? t('deadlines.emptyBodyBoth') : t('deadlines.emptyBody')}
+      </EmptyState>
+    )
   } else {
     body = (
-      <View style={styles.list}>
-        {upcoming.length === 0 ? (
-          <Text style={styles.muted}>{t('deadlines.screen.nothingUpcoming')}</Text>
-        ) : (
-          upcoming.map(row)
-        )}
-        {done.length > 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showDone }}
-            onPress={() => setShowDone(!showDone)}
-            style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}
-          >
-            <Text style={styles.toggleLabel}>{t('deadlines.screen.done', { n: done.length })}</Text>
-            <Text style={styles.toggleAction}>
-              {showDone ? t('assignments.hidePast') : t('assignments.showPast')}
-            </Text>
-          </Pressable>
+      <>
+        {linked && cv.pending && !cvShown ? (
+          <ListSkeleton label={t('deadlines.loadingCv')} />
         ) : null}
-        {showDone ? done.map(row) : null}
-      </View>
+        {open.length === 0 && !(linked && cv.pending) ? (
+          <EmptyState icon="celebration" shape="sunny" title={t('deadlines.allDone')} />
+        ) : null}
+        {buckets.map((bucket) => {
+          const group = grouped.get(bucket)
+          if (!group) return null
+          return (
+            <Animated.View key={bucket} layout={LinearTransition} style={styles.group}>
+              <GroupTitle
+                label={t(`deadlines.groups.${bucket}`)}
+                count={group.length}
+                danger={bucket === 'overdue'}
+              />
+              <List>{group.map(row)}</List>
+            </Animated.View>
+          )
+        })}
+        <Collapsed
+          icon="doneAll"
+          label={t('deadlines.groups.doneCount', { count: done.length })}
+          items={done}
+          row={row}
+        />
+        <Collapsed
+          icon="lock"
+          label={t('deadlines.groups.closedCount', { count: closed.length })}
+          items={closed}
+          row={row}
+        />
+      </>
     )
   }
 
   return (
-    <Screen>
-      <ScrollView
-        contentContainerStyle={styles.content}
+    <View style={styles.screen}>
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + BAR }]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => void refresh()}
-            tintColor={color.inkMuted}
-            colors={[color.accent]}
-            progressBackgroundColor={color.raised}
+            progressViewOffset={insets.top + BAR}
+            colors={[color.onPrimaryContainer]}
+            progressBackgroundColor={color.primaryContainer}
           />
         }
       >
-        <TabHeader title={t('deadlines.screen.title')} subtitle={t('deadlines.screen.about')} />
-        <UptNudge />
-        <Button label={t('deadlines.own.add')} onPress={() => router.push('/deadline/new')} />
-        {manualFailed ? null : <ManualProblem manual={manual} />}
-        <CampusVirtualLine campusVirtual={campusVirtual} uptLinked={me.data?.uptLinked} />
-        {body}
-      </ScrollView>
-      <ManualDeadlineSheet deadline={openManual} onClose={() => setOpenManualId(null)} />
-    </Screen>
+        <LargeTitle
+          title={t('deadlines.title')}
+          subtitle={cvShown ? t('deadlines.subtitleBoth') : t('deadlines.subtitle')}
+          onBottom={setTitleBottom}
+        />
+        <View style={styles.list}>
+          {own.isError && own.data ? (
+            <Banner
+              tone="warning"
+              action={
+                <Button
+                  label={t('deadlines.retry')}
+                  variant="text"
+                  onPress={() => void own.refetch()}
+                />
+              }
+            >
+              {t('deadlines.own.refreshFailed')}
+            </Banner>
+          ) : null}
+          <CampusVirtualLine campusVirtual={cv} uptLinked={me.data?.uptLinked} />
+          {body}
+          <View style={styles.about}>
+            <Icon name="info" size={16} color={color.onSurfaceVariant} />
+            <Text style={[type.bodyS, styles.muted, styles.flex]}>
+              {cvShown ? t('deadlines.aboutBoth') : t('deadlines.aboutOwn')}
+            </Text>
+          </View>
+          <UptNudge />
+        </View>
+      </Animated.ScrollView>
+      <TopAppBar
+        large
+        title={t('deadlines.title')}
+        scrollY={scrollY}
+        titleBottom={titleBottom}
+        actions={<AccountButton />}
+      />
+      <View style={styles.fab} pointerEvents="box-none">
+        <Fab
+          icon="add"
+          label={t('deadlines.addShort')}
+          extended={extended}
+          onPress={() => openSheet({ mode: 'add' })}
+        />
+      </View>
+      <DeadlineSheet editing={missing ? null : editing} onClose={closeSheet} />
+    </View>
+  )
+}
+
+/** A group's title (label-l, primary; Overdue in error with its icon) and how many it holds. */
+function GroupTitle({ label, count, danger }: { label: string; count: number; danger: boolean }) {
+  const ink = danger ? color.error : color.primary
+  return (
+    <View style={styles.groupTitle} accessible accessibilityRole="header">
+      {danger ? <Icon name="warning" size={18} color={ink} /> : null}
+      <Text style={[type.labelL, styles.groupText, { color: ink }]}>{label}</Text>
+      <Text style={[type.labelL, styles.count, { color: ink }]}>{count}</Text>
+    </View>
+  )
+}
+
+/**
+ * A group that stays folded until opened (Done, and Closed: assignments past their cut-off), its
+ * count in its header; rows come in and go out on opacity.
+ */
+function Collapsed({
+  icon,
+  label,
+  items,
+  row,
+}: {
+  icon: IconName
+  label: string
+  items: DueItem[]
+  row: (item: DueItem) => ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  if (items.length === 0) return null
+  return (
+    <Animated.View layout={LinearTransition} style={styles.collapsed}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={({ pressed }) => [styles.fold, pressed && styles.pressed]}
+      >
+        <Icon name={icon} color={color.onSurfaceVariant} />
+        <Text style={[type.bodyL, styles.muted, styles.flex]}>{label}</Text>
+        <View style={open ? styles.flip : undefined}>
+          <Icon name="keyboardArrowDown" color={color.onSurfaceVariant} />
+        </View>
+      </Pressable>
+      {open ? (
+        <Animated.View entering={FadeIn} exiting={FadeOut}>
+          <List>{items.map(row)}</List>
+        </Animated.View>
+      ) : null}
+    </Animated.View>
+  )
+}
+
+function ListSkeleton({ label }: { label: string }) {
+  return (
+    <View style={styles.skeleton} accessible accessibilityLabel={label}>
+      <Skeleton style={styles.skTitle} />
+      <Skeleton style={[styles.skRow, styles.skFirst]} />
+      <Skeleton style={styles.skRow} />
+      <Skeleton style={[styles.skRow, styles.skLast]} />
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: space.lg,
-    paddingTop: space.sm,
-    paddingBottom: space.xxl,
-    gap: space.lg,
-  },
-  list: { gap: space.sm },
-  muted: { ...type.bodySmall, color: color.inkMuted },
-  toggle: {
-    minHeight: 44,
+  screen: { flex: 1, backgroundColor: color.surface },
+  content: { paddingBottom: 112 },
+  list: { paddingHorizontal: space.lg, gap: space.sm },
+  group: { gap: 0 },
+  groupTitle: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.md,
-    marginTop: space.sm,
+    gap: space.sm,
+    paddingTop: space.xl,
+    paddingBottom: space.sm,
+    paddingHorizontal: space.xs,
   },
-  toggleLabel: { ...type.label, color: color.inkSoft, flex: 1 },
-  toggleAction: { ...type.label, color: color.accent },
-  pressed: { opacity: 0.6 },
+  groupText: { fontFamily: 'RobotoFlex-SemiBold' },
+  count: { opacity: 0.8, fontVariant: ['tabular-nums'] },
+  collapsed: { marginTop: space.xl, gap: 2 },
+  fold: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.lg,
+    minHeight: 56,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.lgInc,
+    backgroundColor: color.surfaceContainerLow,
+  },
+  flip: { transform: [{ rotate: '180deg' }] },
+  pressed: { opacity: 0.8 },
+  about: { flexDirection: 'row', gap: space.sm, marginTop: space.xl, paddingHorizontal: 4 },
+  muted: { color: color.onSurfaceVariant },
+  flex: { flex: 1 },
+  fab: { position: 'absolute', right: space.lg, bottom: space.lg },
+  skeleton: { gap: 2, paddingTop: space.lg },
+  skTitle: { height: 20, width: 128, borderRadius: 8, marginBottom: space.sm },
+  skRow: { height: 72, borderRadius: radius.xs },
+  skFirst: { borderTopLeftRadius: radius.lgInc, borderTopRightRadius: radius.lgInc },
+  skLast: { borderBottomLeftRadius: radius.lgInc, borderBottomRightRadius: radius.lgInc },
 })
