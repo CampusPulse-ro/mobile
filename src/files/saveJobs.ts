@@ -6,6 +6,8 @@ import { saveFile } from './useFileSource'
 /** A course's files being saved for offline, one after another, in the background. */
 export interface SaveJob {
   courseId: number
+  /** The course's short name ("DSA"), for the live bar. */
+  name: string
   done: number
   total: number
   /** Files that couldn't be read (offline, gone, failed). */
@@ -35,11 +37,11 @@ function update(courseId: number, change: Partial<SaveJob>) {
  * to leave the page: one at a time (a course can hold dozens), each from the phone's own copy when
  * it is current. Stop ends it after the file under way; what was saved stays.
  */
-export function startSaving(courseId: number, files: FileRef[]) {
+export function startSaving(courseId: number, files: FileRef[], name: string) {
   if (jobs.get(courseId)?.job.running) return
   const controller = new AbortController()
   jobs.set(courseId, {
-    job: { courseId, done: 0, total: files.length, failed: 0, running: true, stopped: false },
+    job: { courseId, name, done: 0, total: files.length, failed: 0, running: true, stopped: false },
     controller,
   })
   publish()
@@ -75,6 +77,11 @@ export function dismissSaving(courseId: number) {
 function subscribe(listener: () => void) {
   listeners.add(listener)
   return () => listeners.delete(listener)
+}
+
+/** Every course's saving (the live bar). */
+export function useSaveJobs(): ReadonlyMap<number, SaveJob> {
+  return useSyncExternalStore(subscribe, () => snapshot)
 }
 
 export function useSaveJob(courseId: number): SaveJob | null {

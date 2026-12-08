@@ -4,13 +4,11 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, StyleSheet, View } from 'react-native'
 
-import { problemType } from '@/api/client'
 import {
   assignmentKey,
   assignmentsKey,
   deadlinesKey,
   freshAssignment,
-  saveSubmission,
   submitForGrading,
   type CvAssignmentDetail,
 } from '@/campusVirtual/api'
@@ -32,10 +30,20 @@ import { fileIcon } from '../FileRow'
 import { useAssignmentText, type Outcome } from '../text'
 import { rowOffer, scanFirst, setOffers, type Offer } from './offers'
 import { pickFrom, recoverPicked, type Source } from './sources'
+import {
+  dismissHandIn,
+  handIn,
+  handInRunning,
+  isRunning,
+  resumeHandIn,
+  stopHandIn,
+  useHandIn,
+  type HandIn,
+} from './handIns'
+import { HandInSteps, ReceiptCard } from './Sending'
 import { AddSheet, OfferStrip, runOffer, StagedRow, useFailureText } from './Staged'
 import {
   addFiles,
-  clearStage,
   removeFile,
   setRemoved as storeRemoved,
   setText,
@@ -83,10 +91,17 @@ export function Actions({
   const [adding, setAdding] = useState(false)
   const [accepted, setAccepted] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
+  // The dialog's content stays while it fades out; `confirmOpen` says whether it shows.
   const [confirm, setConfirm] = useState<Confirm | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const ask = (next: Confirm) => {
+    setConfirm(next)
+    setConfirmOpen(true)
+  }
+  const closeConfirm = () => setConfirmOpen(false)
   const [step, setStep] = useState<'idle' | 'checking' | 'saving' | 'grading'>('idle')
   const [pickerNote, setPickerNote] = useState<string | null>(null)
-  const busy = step !== 'idle'
+  const busy = step !== 'idle' || handInRunning(key)
 
   // What the save would leave on Campus Virtual: the kept files (by id), then the new ones. A file
   // the API gave no id for can't be kept: a save that sends files replaces it.
@@ -112,12 +127,6 @@ export function Actions({
   const blocked = problems.length > 0 || perFile.some((list) => list.length > 0)
   const course = text.course(rules)
   const values = { name: rules.name, course }
-
-  const reset = () => {
-    clearStage(key)
-    setAccepted(false)
-    setPickerNote(null)
-  }
 
   /** After a write: Campus Virtual's re-read in the cache, and the lists it changes read again. */
   const settle = (next: CvAssignmentDetail) => {
@@ -171,7 +180,7 @@ export function Actions({
         : null,
       filesChanged && after.length === 0 ? t('assignments.confirm.noFiles') : null,
     ].filter((line): line is string => line !== null)
-    setConfirm({
+    ask({
       kind: 'save',
       title: rules.drafts
         ? t('assignments.confirm.draftTitle')
@@ -182,50 +191,58 @@ export function Actions({
     })
   }
 
-  const save = async () => {
-    setConfirm(null)
-    setStep('saving')
-    const sent = after.map((f) => f.name)
-    try {
-      const next = await saveSubmission(courseId, rules.id, {
+  /**
+   * Hands in what was confirmed (`handIns.ts`): uploading, handing in, checking, then the receipt
+   * from Campus Virtual's re-read. It goes on if the student leaves; the stage clears on a receipt.
+   */
+  const save = () => {
+    closeConfirm()
+    setOutcome(null)
+    void handIn(
+      key,
+      {
+        courseId,
+        assignmentId: rules.id,
+        cmid: rules.cmid,
+        name: rules.name,
+        drafts: rules.drafts,
+        names: after.map((f) => f.name),
+        before: submission.modifiedAt,
+      },
+      {
         text: textChanged && draft !== null ? draft : undefined,
         acceptStatement: needsStatement ? accepted : undefined,
         keep: filesChanged ? kept.map((f) => f.fileId ?? '') : undefined,
-        files: filesChanged ? added.map((f) => ({ ...f, size: f.size ?? 0 })) : undefined,
-      })
-      settle(next)
-      reset()
-      const expected = rules.drafts ? 'draft' : 'submitted'
-      const listed = next.submission.files.map((f) => f.name)
-      const filesMatch =
-        !filesChanged ||
-        (listed.length === sent.length && sent.every((name) => listed.includes(name)))
-      if (next.submission.status !== expected) {
-        setOutcome({ ok: false, text: t('assignments.outcome.notRecorded') })
-      } else if (!filesMatch) {
-        setOutcome({ ok: false, text: t('assignments.outcome.filesDiffer') })
-      } else {
-        setOutcome({
-          ok: true,
-          text: rules.drafts
-            ? t('assignments.outcome.draftSaved')
-            : t('assignments.outcome.submitted'),
-        })
-      }
-      haptic('success')
-    } catch (error) {
-      console.warn(
-        '[assign] save failed:',
-        problemType(error) ?? (error instanceof Error ? error.message : ''),
-      )
-      setOutcome(text.failure(error))
-      haptic('reject')
-      // A refused or lost write may still have changed it: show what Campus Virtual has.
-      void queryClient.invalidateQueries({ queryKey: assignmentKey(courseId, rules.id) })
-    } finally {
-      setStep('idle')
-    }
+        files: filesChanged ? added : undefined,
+      },
+    )
   }
+
+  // A hand-in of this stage that ran while this screen was closed (or before a restart).
+  const job = useHandIn(key)
+  useEffect(() => {
+    void resumeHandIn(key)
+  }, [key])
+  const sending = job !== null && isRunning(job.step)
+  // After a receipt the form starts over.
+  const [settled, setSettled] = useState<HandIn | null>(null)
+  if (job?.step === 'done' && settled !== job) {
+    setSettled(job)
+    setAccepted(false)
+    setPickerNote(null)
+  }
+  const jobFailure =
+    job?.step === 'stopped'
+      ? t('assign.send.stopped')
+      : job?.step === 'failed' && job.failure
+        ? job.failure.kind === 'dropped'
+          ? t('assign.send.dropped')
+          : job.failure.kind === 'notRecorded'
+            ? t('assignments.outcome.notRecorded')
+            : job.failure.kind === 'filesDiffer'
+              ? t('assignments.outcome.filesDiffer')
+              : text.failure(job.failure.error).text
+        : null
 
   const prepareGrading = async () => {
     if (busy || changed || (rules.statement !== null && !accepted)) return
@@ -235,11 +252,11 @@ export function Actions({
       setOutcome({ ok: false, text: t('assignments.outcome.notAllowed') })
       return
     }
-    setConfirm({ kind: 'grade' })
+    ask({ kind: 'grade' })
   }
 
   const grade = async () => {
-    setConfirm(null)
+    closeConfirm()
     setStep('grading')
     try {
       const next = await submitForGrading(courseId, rules.id, rules.statement !== null && accepted)
@@ -340,6 +357,7 @@ export function Actions({
   return (
     <View style={styles.section}>
       {outcomeBanner}
+      {job?.step === 'done' ? <ReceiptCard job={job} onDone={() => dismissHandIn(key)} /> : null}
       {actions.edit ? (
         <View style={styles.section}>
           <SectionTitle>{t('assignments.edit.heading')}</SectionTitle>
@@ -489,20 +507,36 @@ export function Actions({
               ))}
             </View>
           ) : null}
-          <Button
-            label={
-              rules.drafts ? t('assignments.edit.saveDraft') : t('assignments.edit.saveAndSubmit')
-            }
-            size="lg"
-            icon={rules.drafts ? 'draft' : 'check'}
-            loading={step === 'checking' || step === 'saving'}
-            disabled={busy || blocked}
-            onPress={() => void prepareSave()}
-          />
-          {step === 'saving' ? (
-            <Text style={[type.bodyM, styles.muted]} accessibilityLiveRegion="polite">
-              {t('assignments.detail.sending')}
-            </Text>
+          {jobFailure ? (
+            <Banner
+              tone="error"
+              alert
+              onDismiss={() => dismissHandIn(key)}
+              dismissLabel={t('common.close')}
+            >
+              {jobFailure}
+            </Banner>
+          ) : null}
+          {sending && job ? (
+            <HandInSteps job={job} onStop={() => stopHandIn(key)} />
+          ) : (
+            <Button
+              label={
+                jobFailure
+                  ? t('assign.send.tryAgain')
+                  : rules.drafts
+                    ? t('assignments.edit.saveDraft')
+                    : t('assignments.edit.saveAndSubmit')
+              }
+              size="lg"
+              icon={jobFailure ? 'refresh' : rules.drafts ? 'draft' : 'check'}
+              loading={step === 'checking'}
+              disabled={busy || blocked}
+              onPress={() => void prepareSave()}
+            />
+          )}
+          {sending ? (
+            <Text style={[type.bodyS, styles.muted]}>{t('assign.send.leaveNote')}</Text>
           ) : !changed ? (
             <Text style={[type.bodyS, styles.muted]}>{t('assignments.edit.noChanges')}</Text>
           ) : needsStatement && !accepted ? (
@@ -556,8 +590,8 @@ export function Actions({
         onPick={(source) => void choose(source)}
       />
       <Dialog
-        open={confirm !== null}
-        onClose={() => setConfirm(null)}
+        open={confirmOpen}
+        onClose={closeConfirm}
         title={
           confirm?.kind === 'save'
             ? confirm.title
@@ -568,11 +602,7 @@ export function Actions({
         icon={confirm?.kind === 'save' ? 'assignment' : 'taskAlt'}
         actions={
           <>
-            <Button
-              label={t('assignments.cancel')}
-              variant="text"
-              onPress={() => setConfirm(null)}
-            />
+            <Button label={t('assignments.cancel')} variant="text" onPress={closeConfirm} />
             {confirm?.kind === 'save' ? (
               <Button
                 label={

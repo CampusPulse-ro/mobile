@@ -155,14 +155,15 @@ function readAssignment(courseId: number, assignmentId: number, signal?: AbortSi
 }
 
 /**
- * The assignment as Campus Virtual has it now (read again when the copy is older than 30 s): what
- * a confirmation is built from, so it describes what is there.
+ * The assignment as Campus Virtual has it now (read again when the copy is older than `maxAge` ms,
+ * 30 s by default): what a confirmation is built from, so it describes what is there. After a
+ * write, pass 0: the copy from before it is no answer.
  */
-export function freshAssignment(courseId: number, assignmentId: number) {
+export function freshAssignment(courseId: number, assignmentId: number, maxAge = 30_000) {
   return queryClient.fetchQuery({
     queryKey: assignmentKey(courseId, assignmentId),
     queryFn: ({ signal }) => readAssignment(courseId, assignmentId, signal),
-    staleTime: 30_000,
+    staleTime: maxAge,
   })
 }
 

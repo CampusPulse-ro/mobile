@@ -420,7 +420,7 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
         onClose={() => setAsking(null)}
         onSave={() => {
           setAsking(null)
-          startSaving(courseId, unsaved)
+          startSaving(courseId, unsaved, code?.code ?? course?.shortName ?? name)
         }}
       />
       <RemoveSavedDialog
