@@ -6,8 +6,8 @@ import { Linking, StyleSheet, View } from 'react-native'
 import { ApiError } from '@/api/client'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
+import { Chip } from '@/components/Chip'
 import { List, SectionTitle } from '@/components/List'
-import { Segmented } from '@/components/Segmented'
 import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar } from '@/components/Snackbar'
 import { SwitchRow } from '@/components/Switch'
@@ -26,8 +26,6 @@ import { color, radius, space, type } from '@/theme'
 
 const REMINDERS_KEY = ['me', 'reminders'] as const
 const PERMISSION_KEY = ['push', 'permission'] as const
-
-type Lead = Exclude<ReminderLead, null>
 
 /**
  * Profile → Class reminders (the web's `Reminders`): on or off, and how long before each class.
@@ -52,8 +50,10 @@ export function RemindersSection() {
     queryClient.setQueryData(REMINDERS_KEY, next)
     try {
       if (next !== null) {
-        // Turning reminders on is also asking for this phone's notifications.
-        await registerForPush({ ask: true })
+        // Turning reminders on is also asking for this phone's notifications. If this phone can't
+        // register (no permission, Play services missing), the reminders are still saved: the
+        // footnote says what this phone does.
+        await registerForPush({ ask: true }).catch(() => undefined)
         await permission.refetch()
       }
       queryClient.setQueryData(REMINDERS_KEY, await setReminderLead(next))
@@ -119,19 +119,27 @@ export function RemindersSection() {
           {on ? (
             <View style={styles.lead}>
               <Text style={[type.bodyL, styles.ink]}>{t('profile.reminders.howLong')}</Text>
-              <Segmented<`${Lead}`>
-                label={t('profile.reminders.howLong')}
-                small
-                value={`${lead.data as Lead}`}
-                onChange={(value) => void save(Number(value) as Lead)}
-                options={REMINDER_LEADS.map((value) => ({
-                  value: `${value}` as `${Lead}`,
-                  label:
-                    value === 60
-                      ? t('profile.reminders.hour')
-                      : t('profile.reminders.minutes', { count: value }),
-                }))}
-              />
+              {/* Five choices don't fit one segmented row on a phone ("10 min" was cut): chips
+                  that wrap, one selected. */}
+              <View
+                style={styles.chips}
+                accessibilityRole="radiogroup"
+                accessibilityLabel={t('profile.reminders.howLong')}
+              >
+                {REMINDER_LEADS.map((value) => (
+                  <Chip
+                    key={value}
+                    kind="filter"
+                    selected={lead.data === value}
+                    label={
+                      value === 60
+                        ? t('profile.reminders.hour')
+                        : t('profile.reminders.minutes', { count: value })
+                    }
+                    onPress={() => void save(value)}
+                  />
+                ))}
+              </View>
             </View>
           ) : null}
         </List>
@@ -165,6 +173,7 @@ export function RemindersSection() {
 const styles = StyleSheet.create({
   skeleton: { height: 72, borderRadius: radius.lg },
   lead: { gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   ink: { color: color.onSurface },
   muted: { color: color.onSurfaceVariant },
   footnote: {
