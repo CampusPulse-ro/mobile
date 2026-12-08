@@ -290,7 +290,8 @@
           "body": "Something went wrong, and nothing was saved. Try again."
         }
       }
-    }
+    },
+    "connectingAfterUpt": "Connecting Campus Virtual…"
   },
   "deadlines": {
     "title": "Deadlines",
@@ -620,7 +621,6 @@
     "uptUnavailable": "Linking UPT doesn't work right now. Try again later.",
     "linkFailed": "Linking didn't finish. Try again.",
     "wait": "Too many tries. Try again in {{minutes}} min.",
-    "offerCampusVirtual": "Connect Campus Virtual now to see your courses' deadlines here.",
     "addEmail": "Add an email",
     "addEmailTitle": "Add an email",
     "addEmailAbout": "We'll email you a 6-digit code to check it's yours. Then you can also sign in with a code sent to it, and unlink UPT if you want.",
@@ -1342,7 +1342,35 @@
     "savedOnPhone": "Saved on this phone",
     "olderVersion": "This is the version from {{old}}. Your teacher updated it on {{new}}.",
     "earlier": "earlier",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "convertedFrom": "converted from {{from}}",
+    "inZip": "in {{name}}",
+    "savePdfToDownloads": "Save the PDF to Downloads",
+    "preparing": {
+      "slides": "Preparing the slides. This usually takes a few seconds.",
+      "doc": "Preparing the document. This usually takes a few seconds."
+    },
+    "queued_one": "{{count}} file ahead of yours.",
+    "queued_few": "{{count}} files ahead of yours.",
+    "queued_other": "{{count}} files ahead of yours.",
+    "slow": "Taking longer than usual. You can open it with another app meanwhile.",
+    "cantPreview": "CampusPulse couldn't turn this file into a PDF. Open it with an app on your phone, or save it to Downloads.",
+    "passwordProtected": "Password-protected files can't be previewed. Open it with an app on your phone.",
+    "tooBigToPreview": "Files over 50 MB aren't previewed. Open it with an app on your phone.",
+    "previewsOff": "Previews are off right now. Open it with an app on your phone, or save it to Downloads.",
+    "previewLimit": "You have several previews waiting. Try again in a minute, or open it with an app on your phone.",
+    "officeInArchive": "CampusPulse can't preview Word or PowerPoint files from inside an archive. Open it with an app on your phone.",
+    "zipFiles_one": "{{count}} file",
+    "zipFiles_few": "{{count}} files",
+    "zipFiles_other": "{{count}} files",
+    "protected": "Protected",
+    "zipPassword": "This file is password-protected. Open the zip with another app.",
+    "zipTooBig": "This archive is too big to list here. Open it with another app.",
+    "zipUnsupported": "CampusPulse can't open this archive. Open it with another app.",
+    "downloadAll": "Download all",
+    "zipping": "Getting {{done}} of {{count}} files…",
+    "zipFailed": "Couldn't download the folder. Try again.",
+    "zipFailedFile": "Couldn't get {{name}}, so the folder wasn't downloaded. Try again."
   },
   "storage": {
     "titlePhone": "Storage on this phone",

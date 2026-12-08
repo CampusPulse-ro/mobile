@@ -21,6 +21,7 @@ import { useSnackbar } from '@/components/Snackbar'
 import { SwitchRow } from '@/components/Switch'
 import { Text } from '@/components/Text'
 import { haptic } from '@/design/haptics'
+import { DownloadAll } from '@/files/DownloadAll'
 import { useRelativeDue } from '@/i18n/due'
 import { color, radius, space, type } from '@/theme'
 
@@ -270,6 +271,9 @@ export function Description({ activity }: { activity: CvActivity }) {
               />
             ))}
           </List>
+          {activity.modName === 'folder' ? (
+            <DownloadAll name={activity.name} files={files} />
+          ) : null}
         </>
       ) : null}
     </View>

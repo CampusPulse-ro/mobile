@@ -10,6 +10,7 @@
 import { plainApi, problemType, unwrap } from '@/api/http'
 import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
+import { connectAfterUpt } from '@/campusVirtual/afterUpt'
 import { currentLanguage, type Language } from '@/i18n'
 
 import { meKey } from './account'
@@ -51,6 +52,7 @@ async function signInWithUptToken(accessToken: string): Promise<UptSignIn> {
   try {
     await start(
       unwrap(await plainApi.POST('/auth/microsoft', { body: { accessToken, createNew: false } })),
+      { upt: true },
     )
     return { kind: 'signedIn' }
   } catch (error) {
@@ -63,6 +65,7 @@ async function signInWithUptToken(accessToken: string): Promise<UptSignIn> {
 export async function signInAsNewAccount(accessToken: string): Promise<void> {
   await start(
     unwrap(await plainApi.POST('/auth/microsoft', { body: { accessToken, createNew: true } })),
+    { upt: true },
   )
 }
 
@@ -93,6 +96,7 @@ export async function finishReconnect(accessToken: string, code: string): Promis
       unwrap(
         await plainApi.POST('/auth/microsoft/reconnect/verify', { body: { accessToken, code } }),
       ),
+      { upt: true },
     )
   } catch (error) {
     if (problemType(error) !== 'nothing-to-reconnect') throw error
@@ -106,7 +110,7 @@ async function signInNow(accessToken: string) {
   if (outcome.kind !== 'signedIn') throw new Error('UPT sign-in asked to reconnect again')
 }
 
-async function start(tokens: TokenResponse) {
+async function start(tokens: TokenResponse, { upt = false }: { upt?: boolean } = {}) {
   // A new account made by "Continue with UPT" with its UPT address: the setup offers a personal one
   // for codes. Not one made by an email code to a UPT address (no UPT linked: its change would need
   // a second code, to that same Junk-prone mailbox).
@@ -114,4 +118,6 @@ async function start(tokens: TokenResponse) {
   await beginSession(tokens)
   // The sign-in already says who this is: Profile and the UPT banner need no request for it.
   queryClient.setQueryData(meKey, tokens.user)
+  // Signed in with UPT: Campus Virtual connects in the same go when it isn't already.
+  if (upt) void connectAfterUpt()
 }

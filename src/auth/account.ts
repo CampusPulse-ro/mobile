@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
+import { connectAfterUpt } from '@/campusVirtual/afterUpt'
 import { currentLanguage } from '@/i18n'
 
 import { microsoftAccessToken } from './microsoft'
@@ -46,7 +47,10 @@ export function useLinkUpt() {
       return unwrap(await api.POST('/me/identities/upt-microsoft', { body: { accessToken } }))
     },
     onSuccess: (me) => {
-      if (me) queryClient.setQueryData(meKey, me)
+      if (!me) return
+      queryClient.setQueryData(meKey, me)
+      // Linked: Campus Virtual connects in the same go when it isn't already.
+      void connectAfterUpt()
     },
   })
 }

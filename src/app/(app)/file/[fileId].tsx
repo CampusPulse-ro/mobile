@@ -19,15 +19,19 @@ import { Text } from '@/components/Text'
 import { BAR, TopAppBar } from '@/components/TopAppBar'
 import { fileTypeOf } from '@/courses/model'
 import { useFileActions } from '@/files/actions'
-import { STREAMED, viewerOf } from '@/files/kinds'
+import { officeSource, STREAMED, viewerOf } from '@/files/kinds'
 import type { FileParams } from '@/files/open'
+import { previewRefOf, usePreview } from '@/files/preview'
 import { unsave, useIsSaved, type FileRef } from '@/files/store'
+import { useEntrySource } from '@/files/useEntrySource'
 import { saveFile, useFileSource } from '@/files/useFileSource'
+import { ArchiveView } from '@/files/viewers/ArchiveView'
 import { CsvView } from '@/files/viewers/CsvView'
 import { FileCard } from '@/files/viewers/FileCard'
 import { ImageView } from '@/files/viewers/ImageView'
 import { MarkdownView } from '@/files/viewers/MarkdownView'
 import { AudioFile, VideoFile } from '@/files/viewers/MediaView'
+import { OfficeWaiting, useEndMessage } from '@/files/viewers/OfficeView'
 import { PdfView } from '@/files/viewers/PdfView'
 import { TextView } from '@/files/viewers/TextView'
 import { useDateTimeFormat } from '@/i18n/format'
@@ -54,20 +58,49 @@ export default function FileScreen() {
   useSnackbarOffset(TOOLBAR_SPACE)
 
   const sizeParam = Number(params.size)
-  const file: FileRef = {
-    fileId: params.fileId ?? '',
-    name: params.name || t('file.untitled'),
-    mimeType: params.mime ?? null,
-    size: Number.isFinite(sizeParam) && params.size ? sizeParam : null,
-    modifiedAt: params.modified ?? null,
-  }
+  // A file inside a zip (`entry`, taken out of the zip's copy `src`) is shown, not a Campus
+  // Virtual file: no Save for offline, no Campus Virtual page.
+  const entry = params.entry && params.src ? params.entry : null
+  const entryName = entry ? (entry.split('/').pop() ?? entry) : null
+  const file: FileRef = entry
+    ? {
+        fileId: `${params.fileId ?? ''}::${entry}`,
+        name: entryName ?? t('file.untitled'),
+        mimeType: null,
+        size: null,
+        modifiedAt: null,
+      }
+    : {
+        fileId: params.fileId ?? '',
+        name: params.name || t('file.untitled'),
+        mimeType: params.mime ?? null,
+        size: Number.isFinite(sizeParam) && params.size ? sizeParam : null,
+        modifiedAt: params.modified ?? null,
+      }
   const kind = viewerOf(file.name, file.mimeType)
+  const office = kind === 'office' && !entry
   const source = useFileSource(
     file,
-    kind === 'other' ? 'none' : STREAMED.has(kind) ? 'stream' : 'whole',
+    entry || kind === 'other' || kind === 'office'
+      ? 'none'
+      : STREAMED.has(kind)
+        ? 'stream'
+        : 'whole',
   )
-  const ready = source.state === 'ready' ? source.uri : null
-  const actions = useFileActions(file, ready)
+  const inZip = useEntrySource(entry ? (params.src ?? null) : null, entry)
+  const preview = usePreview(file, office)
+  const ready = entry
+    ? inZip.state === 'ready'
+      ? inZip.uri
+      : null
+    : source.state === 'ready'
+      ? source.uri
+      : null
+  const actions = useFileActions(file, ready, { local: entry !== null })
+  const pdf = previewRefOf(file)
+  const pdfActions = useFileActions(pdf, preview.state === 'ready' ? preview.uri : null, {
+    local: true,
+  })
   const saved = useIsSaved(file.fileId)
   const courseParam = Number(params.course)
   const courseId = Number.isInteger(courseParam) && courseParam > 0 ? courseParam : null
@@ -79,21 +112,40 @@ export default function FileScreen() {
   // An image's single tap hides the bar (and the status bar), the Photos idiom.
   const [chrome, setChrome] = useState(true)
   const solid = useSharedValue(8)
+  const endMessage = useEndMessage()
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'))
+  /** A file inside the zip on screen opens in its own viewer. */
+  const openEntry = (path: string) => {
+    if (!ready) return
+    router.push({
+      pathname: '/file/[fileId]',
+      params: { fileId: file.fileId, entry: path, src: ready, zip: file.name },
+    })
+  }
 
   const modified = file.modifiedAt ? Date.parse(file.modifiedAt) : NaN
-  // A file opened from a search result comes without its size: the phone's copy has it.
+  // A file opened from a search result (or a zip) comes without its size: the phone's copy has it.
   const size = file.size ?? (ready ? new File(ready).size : null)
   const meta = [
     t(`course.fileType.${fileTypeOf(file.name, file.mimeType)}`),
     size ? text.size(size) : null,
     Number.isNaN(modified) ? null : t('file.updated', { date: format.dayMonth(modified) }),
+    preview.state === 'ready' ? t('file.convertedFrom', { from: officeSource(file.name) }) : null,
   ]
     .filter(Boolean)
     .join(', ')
-  const fromPhone = source.state === 'ready' && source.fromDevice
+  const fromPhone =
+    (source.state === 'ready' && source.fromDevice) ||
+    (preview.state === 'ready' && preview.fromDevice)
   const older = source.state === 'ready' && !olderGone ? source.older : null
+  const where = entry
+    ? t('file.inZip', { name: params.zip ?? '' })
+    : saved
+      ? t('file.savedOnPhone')
+      : fromPhone
+        ? t('file.fromPhone')
+        : null
 
   /** Save for offline, or no longer (with Undo: the copy stays on the phone either way). */
   const toggleSave = async () => {
@@ -121,7 +173,13 @@ export default function FileScreen() {
     { icon: 'apps', label: t('file.openWith'), onPress: actions.openWith },
     { icon: 'download', label: t('file.saveToDownloads'), onPress: actions.saveToDownloads },
   ]
-  if (params.cv) {
+  if (preview.state === 'ready')
+    menu.push({
+      icon: 'pictureAsPdf',
+      label: t('file.savePdfToDownloads'),
+      onPress: pdfActions.saveToDownloads,
+    })
+  if (params.cv && !entry) {
     const cv = params.cv
     menu.push({ icon: 'openInNew', label: t('file.openOnCv'), onPress: () => openLink(cv) })
   }
@@ -130,17 +188,53 @@ export default function FileScreen() {
   const [bannerHeight, setBannerHeight] = useState(0)
   const barBottom = insets.top + BAR
   const top = barBottom + (older ? bannerHeight + space.sm * 2 : 0)
+  const card = (message?: string) => (
+    <FileCard file={file} meta={meta} top={top} message={message} actions={actions} />
+  )
+  const offline = (
+    <Centered>
+      <EmptyState icon="cloudOff" title={t('file.offlineTitle')}>
+        {t('file.notOnPhone')}
+      </EmptyState>
+    </Centered>
+  )
+  const failed = (retry: () => void) => (
+    <Centered>
+      <EmptyState
+        icon="error"
+        title={t('file.unreadable')}
+        action={<Button label={t('file.retry')} variant="tonal" onPress={retry} />}
+      />
+    </Centered>
+  )
+
   let body
-  if (source.state === 'opening') body = <Opening progress={source.progress} />
-  else if (source.state === 'offline')
-    body = (
-      <Centered>
-        <EmptyState icon="cloudOff" title={t('file.offlineTitle')}>
-          {t('file.notOnPhone')}
-        </EmptyState>
-      </Centered>
-    )
-  else if (source.state === 'gone')
+  if (entry && kind === 'office') body = card(t('file.officeInArchive'))
+  else if (entry && inZip.state === 'opening') body = <Opening progress={null} />
+  else if (entry && inZip.state === 'failed')
+    body = card(inZip.reason === 'encrypted' ? t('file.zipPassword') : t('file.cantOpen'))
+  else if (office) {
+    if (broken) body = card(t('file.cantOpen'))
+    else if (preview.state === 'ready')
+      body = <PdfView fileId={pdf.fileId} uri={preview.uri} top={top} onFailed={onFailed} />
+    else if (preview.state === 'ended') body = card(endMessage(preview.end))
+    else if (preview.state === 'offline') body = offline
+    else if (preview.state === 'failed') body = failed(preview.retry)
+    else
+      body = (
+        <OfficeWaiting
+          name={file.name}
+          status={preview.state === 'waiting' ? preview.status : null}
+          slow={preview.state === 'waiting' && preview.slow}
+          top={top}
+          busy={actions.busy}
+          onOpenWith={actions.openWith}
+          onSave={actions.saveToDownloads}
+        />
+      )
+  } else if (!entry && source.state === 'opening') body = <Opening progress={source.progress} />
+  else if (!entry && source.state === 'offline') body = offline
+  else if (!entry && source.state === 'gone')
     body = (
       <Centered>
         <EmptyState icon="search" title={t('file.goneTitle')}>
@@ -148,29 +242,12 @@ export default function FileScreen() {
         </EmptyState>
       </Centered>
     )
-  else if (source.state === 'failed')
-    body = (
-      <Centered>
-        <EmptyState
-          icon="error"
-          title={t('file.unreadable')}
-          action={<Button label={t('file.retry')} variant="tonal" onPress={source.retry} />}
-        />
-      </Centered>
-    )
-  else if (broken || source.state === 'later' || kind === 'other')
-    body = (
-      <FileCard
-        file={file}
-        meta={meta}
-        top={top}
-        message={broken ? t('file.cantOpen') : undefined}
-        actions={actions}
-      />
-    )
+  else if (!entry && source.state === 'failed') body = failed(source.retry)
+  else if (broken || kind === 'other' || (!entry && source.state === 'later'))
+    body = card(broken ? t('file.cantOpen') : undefined)
   else {
-    const uri = source.uri
-    const renew = source.state === 'stream' ? source.renew : null
+    const uri = ready ?? (source.state === 'stream' ? source.uri : '')
+    const renew = !entry && source.state === 'stream' ? source.renew : null
     switch (kind) {
       case 'pdf':
         body = <PdfView fileId={file.fileId} uri={uri} top={top} onFailed={onFailed} />
@@ -210,6 +287,9 @@ export default function FileScreen() {
       case 'csv':
         body = <CsvView uri={uri} top={top} onFailed={onFailed} />
         break
+      case 'archive':
+        body = <ArchiveView uri={uri} top={top} onOpen={openEntry} />
+        break
       default:
         body = <TextView name={file.name} uri={uri} top={top} onFailed={onFailed} />
     }
@@ -246,17 +326,13 @@ export default function FileScreen() {
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.4}
                 >
-                  {saved
-                    ? `${meta} · ${t('file.savedOnPhone')}`
-                    : fromPhone
-                      ? `${meta} · ${t('file.fromPhone')}`
-                      : meta}
+                  {where ? `${meta} · ${where}` : meta}
                 </Text>
               </View>
             }
             actions={
               <>
-                {saving ? (
+                {entry ? null : saving ? (
                   <View style={styles.busy}>
                     <LoadingIndicator size={24} contained={false} tint={color.primary} />
                   </View>

@@ -21,9 +21,9 @@ type Message = { ok: boolean; text: string }
 
 /**
  * Profile's top: who is signed in, then "How you sign in" (the web's D `SignInMethods`): the
- * email (change or add it) and UPT (link or unlink it), each a row with its action. Right after
- * UPT is linked it offers to connect Campus Virtual (the same connection as the Campus Virtual
- * section, passed in).
+ * email (change or add it) and UPT (link or unlink it), each a row with its action. Linking UPT
+ * connects Campus Virtual in the same go (`campusVirtual/afterUpt.ts`); the connection (the
+ * Campus Virtual section's, passed in) says what unlinking also drops.
  */
 export function AccountSection({
   campusVirtual,
@@ -37,7 +37,6 @@ export function AccountSection({
   const link = useLinkUpt()
   const unlink = useUnlinkUpt()
   const [message, setMessage] = useState<Message | null>(null)
-  const [justLinked, setJustLinked] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const upt = uptIdentity(me.data)
   const email = me.data?.email ?? null
@@ -60,7 +59,6 @@ export function AccountSection({
     link.mutate(undefined, {
       onSuccess: (linked) => {
         if (!linked) return // closed Microsoft's page
-        setJustLinked(true)
         setMessage({ ok: true, text: t('account.upt.linked') })
       },
       onError: (error) => setMessage({ ok: false, text: linkFailure(error) }),
@@ -70,7 +68,6 @@ export function AccountSection({
   const unlinkNow = () => {
     setConfirming(false)
     setMessage(null)
-    setJustLinked(false)
     unlink.mutate(undefined, {
       onSuccess: () => setMessage({ ok: true, text: t('account.upt.unlinked') }),
       onError: (error) =>
@@ -88,10 +85,6 @@ export function AccountSection({
     })
   }
 
-  const offerCampusVirtual =
-    justLinked &&
-    upt !== null &&
-    (campusVirtual.state.status === 'disconnected' || campusVirtual.state.status === 'connecting')
   const campusVirtualConnected =
     campusVirtual.state.status === 'connected' || campusVirtual.state.status === 'expired'
 
@@ -144,23 +137,6 @@ export function AccountSection({
             dismissLabel={t('common.dismiss')}
           >
             {message.text}
-          </Banner>
-        ) : null}
-        {offerCampusVirtual ? (
-          <Banner
-            tone="info"
-            icon="school"
-            action={
-              <Button
-                label={t('campusVirtual.connect')}
-                variant="text"
-                size="sm"
-                loading={campusVirtual.state.status === 'connecting'}
-                onPress={() => void campusVirtual.connect()}
-              />
-            }
-          >
-            {t('account.offerCampusVirtual')}
           </Banner>
         ) : null}
       </View>

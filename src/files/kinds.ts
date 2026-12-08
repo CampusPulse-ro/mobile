@@ -1,7 +1,18 @@
 import { extensionOf } from '@/activity/checks'
 
 /** Which viewer shows a file (the web's `files/kinds.ts`; `courses-ux/04` §4.1). */
-export type ViewerKind = 'pdf' | 'image' | 'video' | 'audio' | 'text' | 'markdown' | 'csv' | 'other'
+export type ViewerKind =
+  | 'pdf'
+  | 'image'
+  | 'video'
+  | 'audio'
+  | 'text'
+  | 'markdown'
+  | 'csv'
+  /** Word, PowerPoint, Excel, OpenDocument and RTF: a PDF made by CampusPulse's converter. */
+  | 'office'
+  | 'archive'
+  | 'other'
 
 const BY_EXTENSION: Record<string, ViewerKind> = {
   pdf: 'pdf',
@@ -33,6 +44,42 @@ const BY_EXTENSION: Record<string, ViewerKind> = {
   markdown: 'markdown',
   csv: 'csv',
   tsv: 'csv',
+  doc: 'office',
+  docx: 'office',
+  odt: 'office',
+  rtf: 'office',
+  ppt: 'office',
+  pptx: 'office',
+  odp: 'office',
+  xls: 'office',
+  xlsx: 'office',
+  ods: 'office',
+  zip: 'archive',
+}
+
+/** What an office file is, for the converter's waiting line ("Preparing the slides"). */
+export function officeShape(name: string): 'slides' | 'doc' {
+  const ext = extensionOf(name).slice(1)
+  return ext === 'ppt' || ext === 'pptx' || ext === 'odp' ? 'slides' : 'doc'
+}
+
+/** The program a converted file came from ("converted from PowerPoint"). */
+export function officeSource(name: string): string {
+  switch (extensionOf(name).slice(1)) {
+    case 'doc':
+    case 'docx':
+      return 'Word'
+    case 'ppt':
+    case 'pptx':
+      return 'PowerPoint'
+    case 'xls':
+    case 'xlsx':
+      return 'Excel'
+    case 'rtf':
+      return 'RTF'
+    default:
+      return 'OpenDocument'
+  }
 }
 
 /**
