@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRouter } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, StyleSheet, View } from 'react-native'
 
 import { problemType } from '@/api/client'
 import {
@@ -22,12 +23,26 @@ import { SwitchRow } from '@/components/Switch'
 import { Text } from '@/components/Text'
 import { TextField } from '@/components/TextField'
 import { haptic } from '@/design/haptics'
+import { deviceAvailable } from '@/device'
+import { safeName } from '@/files/store'
 import { color, radius, space, type } from '@/theme'
 
 import { countWords, fileProblems, setProblems } from '../checks'
 import { fileIcon } from '../FileRow'
-import { pickFiles, type StagedFile } from '../pickFiles'
 import { useAssignmentText, type Outcome } from '../text'
+import { rowOffer, scanFirst, setOffers, type Offer } from './offers'
+import { pickFrom, recoverPicked, type Source } from './sources'
+import { AddSheet, OfferStrip, runOffer, StagedRow, useFailureText } from './Staged'
+import {
+  addFiles,
+  clearStage,
+  removeFile,
+  setRemoved as storeRemoved,
+  setText,
+  stageKey,
+  undoConversion,
+  useStage,
+} from './staging'
 
 type Confirm = { kind: 'save'; title: string; lines: string[] } | { kind: 'grade' | 'gradeFinal' }
 
@@ -57,9 +72,15 @@ export function Actions({
   const queryClient = useQueryClient()
   const { assignment: rules, submission, actions } = detail
 
-  const [draft, setDraft] = useState<string | null>(null)
-  const [added, setAdded] = useState<StagedFile[]>([])
-  const [removed, setRemoved] = useState<string[]>([])
+  // What the student is putting together lives in the stage: on the phone, across restarts.
+  const key = stageKey(courseId, rules.id)
+  const stage = useStage(key)
+  const draft = stage.text
+  const setDraft = (text: string | null) => setText(key, text)
+  const added = stage.files
+  const removed = stage.removed
+  const setRemoved = (change: (ids: string[]) => string[]) => storeRemoved(key, change(removed))
+  const [adding, setAdding] = useState(false)
   const [accepted, setAccepted] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
@@ -93,9 +114,7 @@ export function Actions({
   const values = { name: rules.name, course }
 
   const reset = () => {
-    setDraft(null)
-    setAdded([])
-    setRemoved([])
+    clearStage(key)
     setAccepted(false)
     setPickerNote(null)
   }
@@ -241,19 +260,48 @@ export function Actions({
     }
   }
 
-  const choose = async () => {
+  /** From a source into the stage; a newly added file that fails a check buzzes. */
+  const choose = async (source: Source) => {
+    setAdding(false)
     setPickerNote(null)
-    const result = await pickFiles()
+    const result = await pickFrom(
+      source,
+      { scan: t('assign.source.scanName'), photo: t('assign.source.photoName') },
+      key,
+    )
     if (result.kind === 'unavailable') setPickerNote(t('assignments.edit.pickerUnavailable'))
+    else if (result.kind === 'denied') setPickerNote(t('assign.source.cameraDenied'))
     else if (result.kind === 'failed') setPickerNote(t('assignments.edit.pickerFailed'))
     else if (result.kind === 'picked') {
-      // A file picked again under the same name replaces the earlier pick.
-      setAdded((current) => [
-        ...current.filter((file) => !result.files.some((next) => next.name === file.name)),
-        ...result.files,
-      ])
+      const made = addFiles(key, result.files)
+      const all = [
+        ...kept,
+        ...stage.files.filter((f) => !made.some((m) => m.name === f.name)),
+        ...made,
+      ]
+      if (made.some((file) => fileProblems(file, all, rules).length > 0)) haptic('reject')
     }
   }
+
+  // A photo taken or picked while Android ended the app comes back here.
+  useEffect(() => {
+    void recoverPicked(key, { photo: t('assign.source.photoName') })
+  }, [key, t])
+
+  const router = useRouter()
+  const failureText = useFailureText()
+  const zipName = safeName(t('assign.zipName', { name: rules.name }))
+  const offer = async (o: Offer) => {
+    if (await runOffer(key, stage, o, zipName))
+      AccessibilityInfo.announceForAccessibility(t('assign.convertedNotice'))
+    else haptic('reject')
+  }
+  const preview = (file: { uri: string; name: string; mimeType: string }) =>
+    router.push({
+      pathname: '/file/[fileId]',
+      params: { fileId: 'staged', src: file.uri, name: file.name, mime: file.mimeType, local: '1' },
+    })
+  const offers = rules.files ? setOffers(added, rules, kept.length) : []
 
   const outcomeBanner = outcome ? (
     <Banner
@@ -355,31 +403,64 @@ export function Actions({
                   />
                 )
               })}
+              {stage.restored ? (
+                <Text style={[type.bodyM, styles.muted]}>{t('assign.restored')}</Text>
+              ) : null}
+              {offers.map((o) => (
+                <OfferStrip
+                  key={o.kind}
+                  lead={
+                    o.kind === 'zip'
+                      ? t('assign.offerZip', {
+                          count: kept.length + added.length,
+                          allowed: t('assign.allowed', { count: rules.files?.maxFiles ?? 0 }),
+                        })
+                      : o.kind === 'pdfsToPdf'
+                        ? t('assign.offerPdfs', {
+                            count: o.ids.length,
+                            allowed: t('assign.allowed', { count: rules.files?.maxFiles ?? 0 }),
+                          })
+                        : t('assign.offerImages', { count: o.ids.length })
+                  }
+                  offer={o}
+                  disabled={busy || stage.converting.length > 0}
+                  onOffer={(next) => void offer(next)}
+                />
+              ))}
               {added.map((file, index) => (
-                <EditFileRow
-                  key={file.uri}
-                  name={file.name}
-                  supporting={[
-                    t('assignments.edit.newFile'),
-                    file.size !== null ? text.size(file.size) : t('assignments.edit.sizeUnknown'),
-                  ].join(' · ')}
+                <StagedRow
+                  key={file.id}
+                  stageKey={key}
+                  file={file}
+                  index={index}
+                  total={added.length}
                   problems={(perFile[index] ?? []).map(text.fileProblem)}
-                  disabled={busy}
-                  action={{
-                    icon: 'close',
-                    label: t('assignments.edit.removeFile', { name: file.name }),
-                    onPress: () =>
-                      setAdded((current) => current.filter((other) => other.uri !== file.uri)),
+                  offer={rules.files ? rowOffer(file, rules, perFile[index] ?? []) : null}
+                  converting={stage.converting.includes(file.id)}
+                  failure={
+                    stage.failed?.ids.includes(file.id)
+                      ? failureText(stage.failed.reason, file.name)
+                      : null
+                  }
+                  disabled={busy || stage.converting.length > 0}
+                  onOffer={(next) => void offer(next)}
+                  onUndo={() => {
+                    undoConversion(key, file.id)
+                    AccessibilityInfo.announceForAccessibility(
+                      t('assign.undone', { name: file.name }),
+                    )
                   }}
+                  onRemove={() => removeFile(key, file.id)}
+                  onPreview={() => preview(file)}
                 />
               ))}
               <View style={styles.start}>
                 <Button
                   label={t('assignments.edit.addFiles')}
-                  icon="attachFile"
+                  icon="add"
                   variant="tonal"
                   disabled={busy}
-                  onPress={() => void choose()}
+                  onPress={() => setAdding(true)}
                 />
               </View>
               {pickerNote ? (
@@ -467,6 +548,13 @@ export function Actions({
         </View>
       ) : null}
 
+      <AddSheet
+        open={adding}
+        scanFirst={scanFirst(rules)}
+        canScan={deviceAvailable}
+        onClose={() => setAdding(false)}
+        onPick={(source) => void choose(source)}
+      />
       <Dialog
         open={confirm !== null}
         onClose={() => setConfirm(null)}
