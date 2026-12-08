@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
@@ -7,12 +6,10 @@ import { extensionOf } from '@/activity/checks'
 import { htmlToText, moodleText } from '@/activity/html'
 import { DATE_WORDS, useKindLabel } from '@/activity/parts'
 import { useAssignmentText } from '@/activity/text'
-import { fileLink } from '@/campusVirtual/api'
 import { Icon } from '@/components/Icon'
 import { ListItem } from '@/components/List'
 import { openLink } from '@/components/openLink'
-import { LoadingIndicator } from '@/components/Shape'
-import { useSnackbar } from '@/components/Snackbar'
+import { useOpenFile } from '@/files/open'
 import { Text } from '@/components/Text'
 import { useDueLabel, useRelativeDue } from '@/i18n/due'
 import { color, radius, space, type } from '@/theme'
@@ -27,19 +24,18 @@ const cleanLabel = (label: string) => moodleText(label).replace(/[:：]\s*$/, ''
 /**
  * One item of a course page (the web's `ItemRow`): its kind or file type, its name, and what to
  * know before opening it (a file's type and size, a link's place, the next date, why it's not
- * available yet). A file opens (through the API's signed link until the viewers come), a link in
- * the browser, an activity on its screen; a label is its text, in place.
+ * available yet). A file opens in the app's viewer, a link in the browser, an activity on its
+ * screen; a label is its text, in place.
  */
 export function ItemRow({ item }: { item: Item }) {
   const { t } = useTranslation()
   const router = useRouter()
-  const snackbar = useSnackbar()
+  const openFile = useOpenFile()
   const kind = useKindLabel()
   const text = useAssignmentText()
   const relative = useRelativeDue()
   const dueLabel = useDueLabel()
   const now = useNow().getTime()
-  const [opening, setOpening] = useState(false)
 
   if (item.modName === 'label') {
     const body = htmlToText(item.html ?? '')
@@ -83,18 +79,10 @@ export function ItemRow({ item }: { item: Item }) {
           ? dateLine(date)
           : kind(item.modName)
 
-  const open = async () => {
+  const open = () => {
     if (!item.available) return
     if (file) {
-      if (opening) return
-      setOpening(true)
-      try {
-        openLink(await fileLink(file.fileId))
-      } catch {
-        snackbar(t('activity.fileFailed'))
-      } finally {
-        setOpening(false)
-      }
+      openFile(file, item.cvUrl)
       return
     }
     if (item.link) {
@@ -104,9 +92,7 @@ export function ItemRow({ item }: { item: Item }) {
     router.push({ pathname: '/activity/[cmid]', params: { cmid: String(item.cmid) } })
   }
 
-  const trailing = opening ? (
-    <LoadingIndicator size={24} contained={false} tint={color.primary} />
-  ) : item.isNew ? (
+  const trailing = item.isNew ? (
     <View style={styles.new}>
       <Text style={[type.labelS, styles.newText]}>{t('course.new')}</Text>
     </View>
@@ -125,8 +111,8 @@ export function ItemRow({ item }: { item: Item }) {
       supporting={supporting}
       trailing={trailing}
       past={!item.available}
-      onPress={item.available ? () => void open() : undefined}
-      accessibilityRole={item.link || file ? 'link' : 'button'}
+      onPress={item.available ? open : undefined}
+      accessibilityRole={item.link ? 'link' : 'button'}
       accessibilityLabel={[
         item.name,
         file || supporting === kind(item.modName) ? null : kind(item.modName),

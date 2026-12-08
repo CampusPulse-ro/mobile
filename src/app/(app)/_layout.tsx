@@ -31,6 +31,7 @@ export default function AppLayout() {
             : 'slide_from_right',
         })}
       />
+      <Stack.Screen name="file/[fileId]" options={{ animation: 'slide_from_right' }} />
     </Stack>
   )
 }

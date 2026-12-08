@@ -1,0 +1,278 @@
+import { File } from 'expo-file-system'
+import { StatusBar } from 'expo-status-bar'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, View } from 'react-native'
+import Animated, { FadeIn, FadeOut, useSharedValue } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+import { useAssignmentText } from '@/activity/text'
+import { Button, IconButton } from '@/components/Button'
+import { EmptyState } from '@/components/EmptyState'
+import { MenuButton, type MenuItem } from '@/components/Menu'
+import { openLink } from '@/components/openLink'
+import { LoadingIndicator } from '@/components/Shape'
+import { useSnackbarOffset } from '@/components/Snackbar'
+import { Text } from '@/components/Text'
+import { BAR, TopAppBar } from '@/components/TopAppBar'
+import { fileTypeOf } from '@/courses/model'
+import { useFileActions } from '@/files/actions'
+import { STREAMED, viewerOf } from '@/files/kinds'
+import type { FileParams } from '@/files/open'
+import type { FileRef } from '@/files/store'
+import { useFileSource } from '@/files/useFileSource'
+import { CsvView } from '@/files/viewers/CsvView'
+import { FileCard } from '@/files/viewers/FileCard'
+import { ImageView } from '@/files/viewers/ImageView'
+import { MarkdownView } from '@/files/viewers/MarkdownView'
+import { AudioFile, VideoFile } from '@/files/viewers/MediaView'
+import { PdfView } from '@/files/viewers/PdfView'
+import { TextView } from '@/files/viewers/TextView'
+import { useDateTimeFormat } from '@/i18n/format'
+import { color, space, type } from '@/theme'
+
+/** The toolbar's height above the bottom edge: snackbars sit over it. */
+const TOOLBAR_SPACE = 72
+
+/**
+ * A Campus Virtual file in the app (`mobile-d/04` §4.2), `/file/<fileId>`: a small bar with the
+ * name, what it is ("PDF, 340 KB, updated 3 Dec") and whether it came from the phone, **Share**,
+ * and ⋮ (**Open with…**, **Save to Downloads**, **Open on Campus Virtual**); under it the type's
+ * viewer on a black canvas. A file opened once is kept, so it opens again at once and offline.
+ */
+export default function FileScreen() {
+  const { t } = useTranslation()
+  const router = useRouter()
+  const insets = useSafeAreaInsets()
+  const text = useAssignmentText()
+  const format = useDateTimeFormat()
+  const params = useLocalSearchParams<FileParams>()
+  useSnackbarOffset(TOOLBAR_SPACE)
+
+  const sizeParam = Number(params.size)
+  const file: FileRef = {
+    fileId: params.fileId ?? '',
+    name: params.name || t('file.untitled'),
+    mimeType: params.mime ?? null,
+    size: Number.isFinite(sizeParam) && params.size ? sizeParam : null,
+    modifiedAt: params.modified ?? null,
+  }
+  const kind = viewerOf(file.name, file.mimeType)
+  const source = useFileSource(
+    file,
+    kind === 'other' ? 'none' : STREAMED.has(kind) ? 'stream' : 'whole',
+  )
+  const ready = source.state === 'ready' ? source.uri : null
+  const actions = useFileActions(file, ready)
+  // The viewer couldn't show what it was given (a broken or protected file): the card instead.
+  const [broken, setBroken] = useState(false)
+  const onFailed = useCallback(() => setBroken(true), [])
+  // An image's single tap hides the bar (and the status bar), the Photos idiom.
+  const [chrome, setChrome] = useState(true)
+  const solid = useSharedValue(8)
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/'))
+
+  const modified = file.modifiedAt ? Date.parse(file.modifiedAt) : NaN
+  // A file opened from a search result comes without its size: the phone's copy has it.
+  const size = file.size ?? (ready ? new File(ready).size : null)
+  const meta = [
+    t(`course.fileType.${fileTypeOf(file.name, file.mimeType)}`),
+    size ? text.size(size) : null,
+    Number.isNaN(modified) ? null : t('file.updated', { date: format.dayMonth(modified) }),
+  ]
+    .filter(Boolean)
+    .join(', ')
+  const fromPhone = source.state === 'ready' && source.fromDevice
+
+  const menu: MenuItem[] = [
+    { icon: 'apps', label: t('file.openWith'), onPress: actions.openWith },
+    { icon: 'download', label: t('file.saveToDownloads'), onPress: actions.saveToDownloads },
+  ]
+  if (params.cv) {
+    const cv = params.cv
+    menu.push({ icon: 'openInNew', label: t('file.openOnCv'), onPress: () => openLink(cv) })
+  }
+
+  const top = insets.top + BAR
+  let body
+  if (source.state === 'opening') body = <Opening progress={source.progress} />
+  else if (source.state === 'offline')
+    body = (
+      <Centered>
+        <EmptyState icon="cloudOff" title={t('file.offlineTitle')}>
+          {t('file.notOnPhone')}
+        </EmptyState>
+      </Centered>
+    )
+  else if (source.state === 'gone')
+    body = (
+      <Centered>
+        <EmptyState icon="search" title={t('file.goneTitle')}>
+          {t('file.gone')}
+        </EmptyState>
+      </Centered>
+    )
+  else if (source.state === 'failed')
+    body = (
+      <Centered>
+        <EmptyState
+          icon="error"
+          title={t('file.unreadable')}
+          action={<Button label={t('file.retry')} variant="tonal" onPress={source.retry} />}
+        />
+      </Centered>
+    )
+  else if (broken || source.state === 'later' || kind === 'other')
+    body = (
+      <FileCard
+        file={file}
+        meta={meta}
+        top={top}
+        message={broken ? t('file.cantOpen') : undefined}
+        actions={actions}
+      />
+    )
+  else {
+    const uri = source.uri
+    const renew = source.state === 'stream' ? source.renew : null
+    switch (kind) {
+      case 'pdf':
+        body = <PdfView fileId={file.fileId} uri={uri} top={top} onFailed={onFailed} />
+        break
+      case 'image':
+        body = (
+          <ImageView
+            uri={uri}
+            name={file.name}
+            onTap={() => setChrome(!chrome)}
+            onClose={back}
+            onFailed={onFailed}
+          />
+        )
+        break
+      case 'video':
+        body = (
+          <VideoFile fileId={file.fileId} uri={uri} renew={renew} top={top} onFailed={onFailed} />
+        )
+        break
+      case 'audio':
+        body = (
+          <View style={[styles.page, { paddingTop: top }]}>
+            <AudioFile
+              fileId={file.fileId}
+              name={file.name}
+              uri={uri}
+              renew={renew}
+              onFailed={onFailed}
+            />
+          </View>
+        )
+        break
+      case 'markdown':
+        body = <MarkdownView uri={uri} top={top} onFailed={onFailed} />
+        break
+      case 'csv':
+        body = <CsvView uri={uri} top={top} onFailed={onFailed} />
+        break
+      default:
+        body = <TextView name={file.name} uri={uri} top={top} onFailed={onFailed} />
+    }
+  }
+
+  const shown = chrome || kind !== 'image'
+  return (
+    <View style={styles.screen}>
+      <StatusBar hidden={!shown} />
+      {body}
+      {shown ? (
+        <Animated.View
+          entering={FadeIn.duration(150)}
+          exiting={FadeOut.duration(150)}
+          style={[styles.barBox, { height: top }]}
+        >
+          <TopAppBar
+            title={file.name}
+            scrollY={solid}
+            onBack={back}
+            backLabel={t('nav.back')}
+            center={
+              <View>
+                <Text
+                  style={[type.titleM, styles.ink]}
+                  numberOfLines={1}
+                  accessibilityRole="header"
+                  maxFontSizeMultiplier={1.4}
+                >
+                  {file.name}
+                </Text>
+                <Text
+                  style={[type.bodyS, styles.muted]}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.4}
+                >
+                  {fromPhone ? `${meta} · ${t('file.fromPhone')}` : meta}
+                </Text>
+              </View>
+            }
+            actions={
+              <>
+                {actions.busy ? (
+                  <View style={styles.busy}>
+                    <LoadingIndicator size={24} contained={false} tint={color.primary} />
+                  </View>
+                ) : (
+                  <IconButton icon="share" label={t('file.share')} onPress={actions.share} />
+                )}
+                <MenuButton label={t('file.more')} items={menu} />
+              </>
+            }
+          />
+        </Animated.View>
+      ) : null}
+    </View>
+  )
+}
+
+function Centered({ children }: { children: ReactNode }) {
+  return <View style={styles.centered}>{children}</View>
+}
+
+/** Reading the file: the shape loader after 400 ms (a kept file is there before), then how far. */
+function Opening({ progress }: { progress: number | null }) {
+  const { t } = useTranslation()
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), 400)
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    <View style={styles.centered} accessible accessibilityLabel={t('file.loading')}>
+      {late ? (
+        <>
+          <LoadingIndicator />
+          {progress !== null && progress > 0 ? (
+            <Text style={[type.labelL, styles.muted]}>{`${Math.round(progress * 100)} %`}</Text>
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: color.surfaceContainerLowest },
+  page: { flex: 1, backgroundColor: color.surface },
+  barBox: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.md,
+    paddingHorizontal: space.xl,
+  },
+  ink: { color: color.onSurface },
+  muted: { color: color.onSurfaceVariant },
+  busy: { width: 40, alignItems: 'center' },
+})

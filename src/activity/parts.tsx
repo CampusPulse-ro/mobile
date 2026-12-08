@@ -218,7 +218,7 @@ export function WhenList({
 
 /**
  * The activity's description (Campus Virtual's HTML as plain text until the app renders HTML):
- * long ones show the start, then More. Its files below, each opening in the browser.
+ * long ones show the start, then More. Its files below, each opening in the app's viewer.
  */
 export function Description({ activity }: { activity: CvActivity }) {
   const { t } = useTranslation()
@@ -258,7 +258,15 @@ export function Description({ activity }: { activity: CvActivity }) {
           <SectionTitle>{t('activity.files')}</SectionTitle>
           <List>
             {files.map((file) => (
-              <FileRow key={file.fileId} name={file.name} bytes={file.size} fileId={file.fileId} />
+              <FileRow
+                key={file.fileId}
+                name={file.name}
+                bytes={file.size}
+                fileId={file.fileId}
+                mimeType={file.mimeType}
+                modifiedAt={file.modifiedAt}
+                cvUrl={activity.cvUrl}
+              />
             ))}
           </List>
         </>

@@ -16,6 +16,7 @@ import { AboutSection } from '@/profile/AboutSection'
 import { AccountSection } from '@/profile/AccountSection'
 import { CampusVirtualSection } from '@/profile/CampusVirtualSection'
 import { DeleteAccount } from '@/profile/DeleteAccount'
+import { FilesSection } from '@/profile/FilesSection'
 import { RemindersSection } from '@/profile/RemindersSection'
 import { TimetableSection } from '@/profile/TimetableSection'
 import { unregisterPush } from '@/push'
@@ -23,7 +24,8 @@ import { color, space, type } from '@/theme'
 
 /**
  * Profile, in D (the web's `ProfilePage`, phone size): who is signed in and how they sign in, the
- * timetable, class reminders, Campus Virtual, language, about the app, sign out, delete account.
+ * timetable, class reminders, Campus Virtual, files on this phone, language, about the app, sign
+ * out, delete account.
  * It grows out of the avatar and goes back into it (the Flight layer).
  */
 export default function ProfileScreen() {
@@ -50,6 +52,7 @@ export default function ProfileScreen() {
           <TimetableSection />
           <RemindersSection />
           <CampusVirtualSection campusVirtual={campusVirtual} />
+          <FilesSection />
           <SectionTitle>{t('profile.language')}</SectionTitle>
           <View style={styles.language}>
             <LanguageSwitch />
