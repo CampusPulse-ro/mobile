@@ -16,6 +16,8 @@ export type FileParams = {
   entry?: string
   src?: string
   zip?: string
+  /** `1`: `src` is a file staged on the phone for a hand-in, shown as it is. */
+  local?: string
 }
 
 export function fileParams(

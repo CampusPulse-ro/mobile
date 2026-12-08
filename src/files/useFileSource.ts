@@ -122,7 +122,7 @@ export async function saveFile(
     const source = new File(from)
     if (source.exists) {
       const temp = tempFor(ref)
-      source.copy(temp)
+      source.copySync(temp)
       place(ref, temp, 'saved', courseId)
       return
     }

@@ -62,26 +62,36 @@ export default function FileScreen() {
   // Virtual file: no Save for offline, no Campus Virtual page.
   const entry = params.entry && params.src ? params.entry : null
   const entryName = entry ? (entry.split('/').pop() ?? entry) : null
-  const file: FileRef = entry
+  // A file staged for a hand-in (not sent yet): shown from the phone as it is.
+  const local = !entry && params.local === '1' && params.src ? params.src : null
+  const file: FileRef = local
     ? {
-        fileId: `${params.fileId ?? ''}::${entry}`,
-        name: entryName ?? t('file.untitled'),
-        mimeType: null,
+        fileId: `local:${params.name ?? ''}`,
+        name: params.name || t('file.untitled'),
+        mimeType: params.mime ?? null,
         size: null,
         modifiedAt: null,
       }
-    : {
-        fileId: params.fileId ?? '',
-        name: params.name || t('file.untitled'),
-        mimeType: params.mime ?? null,
-        size: Number.isFinite(sizeParam) && params.size ? sizeParam : null,
-        modifiedAt: params.modified ?? null,
-      }
+    : entry
+      ? {
+          fileId: `${params.fileId ?? ''}::${entry}`,
+          name: entryName ?? t('file.untitled'),
+          mimeType: null,
+          size: null,
+          modifiedAt: null,
+        }
+      : {
+          fileId: params.fileId ?? '',
+          name: params.name || t('file.untitled'),
+          mimeType: params.mime ?? null,
+          size: Number.isFinite(sizeParam) && params.size ? sizeParam : null,
+          modifiedAt: params.modified ?? null,
+        }
   const kind = viewerOf(file.name, file.mimeType)
-  const office = kind === 'office' && !entry
+  const office = kind === 'office' && !entry && !local
   const source = useFileSource(
     file,
-    entry || kind === 'other' || kind === 'office'
+    entry || local || kind === 'other' || kind === 'office'
       ? 'none'
       : STREAMED.has(kind)
         ? 'stream'
@@ -89,14 +99,16 @@ export default function FileScreen() {
   )
   const inZip = useEntrySource(entry ? (params.src ?? null) : null, entry)
   const preview = usePreview(file, office)
-  const ready = entry
-    ? inZip.state === 'ready'
-      ? inZip.uri
-      : null
-    : source.state === 'ready'
-      ? source.uri
-      : null
-  const actions = useFileActions(file, ready, { local: entry !== null })
+  const ready = local
+    ? local
+    : entry
+      ? inZip.state === 'ready'
+        ? inZip.uri
+        : null
+      : source.state === 'ready'
+        ? source.uri
+        : null
+  const actions = useFileActions(file, ready, { local: entry !== null || local !== null })
   const pdf = previewRefOf(file)
   const pdfActions = useFileActions(pdf, preview.state === 'ready' ? preview.uri : null, {
     local: true,
@@ -139,13 +151,15 @@ export default function FileScreen() {
     (source.state === 'ready' && source.fromDevice) ||
     (preview.state === 'ready' && preview.fromDevice)
   const older = source.state === 'ready' && !olderGone ? source.older : null
-  const where = entry
-    ? t('file.inZip', { name: params.zip ?? '' })
-    : saved
-      ? t('file.savedOnPhone')
-      : fromPhone
-        ? t('file.fromPhone')
-        : null
+  const where = local
+    ? t('file.notSent')
+    : entry
+      ? t('file.inZip', { name: params.zip ?? '' })
+      : saved
+        ? t('file.savedOnPhone')
+        : fromPhone
+          ? t('file.fromPhone')
+          : null
 
   /** Save for offline, or no longer (with Undo: the copy stays on the phone either way). */
   const toggleSave = async () => {
@@ -179,7 +193,7 @@ export default function FileScreen() {
       label: t('file.savePdfToDownloads'),
       onPress: pdfActions.saveToDownloads,
     })
-  if (params.cv && !entry) {
+  if (params.cv && !entry && !local) {
     const cv = params.cv
     menu.push({ icon: 'openInNew', label: t('file.openOnCv'), onPress: () => openLink(cv) })
   }
@@ -209,7 +223,8 @@ export default function FileScreen() {
   )
 
   let body
-  if (entry && kind === 'office') body = card(t('file.officeInArchive'))
+  if (local && kind === 'office') body = card(t('file.officeStaged'))
+  else if (entry && kind === 'office') body = card(t('file.officeInArchive'))
   else if (entry && inZip.state === 'opening') body = <Opening progress={null} />
   else if (entry && inZip.state === 'failed')
     body = card(inZip.reason === 'encrypted' ? t('file.zipPassword') : t('file.cantOpen'))
@@ -232,9 +247,10 @@ export default function FileScreen() {
           onSave={actions.saveToDownloads}
         />
       )
-  } else if (!entry && source.state === 'opening') body = <Opening progress={source.progress} />
-  else if (!entry && source.state === 'offline') body = offline
-  else if (!entry && source.state === 'gone')
+  } else if (!entry && !local && source.state === 'opening')
+    body = <Opening progress={source.progress} />
+  else if (!entry && !local && source.state === 'offline') body = offline
+  else if (!entry && !local && source.state === 'gone')
     body = (
       <Centered>
         <EmptyState icon="search" title={t('file.goneTitle')}>
@@ -242,12 +258,12 @@ export default function FileScreen() {
         </EmptyState>
       </Centered>
     )
-  else if (!entry && source.state === 'failed') body = failed(source.retry)
-  else if (broken || kind === 'other' || (!entry && source.state === 'later'))
+  else if (!entry && !local && source.state === 'failed') body = failed(source.retry)
+  else if (broken || kind === 'other' || (!entry && !local && source.state === 'later'))
     body = card(broken ? t('file.cantOpen') : undefined)
   else {
     const uri = ready ?? (source.state === 'stream' ? source.uri : '')
-    const renew = !entry && source.state === 'stream' ? source.renew : null
+    const renew = !entry && !local && source.state === 'stream' ? source.renew : null
     switch (kind) {
       case 'pdf':
         body = <PdfView fileId={file.fileId} uri={uri} top={top} onFailed={onFailed} />
@@ -332,7 +348,7 @@ export default function FileScreen() {
             }
             actions={
               <>
-                {entry ? null : saving ? (
+                {entry || local ? null : saving ? (
                   <View style={styles.busy}>
                     <LoadingIndicator size={24} contained={false} tint={color.primary} />
                   </View>
