@@ -5,18 +5,17 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 
 import { useMe } from '@/auth'
 import { UptNudge } from '@/auth/UptNudge'
-import type { Deadline } from '@/campusVirtual'
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
 import { TabHeader } from '@/components/TabHeader'
 import { Button, Screen } from '@/components/ui'
 import {
   CampusVirtualLine,
-  DeadlineSheet,
   doneList,
   dueList,
   DueRow,
   ManualDeadlineSheet,
   ManualProblem,
+  openCampusVirtualDeadline,
   useDeadlines,
   useManualDeadlines,
   type DueItem,
@@ -40,7 +39,6 @@ export default function DeadlinesScreen() {
   const manual = useManualDeadlines()
   const [showDone, setShowDone] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
-  const [openCampusVirtual, setOpenCampusVirtual] = useState<Deadline | null>(null)
   const [openManualId, setOpenManualId] = useState<string | null>(null)
   // The sheet shows the cached copy, so marking it done here shows on the list at once.
   const openManual: ManualDeadline | null =
@@ -54,7 +52,7 @@ export default function DeadlinesScreen() {
 
   const open = (item: DueItem) => {
     if (item.kind === 'manual') setOpenManualId(item.deadline.id)
-    else setOpenCampusVirtual(item.deadline)
+    else openCampusVirtualDeadline(router, item.deadline)
   }
 
   const upcoming = dueList(campusVirtual.data, manual.data)
@@ -78,7 +76,7 @@ export default function DeadlinesScreen() {
   } else if (upcoming.length === 0 && done.length === 0) {
     // "No deadlines" only once both sources have answered, or a late one could contradict it.
     body =
-      manual.isPending || campusVirtual.isPending ? (
+      manual.isPending || campusVirtual.pending ? (
         <LoadingState />
       ) : (
         <EmptyState title={t('deadlines.screen.empty')} about={t('deadlines.screen.emptyAbout')} />
@@ -130,7 +128,6 @@ export default function DeadlinesScreen() {
         <CampusVirtualLine campusVirtual={campusVirtual} uptLinked={me.data?.uptLinked} />
         {body}
       </ScrollView>
-      <DeadlineSheet deadline={openCampusVirtual} onClose={() => setOpenCampusVirtual(null)} />
       <ManualDeadlineSheet deadline={openManual} onClose={() => setOpenManualId(null)} />
     </Screen>
   )

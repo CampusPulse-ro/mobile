@@ -12,6 +12,8 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
 import en from './en.json'
+// Before i18next makes its plural rules (Hermes has none).
+import './plural'
 import roJson from './ro.json'
 
 // ro.json has every key of en.json (this line), and no key that en.json lacks (the next):

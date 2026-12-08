@@ -40,3 +40,16 @@ export const previewBuild: boolean = __DEV__ || apiBase === STAGE_API || LOCAL_A
 
 /** The privacy policy, on the web app (the same text for every build). */
 export const privacyUrl = 'https://campuspulse.thorsp.net/privacy'
+
+/**
+ * Campus Virtual (Moodle) for this build: UPT's cv.upt.ro and its Microsoft sign-in (issuer 6),
+ * unless `EXPO_PUBLIC_CAMPUS_VIRTUAL_URL` names another (a local build points it at the throwaway
+ * Moodle lab, `http://localhost:8095`, whose login page is Moodle's own:
+ * `EXPO_PUBLIC_CAMPUS_VIRTUAL_SSO=` empty). The API talks to the same site.
+ */
+export const campusVirtualUrl: string = (
+  process.env.EXPO_PUBLIC_CAMPUS_VIRTUAL_URL || 'https://cv.upt.ro'
+).replace(/\/+$/, '')
+export const campusVirtualSsoIssuer: string =
+  process.env.EXPO_PUBLIC_CAMPUS_VIRTUAL_SSO ??
+  (process.env.EXPO_PUBLIC_CAMPUS_VIRTUAL_URL ? '' : '6')

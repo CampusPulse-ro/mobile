@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import { ApiError, problemType } from '@/api/client'
-import { BackHeader } from '@/assignments/parts'
 import { useKeyboardOverlap } from '@/components/keyboard'
 import { Button } from '@/components/ui'
 import { color, radius, space, type } from '@/design/legacy'
@@ -18,6 +17,7 @@ import {
   useSettings,
 } from '@/timetable'
 
+import { BackHeader } from './BackHeader'
 import { DueField } from './DueField'
 import { DEADLINE_LIMITS, useSaveDeadline, type ManualDeadline } from './manual'
 

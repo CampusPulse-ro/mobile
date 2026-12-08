@@ -3,10 +3,10 @@ import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { CampusVirtualExpiredError, type Deadline } from '@/campusVirtual'
 import { color, space, type } from '@/design/legacy'
 import { addDays, campusInstant } from '@/timetable/dates'
 
+import type { CampusVirtualDeadlines } from './api'
 import { DueRow } from './DueRow'
 import { dueList, type DueItem, type ManualDeadline } from './manual'
 
@@ -23,7 +23,7 @@ export function DueSoon({
   now,
   onOpen,
 }: {
-  campusVirtual: UseQueryResult<Deadline[] | null>
+  campusVirtual: CampusVirtualDeadlines
   manual: UseQueryResult<ManualDeadline[]>
   uptLinked: boolean | undefined
   today: string
@@ -36,7 +36,7 @@ export function DueSoon({
   const items = dueList(campusVirtual.data, manual.data, until)
 
   let content
-  if (campusVirtual.isPending && manual.isPending) {
+  if (campusVirtual.pending && manual.isPending) {
     content = (
       <View style={styles.line}>
         <ActivityIndicator color={color.inkMuted} />
@@ -45,7 +45,7 @@ export function DueSoon({
     )
   } else if (items.length === 0) {
     // Said only once both sources have answered, or a late one could contradict it.
-    const settled = manual.isSuccess && !campusVirtual.isPending
+    const settled = manual.isSuccess && !campusVirtual.pending
     content = settled ? <Text style={styles.muted}>{t('deadlines.empty')}</Text> : null
   } else {
     content = (
@@ -112,15 +112,14 @@ export function CampusVirtualLine({
   campusVirtual,
   uptLinked,
 }: {
-  campusVirtual: UseQueryResult<Deadline[] | null>
+  campusVirtual: CampusVirtualDeadlines
   uptLinked: boolean | undefined
 }) {
   const { t } = useTranslation()
   const router = useRouter()
-  const { data, error, isError } = campusVirtual
+  const { line } = campusVirtual
 
-  const expired = error instanceof CampusVirtualExpiredError
-  if (expired || (data === null && uptLinked)) {
+  if (line === 'expired' || (line === 'connect' && uptLinked)) {
     return (
       <Pressable
         accessibilityRole="link"
@@ -128,12 +127,12 @@ export function CampusVirtualLine({
         style={({ pressed }) => [styles.line, pressed && styles.pressed]}
       >
         <Text style={styles.muted}>
-          {expired ? t('deadlines.expired') : t('deadlines.connect')}
+          {line === 'expired' ? t('deadlines.expired') : t('deadlines.connect')}
         </Text>
       </Pressable>
     )
   }
-  if (isError) {
+  if (line === 'failed' || line === 'refreshFailed') {
     return (
       <Pressable
         accessibilityRole="button"
@@ -141,7 +140,7 @@ export function CampusVirtualLine({
         style={({ pressed }) => [styles.line, pressed && styles.pressed]}
       >
         <Text style={styles.problem}>
-          {data ? t('deadlines.refreshFailed') : t('deadlines.failed')}
+          {line === 'refreshFailed' ? t('deadlines.refreshFailed') : t('deadlines.failed')}
         </Text>
         <Text style={styles.retry}>{t('deadlines.retry')}</Text>
       </Pressable>

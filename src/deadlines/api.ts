@@ -1,85 +1,53 @@
 /**
- * Campus Virtual deadlines and activity completion as TanStack Query hooks. The calls go straight
- * to Moodle with the student's token (src/campusVirtual), never through our API.
+ * Campus Virtual's deadlines for the lists (Today's "Due soon", Deadlines), through CampusPulse's
+ * API (`src/campusVirtual/api.ts`): read only while the API has a working connection, so a list
+ * never asks for something it would be refused.
  */
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-
+import { useMe } from '@/auth/account'
 import {
-  CampusVirtualExpiredError,
-  getCourseCompletion,
-  getDeadlines,
-  setManualCompletion,
-  type ActivityCompletion,
+  useCampusVirtualDeadlines,
+  useCampusVirtualStatus,
   type Deadline,
-} from '@/campusVirtual'
-import { campusInstant, campusToday } from '@/timetable/dates'
+} from '@/campusVirtual/api'
 
-export const deadlinesKey = ['campusVirtual', 'deadlines'] as const
+/** What a list says about Campus Virtual under its rows, when anything. */
+export type CampusVirtualLineState =
+  | 'none'
+  /** Not connected: connect it (on Profile). */
+  | 'connect'
+  /** Campus Virtual refused the connection's token: connect again. */
+  | 'expired'
+  /** Nothing could be read (no copy to show). */
+  | 'failed'
+  /** A stored copy is shown; reading it again failed. */
+  | 'refreshFailed'
 
-export function completionKey(courseId: number) {
-  return ['campusVirtual', 'completion', courseId] as const
+export type CampusVirtualDeadlines = {
+  /** The deadlines, while connected (a stored copy offline). */
+  data: Deadline[] | undefined
+  /** Still finding out whether there is a connection, or reading its deadlines. */
+  pending: boolean
+  line: CampusVirtualLineState
+  refetch: () => Promise<unknown>
 }
 
-/** Expired never gets better by asking again; anything else gets one more try. */
-function retryUnlessExpired(failureCount: number, error: Error) {
-  return !(error instanceof CampusVirtualExpiredError) && failureCount < 1
-}
+/** Campus Virtual's deadlines from the start of today, with the connection's state for the lists. */
+export function useDeadlines(): CampusVirtualDeadlines {
+  const me = useMe()
+  const status = useCampusVirtualStatus({ enabled: me.data !== undefined })
+  const connected = status.data?.connected === true
+  const deadlines = useCampusVirtualDeadlines({ enabled: connected })
 
-/** The next 14 days of deadlines from the start of today (campus time); null when not connected. */
-export function useDeadlines() {
-  return useQuery({
-    queryKey: deadlinesKey,
-    queryFn: () => getDeadlines(campusInstant(campusToday(), '00:00')),
-    staleTime: 5 * 60_000,
-    retry: retryUnlessExpired,
-  })
-}
+  let line: CampusVirtualLineState = 'none'
+  if (status.data?.status === 'reconnect') line = 'expired'
+  else if (status.data && !status.data.connected) line = 'connect'
+  else if (!status.data && status.isError) line = 'failed'
+  else if (connected && deadlines.isError) line = deadlines.data ? 'refreshFailed' : 'failed'
 
-/** Completion statuses of a course's activities; null when not connected. */
-export function useCourseCompletion(courseId: number | null) {
-  return useQuery({
-    queryKey: completionKey(courseId ?? 0),
-    queryFn: () => (courseId === null ? null : getCourseCompletion(courseId)),
-    enabled: courseId !== null,
-    staleTime: 30_000,
-    retry: retryUnlessExpired,
-  })
-}
-
-/**
- * The course's statuses, read again when the cached ones are older than 30 seconds: what a
- * confirmation is built from.
- */
-export function freshCourseCompletion(
-  queryClient: QueryClient,
-  courseId: number,
-): Promise<ActivityCompletion[] | null> {
-  return queryClient.fetchQuery({
-    queryKey: completionKey(courseId),
-    queryFn: () => getCourseCompletion(courseId),
-    staleTime: 30_000,
-  })
-}
-
-/**
- * Marks an activity done or not done on Campus Virtual (after the student confirmed). Keeps the
- * statuses read after the write and reloads the deadlines, which a completed activity can leave.
- */
-export function useSetCompletion() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({
-      deadline,
-      done,
-      validated,
-    }: {
-      deadline: Deadline
-      done: boolean
-      validated?: { status: ActivityCompletion; readAt: number }
-    }) => setManualCompletion(deadline, done, validated),
-    onSuccess: async (statuses, { deadline }) => {
-      if (deadline.course) queryClient.setQueryData(completionKey(deadline.course.id), statuses)
-      await queryClient.invalidateQueries({ queryKey: deadlinesKey })
-    },
-  })
+  return {
+    data: connected ? deadlines.data : undefined,
+    pending: status.isPending || (connected && deadlines.isPending),
+    line,
+    refetch: () => Promise.all([status.refetch(), connected ? deadlines.refetch() : null]),
+  }
 }

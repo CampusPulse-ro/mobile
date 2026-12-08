@@ -9,14 +9,12 @@
  */
 import { uuid } from 'expo-modules-core'
 
+import { campusVirtualSsoIssuer, campusVirtualUrl } from '@/config'
+
 import { md5 } from './md5'
 
-export const SITE_URL = 'https://cv.upt.ro'
-/**
- * UPT's Microsoft sign-in on Campus Virtual (Moodle's OAuth 2 issuer id): with `oauthsso` the
- * launch skips Moodle's login page and goes straight through Microsoft, as the web app does.
- */
-export const UPT_SSO_ISSUER = 6
+/** This build's Campus Virtual (`src/config.ts`): cv.upt.ro, or the Moodle lab in a local build. */
+export const SITE_URL = campusVirtualUrl
 export const REDIRECT_PREFIX = 'campuspulse://'
 
 /**
@@ -29,10 +27,15 @@ export function newPassport(): string {
   return uuid.v4().replace(/-/g, '')
 }
 
+/**
+ * Campus Virtual's launch page for this passport. With UPT's Microsoft issuer (`oauthsso`) it
+ * skips Moodle's login page and goes straight through Microsoft, as the web app does.
+ */
 export function launchUrl(passport: string): string {
+  const sso = campusVirtualSsoIssuer ? `&oauthsso=${campusVirtualSsoIssuer}` : ''
   return (
     `${SITE_URL}/admin/tool/mobile/launch.php?service=moodle_mobile_app` +
-    `&passport=${encodeURIComponent(passport)}&urlscheme=campuspulse&oauthsso=${UPT_SSO_ISSUER}`
+    `&passport=${encodeURIComponent(passport)}&urlscheme=campuspulse${sso}`
   )
 }
 

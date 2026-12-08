@@ -1,12 +1,12 @@
 /**
- * The student's own deadlines, kept by our API (`/me/deadlines`), next to the Campus Virtual ones
- * (`api.ts`, straight from Moodle). Under the `['me', …]` keys: dropped on sign-out, kept offline.
+ * The student's own deadlines, kept by our API (`/me/deadlines`), next to Campus Virtual's
+ * (`api.ts`, read through the API). Under the `['me', …]` keys: dropped on sign-out, kept offline.
  */
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
-import type { Deadline } from '@/campusVirtual'
+import type { Deadline } from '@/campusVirtual/api'
 
 export type ManualDeadline = components['schemas']['DeadlineResponse']
 

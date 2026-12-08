@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet } from 'react-native'
 
-import { BackHeader } from '@/assignments/parts'
+import { BackHeader } from '@/deadlines/BackHeader'
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
 import { Button, Screen } from '@/components/ui'
 import { useManualDeadlines } from '@/deadlines'

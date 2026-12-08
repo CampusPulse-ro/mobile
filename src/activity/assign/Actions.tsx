@@ -1,0 +1,649 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, View } from 'react-native'
+
+import { problemType } from '@/api/client'
+import {
+  assignmentKey,
+  assignmentsKey,
+  deadlinesKey,
+  freshAssignment,
+  saveSubmission,
+  submitForGrading,
+  type CvAssignmentDetail,
+} from '@/campusVirtual/api'
+import { Banner } from '@/components/Banner'
+import { Button, IconButton } from '@/components/Button'
+import { Dialog } from '@/components/Dialog'
+import { Icon } from '@/components/Icon'
+import { SectionTitle } from '@/components/List'
+import { SwitchRow } from '@/components/Switch'
+import { Text } from '@/components/Text'
+import { TextField } from '@/components/TextField'
+import { haptic } from '@/design/haptics'
+import { color, radius, space, type } from '@/theme'
+
+import { countWords, fileProblems, setProblems } from '../checks'
+import { fileIcon } from '../FileRow'
+import { pickFiles, type StagedFile } from '../pickFiles'
+import { useAssignmentText, type Outcome } from '../text'
+
+type Confirm = { kind: 'save'; title: string; lines: string[] } | { kind: 'grade' | 'gradeFinal' }
+
+/**
+ * Changing the submission and submitting it for grading, only where Campus Virtual's own answer
+ * allows it now (`actions`, which the API works out from Moodle's read and the dates); otherwise
+ * the reason in one line. Edits stay here until saved: the online text, files kept or taken out
+ * (by their ids) and new ones from the system picker, checked against the assignment's rules as
+ * they change.
+ *
+ * Every write starts from a tap, reads the assignment again (when the copy is older than 30 s) and
+ * asks first in a dialog that names the assignment, the course and what changes; submitting for
+ * grading asks twice. The API checks it all again before writing, and answers with Campus
+ * Virtual's re-read, which is what the screen shows afterwards.
+ */
+export function Actions({
+  courseId,
+  detail,
+  now,
+}: {
+  courseId: number
+  detail: CvAssignmentDetail
+  now: number
+}) {
+  const { t } = useTranslation()
+  const text = useAssignmentText()
+  const queryClient = useQueryClient()
+  const { assignment: rules, submission, actions } = detail
+
+  const [draft, setDraft] = useState<string | null>(null)
+  const [added, setAdded] = useState<StagedFile[]>([])
+  const [removed, setRemoved] = useState<string[]>([])
+  const [accepted, setAccepted] = useState(false)
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const [confirm, setConfirm] = useState<Confirm | null>(null)
+  const [step, setStep] = useState<'idle' | 'checking' | 'saving' | 'grading'>('idle')
+  const [pickerNote, setPickerNote] = useState<string | null>(null)
+  const busy = step !== 'idle'
+
+  // What the save would leave on Campus Virtual: the kept files (by id), then the new ones. A file
+  // the API gave no id for can't be kept: a save that sends files replaces it.
+  const filesChanged = added.length > 0 || removed.length > 0
+  const kept = submission.files.filter((f) => f.fileId && !removed.includes(f.fileId))
+  const lost = filesChanged ? submission.files.filter((f) => !f.fileId) : []
+  const after = filesChanged ? [...kept, ...added] : submission.files
+  const textChanged = draft !== null && draft !== submission.text
+  const changed = textChanged || filesChanged
+  // Without drafts, saving IS submitting: the statement is accepted before it, as on the website.
+  const needsStatement = !rules.drafts && rules.statement !== null
+  const problems = setProblems({
+    rules,
+    submission,
+    added,
+    files: after,
+    filesChanged,
+    text: textChanged ? draft : null,
+    statementAccepted: accepted,
+    needsStatement,
+  })
+  const perFile = added.map((file) => fileProblems(file, after, rules))
+  const blocked = problems.length > 0 || perFile.some((list) => list.length > 0)
+  const course = text.course(rules)
+  const values = { name: rules.name, course }
+
+  const reset = () => {
+    setDraft(null)
+    setAdded([])
+    setRemoved([])
+    setAccepted(false)
+    setPickerNote(null)
+  }
+
+  /** After a write: Campus Virtual's re-read in the cache, and the lists it changes read again. */
+  const settle = (next: CvAssignmentDetail) => {
+    queryClient.setQueryData(assignmentKey(courseId, rules.id), next)
+    void queryClient.invalidateQueries({ queryKey: deadlinesKey })
+    void queryClient.invalidateQueries({ queryKey: assignmentsKey })
+  }
+
+  /** The assignment read again for a confirmation; null after saying why there is none. */
+  const readAgain = async (): Promise<CvAssignmentDetail | null> => {
+    setOutcome(null)
+    setStep('checking')
+    try {
+      return await freshAssignment(courseId, rules.id)
+    } catch (error) {
+      setOutcome(text.failureBefore(error))
+      return null
+    } finally {
+      setStep('idle')
+    }
+  }
+
+  const prepareSave = async () => {
+    if (busy || blocked) return
+    const fresh = await readAgain()
+    if (!fresh) return
+    if (!fresh.actions.edit) {
+      setOutcome({ ok: false, text: t('assignments.outcome.notAllowed') })
+      return
+    }
+    const resubmits = !rules.drafts && fresh.submission.status === 'submitted'
+    const names = (list: { name: string }[]) => list.map((f) => f.name).join(', ')
+    const out = [...fresh.submission.files.filter((f) => f.fileId && removed.includes(f.fileId))]
+    const lines = [
+      rules.drafts
+        ? t('assignments.confirm.draft', values)
+        : resubmits
+          ? t('assignments.confirm.change', values)
+          : t('assignments.confirm.submit', values),
+      textChanged && draft !== null
+        ? draft.trim() === ''
+          ? t('assignments.confirm.textCleared')
+          : t('assignments.confirm.text', { n: countWords(draft) })
+        : null,
+      added.length > 0 ? t('assignments.confirm.files', { names: names(added) }) : null,
+      filesChanged && kept.length > 0
+        ? t('assignments.confirm.keeps', { names: names(kept) })
+        : null,
+      filesChanged && out.length + lost.length > 0
+        ? t('assignments.confirm.removes', { names: names([...out, ...lost]) })
+        : null,
+      filesChanged && after.length === 0 ? t('assignments.confirm.noFiles') : null,
+    ].filter((line): line is string => line !== null)
+    setConfirm({
+      kind: 'save',
+      title: rules.drafts
+        ? t('assignments.confirm.draftTitle')
+        : resubmits
+          ? t('assignments.confirm.changeTitle')
+          : t('assignments.confirm.submitTitle'),
+      lines,
+    })
+  }
+
+  const save = async () => {
+    setConfirm(null)
+    setStep('saving')
+    const sent = after.map((f) => f.name)
+    try {
+      const next = await saveSubmission(courseId, rules.id, {
+        text: textChanged && draft !== null ? draft : undefined,
+        acceptStatement: needsStatement ? accepted : undefined,
+        keep: filesChanged ? kept.map((f) => f.fileId ?? '') : undefined,
+        files: filesChanged ? added.map((f) => ({ ...f, size: f.size ?? 0 })) : undefined,
+      })
+      settle(next)
+      reset()
+      const expected = rules.drafts ? 'draft' : 'submitted'
+      const listed = next.submission.files.map((f) => f.name)
+      const filesMatch =
+        !filesChanged ||
+        (listed.length === sent.length && sent.every((name) => listed.includes(name)))
+      if (next.submission.status !== expected) {
+        setOutcome({ ok: false, text: t('assignments.outcome.notRecorded') })
+      } else if (!filesMatch) {
+        setOutcome({ ok: false, text: t('assignments.outcome.filesDiffer') })
+      } else {
+        setOutcome({
+          ok: true,
+          text: rules.drafts
+            ? t('assignments.outcome.draftSaved')
+            : t('assignments.outcome.submitted'),
+        })
+      }
+      haptic('success')
+    } catch (error) {
+      console.warn(
+        '[assign] save failed:',
+        problemType(error) ?? (error instanceof Error ? error.message : ''),
+      )
+      setOutcome(text.failure(error))
+      haptic('reject')
+      // A refused or lost write may still have changed it: show what Campus Virtual has.
+      void queryClient.invalidateQueries({ queryKey: assignmentKey(courseId, rules.id) })
+    } finally {
+      setStep('idle')
+    }
+  }
+
+  const prepareGrading = async () => {
+    if (busy || changed || (rules.statement !== null && !accepted)) return
+    const fresh = await readAgain()
+    if (!fresh) return
+    if (!fresh.actions.submitForGrading) {
+      setOutcome({ ok: false, text: t('assignments.outcome.notAllowed') })
+      return
+    }
+    setConfirm({ kind: 'grade' })
+  }
+
+  const grade = async () => {
+    setConfirm(null)
+    setStep('grading')
+    try {
+      const next = await submitForGrading(courseId, rules.id, rules.statement !== null && accepted)
+      settle(next)
+      setAccepted(false)
+      setOutcome(
+        next.submission.status === 'submitted'
+          ? { ok: true, text: t('assignments.outcome.submittedForGrading') }
+          : { ok: false, text: t('assignments.outcome.notRecorded') },
+      )
+      haptic('success')
+    } catch (error) {
+      setOutcome(text.failure(error))
+      haptic('reject')
+      void queryClient.invalidateQueries({ queryKey: assignmentKey(courseId, rules.id) })
+    } finally {
+      setStep('idle')
+    }
+  }
+
+  const choose = async () => {
+    setPickerNote(null)
+    const result = await pickFiles()
+    if (result.kind === 'unavailable') setPickerNote(t('assignments.edit.pickerUnavailable'))
+    else if (result.kind === 'failed') setPickerNote(t('assignments.edit.pickerFailed'))
+    else if (result.kind === 'picked') {
+      // A file picked again under the same name replaces the earlier pick.
+      setAdded((current) => [
+        ...current.filter((file) => !result.files.some((next) => next.name === file.name)),
+        ...result.files,
+      ])
+    }
+  }
+
+  const outcomeBanner = outcome ? (
+    <Banner
+      tone={outcome.ok ? 'success' : 'error'}
+      alert
+      onDismiss={() => setOutcome(null)}
+      dismissLabel={t('common.close')}
+    >
+      {outcome.text}
+    </Banner>
+  ) : null
+
+  if (!actions.edit && !actions.submitForGrading) {
+    return (
+      <View style={styles.section}>
+        {outcomeBanner}
+        {actions.reason ? (
+          <View style={styles.reason}>
+            <Icon name="info" size={20} color={color.onSurfaceVariant} />
+            <Text style={[type.bodyL, styles.muted, styles.flex]}>
+              {text.reason(actions.reason, rules, submission, now)}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    )
+  }
+
+  const words = countWords(draft ?? submission.text)
+  const limit = rules.onlineText?.wordLimit ?? null
+  const tooManyWords = problems.find((p) => p.kind === 'tooManyWords')
+  const setLines = problems
+    .filter((p) => p.kind !== 'nothing' && p.kind !== 'tooManyWords' && p.kind !== 'statement')
+    .map(text.setProblem)
+
+  return (
+    <View style={styles.section}>
+      {outcomeBanner}
+      {actions.edit ? (
+        <View style={styles.section}>
+          <SectionTitle>{t('assignments.edit.heading')}</SectionTitle>
+          {!rules.drafts && submission.status === 'submitted' ? (
+            <Text style={[type.bodyM, styles.muted]}>{t('assignments.edit.resubmitAbout')}</Text>
+          ) : null}
+
+          {rules.onlineText ? (
+            <TextField
+              label={t('assignments.detail.onlineText')}
+              multiline
+              value={draft ?? submission.text}
+              onChangeText={setDraft}
+              editable={!busy}
+              placeholder={t('assignments.edit.textPlaceholder')}
+              hint={
+                limit !== null
+                  ? t('assignments.edit.wordsLimit', { n: words, limit })
+                  : t('assignments.edit.words', { n: words })
+              }
+              error={tooManyWords ? text.setProblem(tooManyWords) : null}
+            />
+          ) : null}
+
+          {rules.files ? (
+            <View style={styles.files}>
+              <Text style={[type.labelL, styles.muted]}>{t('assignments.detail.files')}</Text>
+              <Text style={[type.bodyS, styles.muted]}>{text.limits(rules.files)}</Text>
+              {submission.files.map((file, index) => {
+                // A file without an id goes with any save that sends files (it can't be kept).
+                const out = file.fileId ? removed.includes(file.fileId) : filesChanged
+                return (
+                  <EditFileRow
+                    key={file.fileId ?? `${file.name}-${index}`}
+                    name={file.name}
+                    supporting={
+                      !file.fileId && filesChanged
+                        ? t('assignments.edit.cantKeep', { name: file.name })
+                        : out
+                          ? t('assignments.edit.takenOut')
+                          : text.size(file.bytes)
+                    }
+                    out={out}
+                    disabled={busy}
+                    action={
+                      file.fileId
+                        ? out
+                          ? {
+                              icon: 'undo',
+                              label: t('assignments.edit.putBackFile', { name: file.name }),
+                              onPress: () =>
+                                setRemoved((ids) => ids.filter((id) => id !== file.fileId)),
+                            }
+                          : {
+                              icon: 'close',
+                              label: t('assignments.edit.removeFile', { name: file.name }),
+                              onPress: () => setRemoved((ids) => [...ids, file.fileId ?? '']),
+                            }
+                        : null
+                    }
+                  />
+                )
+              })}
+              {added.map((file, index) => (
+                <EditFileRow
+                  key={file.uri}
+                  name={file.name}
+                  supporting={[
+                    t('assignments.edit.newFile'),
+                    file.size !== null ? text.size(file.size) : t('assignments.edit.sizeUnknown'),
+                  ].join(' · ')}
+                  problems={(perFile[index] ?? []).map(text.fileProblem)}
+                  disabled={busy}
+                  action={{
+                    icon: 'close',
+                    label: t('assignments.edit.removeFile', { name: file.name }),
+                    onPress: () =>
+                      setAdded((current) => current.filter((other) => other.uri !== file.uri)),
+                  }}
+                />
+              ))}
+              <View style={styles.start}>
+                <Button
+                  label={t('assignments.edit.addFiles')}
+                  icon="attachFile"
+                  variant="tonal"
+                  disabled={busy}
+                  onPress={() => void choose()}
+                />
+              </View>
+              {pickerNote ? (
+                <Text style={[type.bodyM, styles.error]} accessibilityLiveRegion="polite">
+                  {pickerNote}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+
+          {needsStatement ? (
+            <Statement
+              statement={rules.statement || t('assignments.statementFallback')}
+              value={accepted}
+              onChange={setAccepted}
+              disabled={busy}
+            />
+          ) : null}
+
+          {changed && setLines.length > 0 ? (
+            <View style={styles.problems} accessibilityLiveRegion="polite">
+              {setLines.map((line) => (
+                <Text key={line} style={[type.bodyM, styles.error]}>
+                  {line}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+          <Button
+            label={
+              rules.drafts ? t('assignments.edit.saveDraft') : t('assignments.edit.saveAndSubmit')
+            }
+            size="lg"
+            icon={rules.drafts ? 'draft' : 'check'}
+            loading={step === 'checking' || step === 'saving'}
+            disabled={busy || blocked}
+            onPress={() => void prepareSave()}
+          />
+          {step === 'saving' ? (
+            <Text style={[type.bodyM, styles.muted]} accessibilityLiveRegion="polite">
+              {t('assignments.detail.sending')}
+            </Text>
+          ) : !changed ? (
+            <Text style={[type.bodyS, styles.muted]}>{t('assignments.edit.noChanges')}</Text>
+          ) : needsStatement && !accepted ? (
+            <Text style={[type.bodyS, styles.muted]}>{t('assignments.edit.acceptStatement')}</Text>
+          ) : null}
+        </View>
+      ) : actions.reason ? (
+        <View style={styles.reason}>
+          <Icon name="info" size={20} color={color.onSurfaceVariant} />
+          <Text style={[type.bodyL, styles.muted, styles.flex]}>
+            {text.reason(actions.reason, rules, submission, now)}
+          </Text>
+        </View>
+      ) : null}
+
+      {actions.submitForGrading ? (
+        <View style={styles.section}>
+          <SectionTitle>{t('assignments.grading.heading')}</SectionTitle>
+          <Text style={[type.bodyM, styles.muted]}>{t('assignments.grading.about')}</Text>
+          {rules.statement !== null ? (
+            <Statement
+              statement={rules.statement || t('assignments.statementFallback')}
+              value={accepted}
+              onChange={setAccepted}
+              disabled={busy}
+            />
+          ) : null}
+          {changed ? (
+            <Text style={[type.bodyM, styles.warn]}>{t('assignments.grading.saveFirst')}</Text>
+          ) : null}
+          <Button
+            label={t('assignments.grading.button')}
+            size="lg"
+            variant="tonal"
+            icon="taskAlt"
+            loading={step === 'grading'}
+            disabled={busy || changed || (rules.statement !== null && !accepted)}
+            onPress={() => void prepareGrading()}
+          />
+          {rules.statement !== null && !accepted && !changed ? (
+            <Text style={[type.bodyS, styles.muted]}>{t('assignments.grading.acceptFirst')}</Text>
+          ) : null}
+        </View>
+      ) : null}
+
+      <Dialog
+        open={confirm !== null}
+        onClose={() => setConfirm(null)}
+        title={
+          confirm?.kind === 'save'
+            ? confirm.title
+            : confirm?.kind === 'gradeFinal'
+              ? t('assignments.grading.finalTitle')
+              : t('assignments.grading.confirmTitle')
+        }
+        icon={confirm?.kind === 'save' ? 'assignment' : 'taskAlt'}
+        actions={
+          <>
+            <Button
+              label={t('assignments.cancel')}
+              variant="text"
+              onPress={() => setConfirm(null)}
+            />
+            {confirm?.kind === 'save' ? (
+              <Button
+                label={
+                  rules.drafts
+                    ? t('assignments.edit.saveDraft')
+                    : t('assignments.edit.saveAndSubmit')
+                }
+                variant="text"
+                onPress={() => void save()}
+              />
+            ) : confirm?.kind === 'grade' ? (
+              <Button
+                label={t('assignments.grading.continue')}
+                variant="text"
+                onPress={() => setConfirm({ kind: 'gradeFinal' })}
+              />
+            ) : (
+              <Button
+                label={t('assignments.grading.button')}
+                variant="text"
+                onPress={() => void grade()}
+              />
+            )}
+          </>
+        }
+      >
+        {confirm?.kind === 'save' ? (
+          confirm.lines.map((line) => (
+            <Text key={line} style={[type.bodyM, styles.muted]}>
+              {line}
+            </Text>
+          ))
+        ) : (
+          <Text style={[type.bodyM, styles.muted]}>
+            {confirm?.kind === 'gradeFinal'
+              ? t('assignments.grading.final')
+              : t('assignments.grading.confirm', values)}
+          </Text>
+        )}
+      </Dialog>
+    </View>
+  )
+}
+
+/** The assignment's statement and the switch that accepts it. */
+function Statement({
+  statement,
+  value,
+  onChange,
+  disabled,
+}: {
+  statement: string
+  value: boolean
+  onChange: (accepted: boolean) => void
+  disabled: boolean
+}) {
+  const { t } = useTranslation()
+  return (
+    <View style={styles.statement}>
+      <Text style={[type.bodyM, styles.ink, styles.statementText]}>{statement}</Text>
+      <SwitchRow
+        checked={value}
+        onChange={onChange}
+        label={t('assignments.statement.label')}
+        disabled={disabled}
+        last
+      />
+    </View>
+  )
+}
+
+/**
+ * A file in the edit list: kept, taken out (struck through, with Put back), or new (with what's
+ * wrong with it). Its one action is its own TalkBack element.
+ */
+function EditFileRow({
+  name,
+  supporting,
+  problems = [],
+  out = false,
+  disabled,
+  action,
+}: {
+  name: string
+  supporting: string
+  problems?: string[]
+  out?: boolean
+  disabled: boolean
+  action: { icon: 'close' | 'undo'; label: string; onPress: () => void } | null
+}) {
+  return (
+    <View style={[styles.fileRow, problems.length > 0 && styles.fileRowProblem]}>
+      <Icon name={fileIcon(name)} color={out ? color.outline : color.onSurfaceVariant} />
+      <View
+        style={styles.flex}
+        accessible
+        accessibilityLabel={[name, supporting, ...problems].join(', ')}
+      >
+        <Text style={[type.bodyL, out ? styles.out : styles.ink]} numberOfLines={2}>
+          {name}
+        </Text>
+        <Text style={[type.bodyM, styles.muted]}>{supporting}</Text>
+        {problems.map((problem) => (
+          <Text key={problem} style={[type.bodyM, styles.error]}>
+            {problem}
+          </Text>
+        ))}
+      </View>
+      {action ? (
+        <IconButton
+          icon={action.icon}
+          label={action.label}
+          disabled={disabled}
+          onPress={action.onPress}
+        />
+      ) : null}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  section: { gap: space.md },
+  files: { gap: space.sm },
+  start: { flexDirection: 'row' },
+  flex: { flex: 1 },
+  ink: { color: color.onSurface },
+  muted: { color: color.onSurfaceVariant },
+  error: { color: color.error },
+  warn: { color: color.tertiary },
+  out: { color: color.outline, textDecorationLine: 'line-through' },
+  reason: {
+    flexDirection: 'row',
+    gap: space.md,
+    padding: space.lg,
+    borderRadius: radius.lgInc,
+    backgroundColor: color.surfaceContainer,
+  },
+  problems: { gap: space.xs },
+  statement: { gap: 2 },
+  statementText: {
+    padding: space.lg,
+    borderTopLeftRadius: radius.lgInc,
+    borderTopRightRadius: radius.lgInc,
+    borderBottomLeftRadius: radius.xs,
+    borderBottomRightRadius: radius.xs,
+    backgroundColor: color.surfaceContainer,
+  },
+  fileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.lg,
+    minHeight: 56,
+    paddingLeft: space.lg,
+    paddingRight: space.xs,
+    paddingVertical: space.sm,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    backgroundColor: color.surfaceContainer,
+  },
+  fileRowProblem: { borderColor: color.error },
+})

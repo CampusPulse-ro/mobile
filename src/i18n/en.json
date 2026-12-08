@@ -221,30 +221,76 @@
   "campusVirtual": {
     "title": "Campus Virtual",
     "about": "Connect your UPT Campus Virtual account to see your courses and deadlines here. You sign in with your UPT account on Microsoft's page, so the app never sees your password. CampusPulse's server keeps the connection, encrypted, so the web app can use it too.",
-    "loading": "Checking your Campus Virtual connection…",
     "connect": "Connect Campus Virtual",
-    "connecting": "Waiting for Campus Virtual…",
     "connected": "Connected",
     "connectedAs": "Connected as {{name}}",
     "disconnect": "Disconnect",
     "expired": "Your Campus Virtual connection has expired. Connect again to keep your data up to date.",
     "reconnect": "Reconnect",
     "errorUnreachable": "Couldn't reach Campus Virtual. Check your internet connection and try again.",
-    "errorRefused": "The sign-in couldn't be verified, so nothing was saved. Try again.",
-    "errorRejected": "Campus Virtual turned the request down ({{code}}). Try again later, or disconnect and connect again.",
     "retry": "Try again",
     "server": {
-      "saved": "The web app and your other devices use this connection too.",
-      "needsUpt": "Connected on this phone only: link your UPT account above, and the web app gets it too.",
-      "wrongAccount": "Connected on this phone only: this Campus Virtual account isn't your linked UPT account, so CampusPulse's server didn't keep it. To use Campus Virtual on the web too, disconnect and connect again with your UPT account.",
-      "invalid": "Connected on this phone, but Campus Virtual didn't accept the connection when CampusPulse's server checked it. If Campus Virtual stops working here, connect again.",
-      "later": "Connected on this phone. CampusPulse's server couldn't be reached, so the web app doesn't have it yet: the app tries again the next time it opens."
+      "saved": "The web app and your other devices use this connection too."
     },
     "disconnectTitle": "Disconnect Campus Virtual?",
     "disconnectBody": "CampusPulse forgets it on this phone and on its server, so the web app loses it too. Your courses, deadlines and handing in from Campus Virtual stop working in CampusPulse until you connect again. Nothing changes on Campus Virtual itself.",
     "cancel": "Cancel",
     "disconnectUnreachable": "Couldn't reach CampusPulse, so nothing was disconnected. Try again when you're online.",
-    "disconnectFailed": "Couldn't disconnect Campus Virtual. Try again."
+    "disconnectFailed": "Couldn't disconnect Campus Virtual. Try again.",
+    "callback": {
+      "connectAgain": "Connect again",
+      "tryAgain": "Try again",
+      "back": "Back",
+      "linkUpt": "Link UPT account",
+      "signOutOfCampusVirtual": "Sign out of Campus Virtual",
+      "problems": {
+        "needs-upt": {
+          "title": "Link your UPT account first",
+          "body": "Campus Virtual connects through your UPT account, and this CampusPulse account doesn't have one linked. Link it, then connect Campus Virtual."
+        },
+        "wrong-account": {
+          "title": "That's another Campus Virtual account",
+          "body": "Campus Virtual is signed in with an account that isn't the UPT account linked to CampusPulse. Sign out of Campus Virtual, then connect again with your UPT account.",
+          "bodyEmail": "Campus Virtual is signed in with an account that isn't {{email}}, the UPT account linked to CampusPulse. Sign out of Campus Virtual, then connect again and choose {{email}} if Microsoft asks."
+        },
+        "token-invalid": {
+          "title": "Campus Virtual didn't accept the connection",
+          "body": "Nothing was saved. Connect again; if it keeps happening, sign out of Campus Virtual first."
+        },
+        "malformed": {
+          "title": "Campus Virtual's answer couldn't be read",
+          "body": "Nothing was saved. Connect again."
+        },
+        "site-mismatch": {
+          "title": "This answer isn't for your connect",
+          "body": "What came back doesn't belong to the connect CampusPulse started, so it wasn't used. Connect again."
+        },
+        "unavailable": {
+          "title": "Campus Virtual isn't answering",
+          "body": "CampusPulse couldn't check the connection with Campus Virtual. Try again in a few minutes."
+        },
+        "moodle-error": {
+          "title": "Campus Virtual answered with an error",
+          "body": "Nothing was saved. Try again in a few minutes."
+        },
+        "unreachable": {
+          "title": "Can't reach CampusPulse",
+          "body": "Check your connection and try again."
+        },
+        "not-configured": {
+          "title": "Campus Virtual isn't available right now",
+          "body": "CampusPulse can't keep Campus Virtual connections at the moment. Try again later."
+        },
+        "rate-limited": {
+          "title": "Too many tries",
+          "body": "Wait a little, then try again."
+        },
+        "unknown": {
+          "title": "Couldn't connect Campus Virtual",
+          "body": "Something went wrong, and nothing was saved. Try again."
+        }
+      }
+    }
   },
   "deadlines": {
     "title": "Due soon",
@@ -276,32 +322,10 @@
       "other": "Activity"
     },
     "detail": {
-      "type": "Type",
       "due": "Due",
       "closes": "Closes",
       "expected": "Expected to be done by",
-      "action": "To do",
-      "completion": "Completion",
-      "open": "Open in Campus Virtual",
       "close": "Close"
-    },
-    "completion": {
-      "done": "You marked it as done.",
-      "notDone": "Not marked as done yet.",
-      "markDone": "Mark as done",
-      "markNotDone": "Mark as not done",
-      "confirmTitleDone": "Mark as done?",
-      "confirmTitleNotDone": "Mark as not done?",
-      "confirmDone": "Mark “{{name}}” in {{course}} as done on Campus Virtual?",
-      "confirmNotDone": "Mark “{{name}}” in {{course}} as not done on Campus Virtual?",
-      "cancel": "Cancel",
-      "savedDone": "Marked as done on Campus Virtual.",
-      "savedNotDone": "Marked as not done on Campus Virtual.",
-      "notAllowed": "Campus Virtual doesn't let you change this activity by hand any more.",
-      "notRecorded": "Campus Virtual answered, but the change doesn't show there. Check the activity on Campus Virtual.",
-      "failed": "Campus Virtual didn't make the change.",
-      "failedReason": "Campus Virtual didn't make the change: {{reason}}",
-      "unreachable": "Couldn't reach Campus Virtual. Check your internet connection and try again."
     },
     "all": "All deadlines",
     "refreshFailed": "Couldn't refresh your Campus Virtual deadlines.",
@@ -359,39 +383,11 @@
     }
   },
   "assignments": {
-    "title": "Assignments",
-    "about": "From your Campus Virtual courses",
-    "assignment": "Assignment",
     "back": "Back",
     "cancel": "Cancel",
-    "retry": "Try again",
-    "openAssignment": "Open assignment",
-    "loadFailed": "Couldn't load your assignments",
-    "loadFailedAbout": "Campus Virtual didn't answer. Check your internet connection and try again.",
-    "empty": "No assignments",
-    "emptyAbout": "None of your Campus Virtual courses has an assignment.",
-    "noUpcoming": "Nothing coming up.",
-    "notConnected": "Campus Virtual isn't connected",
-    "notConnectedAbout": "Connect Campus Virtual on Profile to see your assignments here.",
-    "expired": "Your Campus Virtual connection has expired",
-    "expiredAbout": "Reconnect Campus Virtual on Profile to see your assignments here.",
-    "goToProfile": "Go to Profile",
-    "notFound": "Assignment not found",
-    "notFoundAbout": "It isn't in your Campus Virtual courses (any more).",
-    "past": "Past ({{n}})",
     "showPast": "Show",
     "hidePast": "Hide",
-    "courseN": "Course {{id}}",
-    "row": {
-      "due": "Due {{when}}",
-      "noDueDate": "No due date",
-      "opens": "Opens {{when}}",
-      "closed": "Closed",
-      "cutoffPassed": "Cut-off passed"
-    },
     "when": {
-      "today": "today, {{time}}",
-      "tomorrow": "tomorrow, {{time}}",
       "day": "{{day}}, {{time}}"
     },
     "status": {
@@ -404,17 +400,14 @@
     "detail": {
       "opens": "Open from",
       "due": "Due",
-      "cutoff": "Cut-off: nothing can be submitted after it",
-      "extension": "Your extension",
       "submission": "Your submission",
       "lastModified": "Last changed {{when}}",
       "onlineText": "Online text",
       "noText": "No online text.",
       "files": "Files",
       "noFiles": "No files.",
-      "loadingSubmission": "Loading your submission…",
-      "submissionFailed": "Couldn't load your submission from Campus Virtual.",
-      "openInCampusVirtual": "Open in Campus Virtual"
+      "openFile": "Opens it in your browser",
+      "sending": "Sending to Campus Virtual…"
     },
     "reason": {
       "notOpen": "Opens on {{when}}.",
@@ -430,20 +423,20 @@
       "textPlaceholder": "Write your answer",
       "words": "Words: {{n}}",
       "wordsLimit": "Words: {{n}} / {{limit}}",
-      "chooseFiles": "Choose files",
       "sizeUnknown": "Size unknown",
       "removeFile": "Remove {{name}}",
-      "replacesOne": "Saving replaces the file you submitted.",
-      "replacesMany": "Saving replaces the {{n}} files you submitted.",
       "pickerUnavailable": "Choosing files needs the latest version of the app. Update it, or submit the files on Campus Virtual.",
       "pickerFailed": "The file picker didn't open. Try again.",
       "saveDraft": "Save draft",
       "saveAndSubmit": "Save and submit",
       "noChanges": "Change the text or choose files to save.",
-      "fixProblems": "Fix what's marked in red to save.",
       "acceptStatement": "Accept the statement above to submit.",
-      "formattedText": "This text has formatting (bold, lists, links or images) that the app can't show. Saving a change here keeps only the words.",
-      "embeddedFiles": "Your online text has images in it, which a save from the app would lose. Change this submission on Campus Virtual."
+      "embeddedFiles": "Your online text has images in it, which a save from the app would lose. Change this submission on Campus Virtual.",
+      "addFiles": "Add files",
+      "takenOut": "Taken out",
+      "putBackFile": "Put back {{name}}",
+      "newFile": "New",
+      "cantKeep": "Campus Virtual didn't say how to keep {{name}}: saving files replaces it."
     },
     "limits": {
       "one": "1 file",
@@ -461,14 +454,20 @@
       "label": "I accept this statement"
     },
     "problem": {
-      "empty": "There's nothing to save.",
       "statement": "The submission statement wasn't accepted.",
       "tooManyWords": "Too many words: {{words}}, at most {{limit}}.",
       "tooMany": "Too many files: at most {{max}}.",
       "tooBig": "Too big: at most {{size}}.",
-      "unknownSize": "Its size can't be read, so it can't be checked against the limit.",
+      "unknownSize": "Its size can't be read, so it can't be checked or sent. Pick it again, or hand it in on Campus Virtual.",
       "wrongType": "Not an accepted type (accepted: {{types}}).",
-      "typesUnknown": "This assignment accepts file types the app can't check. Submit files on Campus Virtual."
+      "typesUnknown": "This assignment accepts file types the app can't check. Submit files on Campus Virtual.",
+      "emptyFile": "The file is empty.",
+      "duplicate": "Another file has the same name.",
+      "emptySubmission": "Campus Virtual can't keep an empty submission: keep a file, add one or write some text.",
+      "sizeMismatch": "A file changed while it was being sent. Try again.",
+      "unknownFile": "A file you kept isn't in your submission any more. Pull down to reload, then try again.",
+      "tooLong": "The text is too long.",
+      "other": "Campus Virtual's rules for this assignment don't allow it."
     },
     "confirm": {
       "draftTitle": "Save draft?",
@@ -479,10 +478,10 @@
       "change": "Change what you submitted for “{{name}}” in {{course}} on Campus Virtual? Your teacher will see the new version.",
       "text": "Your online text is replaced with the new one (words: {{n}}).",
       "textCleared": "Your online text is emptied.",
-      "formattingLost": "Its formatting (bold, lists, links, images) is lost: only the words are kept.",
       "files": "Files sent: {{names}}.",
-      "replacesOne": "This replaces the file you submitted.",
-      "replacesMany": "This replaces the {{n}} files you submitted."
+      "keeps": "Files kept: {{names}}.",
+      "removes": "Files taken out: {{names}}.",
+      "noFiles": "Every file is taken out."
     },
     "grading": {
       "heading": "Submit for grading",
@@ -506,12 +505,11 @@
       "failed": "Campus Virtual didn't make the change.",
       "failedReason": "Campus Virtual didn't make the change: {{reason}}",
       "rejected": "Campus Virtual turned the request down: {{reason}}",
-      "expired": "Your Campus Virtual connection has expired. Reconnect it on Profile, then check on Campus Virtual what was saved.",
-      "unreachable": "Couldn't reach Campus Virtual, so it isn't certain the change was made. Check the assignment on Campus Virtual before trying again.",
-      "notConnectedBefore": "Campus Virtual isn't connected, so nothing was sent. Connect it on Profile.",
-      "expiredBefore": "Your Campus Virtual connection has expired, so nothing was sent. Reconnect it on Profile.",
-      "rejectedBefore": "Campus Virtual turned the request down, so nothing was sent: {{reason}}",
-      "unreachableBefore": "Couldn't reach Campus Virtual, so nothing was sent. Check your internet connection and try again."
+      "unreachable": "No answer came back, so it isn't certain the change was made. Pull down to see what Campus Virtual has before trying again.",
+      "notConnectedBefore": "Campus Virtual isn't connected, so nothing was sent. Connect it, then try again.",
+      "expiredBefore": "Your Campus Virtual access expired, so nothing was sent. Connect again, then try again.",
+      "unreachableBefore": "Couldn't reach Campus Virtual, so nothing was sent. Check your internet connection and try again.",
+      "filesDiffer": "Saved, but Campus Virtual lists other files than the ones sent. Check them below."
     },
     "statementFallback": "I confirm this submission is my own work."
   },
@@ -913,5 +911,125 @@
     "dismiss": "Dismiss",
     "back": "Back",
     "close": "Close"
+  },
+  "due": {
+    "today": "Today, {{time}}",
+    "tomorrow": "Tomorrow, {{time}}",
+    "yesterday": "Yesterday, {{time}}",
+    "on": "{{day}}, {{time}}",
+    "inMinutes": "in {{count}} min",
+    "inHours": "in {{count}} h",
+    "minutesLate": "{{count}} min late",
+    "hoursLate": "{{count}} h late",
+    "inDays_one": "in {{count}} day",
+    "inDays_few": "in {{count}} days",
+    "inDays_other": "in {{count}} days",
+    "daysLate_one": "{{count}} day late",
+    "daysLate_few": "{{count}} days late",
+    "daysLate_other": "{{count}} days late"
+  },
+  "activity": {
+    "loading": "Loading…",
+    "noCourse": "No course",
+    "when": "When",
+    "openOnCv": "Open on Campus Virtual",
+    "kind": {
+      "assign": "Assignment",
+      "quiz": "Quiz",
+      "forum": "Forum",
+      "choice": "Choice",
+      "choicegroup": "Group choice",
+      "feedback": "Feedback",
+      "questionnaire": "Questionnaire",
+      "attendance": "Attendance",
+      "lesson": "Lesson",
+      "workshop": "Workshop",
+      "data": "Database",
+      "glossary": "Glossary",
+      "wiki": "Wiki",
+      "scorm": "SCORM package",
+      "h5pactivity": "Interactive content",
+      "lti": "External tool",
+      "bigbluebuttonbn": "Online meeting",
+      "resource": "File",
+      "folder": "Folder",
+      "page": "Page",
+      "url": "Link",
+      "book": "Book",
+      "label": "Text",
+      "other": "Activity",
+      "own": "Your deadline"
+    },
+    "event": {
+      "due": "Due",
+      "close": "Closes",
+      "open": "Opens",
+      "expectcompletionon": "Expected done",
+      "other": "Date"
+    },
+    "future": {
+      "due": "Due {{when}}",
+      "close": "Closes {{when}}",
+      "open": "Opens {{when}}",
+      "expectcompletionon": "To finish {{when}}",
+      "other": "{{when}}"
+    },
+    "past": {
+      "due": "Was due {{date}}",
+      "close": "Closed {{date}}",
+      "open": "Opened {{date}}",
+      "expectcompletionon": "Expected done by {{date}}",
+      "other": "{{date}}"
+    },
+    "extendedFuture": "Due {{when}}, with your extension",
+    "extendedPast": "Was due {{date}}, with your extension",
+    "share": "Share",
+    "shareText": "{{name}}, {{course}}: {{link}}",
+    "shareCv": "On Campus Virtual: {{link}}",
+    "more": "More",
+    "less": "Less",
+    "files": "Files",
+    "fileFailed": "Couldn't open the file. Check your connection and try again.",
+    "notFound": "Couldn't find this on Campus Virtual",
+    "notFoundAbout": "The teacher may have removed or hidden it, or you're no longer in its course.",
+    "loadFailed": "Couldn't load it from Campus Virtual",
+    "loadFailedAbout": "Campus Virtual didn't answer. Check your connection and try again.",
+    "refreshFailed": "Showing what was loaded before: Campus Virtual didn't answer just now.",
+    "retry": "Try again",
+    "notConnected": "Campus Virtual isn't connected",
+    "notConnectedAbout": "Connect it to see this activity and hand in from here.",
+    "expired": "Your Campus Virtual access expired",
+    "expiredAbout": "Connect again to see this activity and hand in from here.",
+    "needsUpt": "Campus Virtual connects through your UPT account. Link it on Profile first.",
+    "connect": "Connect Campus Virtual",
+    "connectAgain": "Connect again",
+    "goToProfile": "Go to Profile",
+    "restricted": "Not available to you yet",
+    "cutoff": "Cut-off: nothing is accepted after it",
+    "extension": "Your extension",
+    "completion": {
+      "title": "Done",
+      "manual": "You tick it off yourself.",
+      "automatic": "Campus Virtual ticks it off when you finish it.",
+      "isDone": "Done",
+      "notDone": "Not done yet",
+      "markDone": "Mark as done",
+      "markNotDone": "Mark as not done",
+      "confirmTitleDone": "Mark as done?",
+      "confirmTitleNotDone": "Mark as not done?",
+      "confirmDone": "Mark “{{name}}” in {{course}} as done on Campus Virtual?",
+      "confirmNotDone": "Mark “{{name}}” in {{course}} as not done on Campus Virtual?",
+      "cancel": "Cancel",
+      "savedDone": "Marked as done on Campus Virtual.",
+      "savedNotDone": "Marked as not done on Campus Virtual.",
+      "notAllowed": "Campus Virtual doesn't let you change this activity by hand any more.",
+      "notRecorded": "Campus Virtual answered, but the change doesn't show there. Check the activity on Campus Virtual.",
+      "failed": "Campus Virtual didn't make the change.",
+      "unreachable": "Couldn't reach Campus Virtual. Check your internet connection and try again."
+    }
+  },
+  "cvOnly": {
+    "reason": "CampusPulse can't show this kind of activity yet. It opens on Campus Virtual.",
+    "reasonOther": "Campus Virtual doesn't let apps show this activity. It opens on Campus Virtual."
   }
 }

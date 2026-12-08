@@ -1,0 +1,304 @@
+/**
+ * Campus Virtual through CampusPulse's API (CampusPulse-ro/api#86): the API keeps each student's
+ * Campus Virtual token, encrypted, and calls Campus Virtual for every client. The phone never
+ * holds a token: it hands Moodle's answer to `PUT /me/campus-virtual` once and forgets it, and
+ * every read and write is a `/me/campus-virtual/…` call.
+ */
+import { useQuery } from '@tanstack/react-query'
+import { File } from 'expo-file-system'
+
+import { api, ApiError, problemType, unwrap } from '@/api/client'
+import { queryClient } from '@/api/queryClient'
+import type { components } from '@/api/schema'
+import { apiBase } from '@/config'
+import { campusInstant, campusToday } from '@/timetable/dates'
+
+type Schemas = components['schemas']
+export type CampusVirtualStatus = Schemas['CampusVirtualStatus']
+export type CvAssignment = Schemas['CampusVirtualAssignment']
+export type CvSubmission = Schemas['CampusVirtualSubmission']
+export type CvAssignmentDetail = Schemas['CampusVirtualAssignmentDetail']
+export type CvNotEditable = Schemas['CampusVirtualNotEditable']
+export type CvSubmittedFile = Schemas['CampusVirtualSubmittedFile']
+export type CvActivity = Schemas['CampusVirtualActivity']
+export type CvCompletion = Schemas['CampusVirtualCompletion']
+export type CvFileRef = Schemas['CampusVirtualFileRef']
+export type CvInputProblem = Schemas['CampusVirtualInputProblem']
+
+/** A Campus Virtual deadline as the app shows it: `dueAt` in ms, the rest as the API says. */
+export type Deadline = Omit<Schemas['CampusVirtualDeadline'], 'dueAt'> & { dueAt: number }
+
+export const statusKey = ['campusVirtual', 'status'] as const
+export const deadlinesKey = ['campusVirtual', 'deadlines'] as const
+export const assignmentsKey = ['campusVirtual', 'assignments'] as const
+export const assignmentKey = (courseId: number, assignmentId: number) =>
+  ['campusVirtual', 'assignment', courseId, assignmentId] as const
+export const activityKey = (cmid: number) => ['campusVirtual', 'activity', cmid] as const
+export const completionKey = (courseId: number) =>
+  ['campusVirtual', 'completion', courseId] as const
+export const coursesKey = ['campusVirtual', 'courses'] as const
+
+/**
+ * A refused request isn't asked again (the API's 4xx answers and Moodle's own errors don't change
+ * by asking: not connected, access expired, no such record); a failure on the way gets one more try.
+ */
+function retryOnce(failureCount: number, error: Error): boolean {
+  const final =
+    error instanceof ApiError && (error.status < 500 || error.type === 'campus-virtual-error')
+  return failureCount < 1 && !final
+}
+
+/**
+ * Reads through the connection. When the API says it's gone (Campus Virtual refused the token, or
+ * it was disconnected elsewhere), CampusPulse's status is read again, so every screen offers to
+ * connect.
+ */
+async function read<T>(request: () => Promise<T>): Promise<T> {
+  try {
+    return await request()
+  } catch (error) {
+    const type = problemType(error)
+    if (type === 'campus-virtual-reconnect' || type === 'campus-virtual-not-connected') {
+      void queryClient.invalidateQueries({ queryKey: statusKey })
+    }
+    throw error
+  }
+}
+
+/** Whether CampusPulse has a working Campus Virtual connection for this account. */
+export function useCampusVirtualStatus({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: statusKey,
+    queryFn: async ({ signal }) => unwrap(await api.GET('/me/campus-virtual', { signal })),
+    enabled,
+  })
+}
+
+/** Hands Moodle's token to the API, which checks it with Campus Virtual and keeps it. */
+export async function connectWithToken(token: string): Promise<CampusVirtualStatus> {
+  return unwrap(await api.PUT('/me/campus-virtual', { body: { token } }))
+}
+
+/** Forgets the connection on CampusPulse's server: every device and the web app lose it. */
+export async function disconnectCampusVirtual(): Promise<void> {
+  const result = await api.DELETE('/me/campus-virtual')
+  // 404: nothing was connected; what the student asked for.
+  if (!result.response.ok && result.response.status !== 404) unwrap(result)
+}
+
+/** Campus Virtual's deadlines from the start of today (the API asks Moodle's calendar). */
+export function useCampusVirtualDeadlines({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: deadlinesKey,
+    queryFn: ({ signal }): Promise<Deadline[]> =>
+      read(async () => {
+        const from = new Date(campusInstant(campusToday(), '00:00')).toISOString()
+        const list = unwrap(
+          await api.GET('/me/campus-virtual/deadlines', { params: { query: { from } }, signal }),
+        )
+        return list.map((d) => ({ ...d, dueAt: Date.parse(d.dueAt) }))
+      }),
+    enabled,
+    staleTime: 5 * 60_000,
+    retry: retryOnce,
+  })
+}
+
+/** Every assignment the student can see, in every course (rules, ids). */
+export function useCampusVirtualAssignments({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: assignmentsKey,
+    queryFn: ({ signal }) =>
+      read(async () => unwrap(await api.GET('/me/campus-virtual/assignments', { signal }))),
+    enabled,
+    staleTime: 5 * 60_000,
+    retry: retryOnce,
+  })
+}
+
+/** The student's Campus Virtual courses, by year and semester (their names and codes). */
+export function useCampusVirtualCourses({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: coursesKey,
+    queryFn: ({ signal }) =>
+      read(async () => unwrap(await api.GET('/me/campus-virtual/courses', { signal }))),
+    enabled,
+    staleTime: 10 * 60_000,
+    retry: retryOnce,
+  })
+}
+
+/** One assignment: its rules, the student's submission, and what the student may do now. */
+export function useAssignment(
+  courseId: number | null,
+  assignmentId: number | null,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
+  return useQuery({
+    queryKey: assignmentKey(courseId ?? 0, assignmentId ?? 0),
+    queryFn: ({ signal }) => readAssignment(courseId ?? 0, assignmentId ?? 0, signal),
+    enabled: enabled && courseId !== null && assignmentId !== null,
+    staleTime: 30_000,
+    retry: retryOnce,
+  })
+}
+
+function readAssignment(courseId: number, assignmentId: number, signal?: AbortSignal) {
+  return read(async () =>
+    unwrap(
+      await api.GET('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}', {
+        params: { path: { courseId, assignmentId } },
+        signal,
+      }),
+    ),
+  )
+}
+
+/**
+ * The assignment as Campus Virtual has it now (read again when the copy is older than 30 s): what
+ * a confirmation is built from, so it describes what is there.
+ */
+export function freshAssignment(courseId: number, assignmentId: number) {
+  return queryClient.fetchQuery({
+    queryKey: assignmentKey(courseId, assignmentId),
+    queryFn: ({ signal }) => readAssignment(courseId, assignmentId, signal),
+    staleTime: 30_000,
+  })
+}
+
+/** Any activity by its course module id: its kind, dates, description and Campus Virtual link. */
+export function useActivity(cmid: number | null, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: activityKey(cmid ?? 0),
+    queryFn: ({ signal }) =>
+      read(async () =>
+        unwrap(
+          await api.GET('/me/campus-virtual/activities/{cmid}', {
+            params: { path: { cmid: cmid ?? 0 } },
+            signal,
+          }),
+        ),
+      ),
+    enabled: enabled && cmid !== null,
+    staleTime: 60_000,
+    retry: retryOnce,
+  })
+}
+
+/** A course's completion states (Moodle's, through the API). */
+export function useCompletion(
+  courseId: number | null,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
+  return useQuery({
+    queryKey: completionKey(courseId ?? 0),
+    queryFn: ({ signal }) =>
+      read(async () =>
+        unwrap(
+          await api.GET('/me/campus-virtual/courses/{courseId}/completion', {
+            params: { path: { courseId: courseId ?? 0 } },
+            signal,
+          }),
+        ),
+      ),
+    enabled: enabled && courseId !== null,
+    staleTime: 30_000,
+    retry: retryOnce,
+  })
+}
+
+/**
+ * Marks an activity done or not done (only where Moodle allows manual completion; the API checks
+ * with a fresh read first). Answers the activity's state read again after the write.
+ */
+export async function setCompletion(
+  courseId: number,
+  cmid: number,
+  done: boolean,
+): Promise<CvCompletion> {
+  return read(async () =>
+    unwrap(
+      await api.PUT('/me/campus-virtual/courses/{courseId}/completion/{cmid}', {
+        params: { path: { courseId, cmid } },
+        body: { done },
+      }),
+    ),
+  )
+}
+
+/**
+ * A short-lived link to one of the student's Campus Virtual files (an assignment's instructions,
+ * a submitted file), for the browser: the API signs it, so it works without our token.
+ */
+export async function fileLink(fileId: string): Promise<string> {
+  const link = await read(async () =>
+    unwrap(
+      await api.POST('/me/campus-virtual/files/{fileId}/link', {
+        params: { path: { fileId } },
+      }),
+    ),
+  )
+  return `${apiBase}${link.url}`
+}
+
+/** A file picked on the phone for a submission. */
+export type PickedFile = { uri: string; name: string; size: number; mimeType: string }
+
+/**
+ * Saves the submission (`PUT …/submission`, multipart): the online text when given, the kept
+ * files (`keep`, by their file ids) and the new ones, streamed through the API to Campus Virtual.
+ * With `keep` or `files`, the submitted files become exactly those; with neither, they stay.
+ */
+export async function saveSubmission(
+  courseId: number,
+  assignmentId: number,
+  change: {
+    text?: string
+    acceptStatement?: boolean
+    keep?: string[]
+    files?: PickedFile[]
+  },
+): Promise<CvAssignmentDetail> {
+  const form = new FormData()
+  if (change.text !== undefined) form.append('text', change.text)
+  if (change.acceptStatement) form.append('acceptStatement', 'true')
+  if (change.keep !== undefined || change.files !== undefined) {
+    form.append('keep', JSON.stringify(change.keep ?? []))
+    form.append(
+      'files',
+      JSON.stringify((change.files ?? []).map((f) => ({ name: f.name, bytes: f.size }))),
+    )
+  }
+  // The file parts last, in the order `files` declares them (the API reads them so). The app's
+  // fetch (expo/fetch) sends a part from anything with `bytes()`, named and typed by its `name`
+  // and `type`; React Native's own `{ uri, name, type }` parts aren't supported there.
+  for (const file of change.files ?? []) {
+    const part = { name: file.name, type: file.mimeType, bytes: () => new File(file.uri).bytes() }
+    form.append('file', part as never)
+  }
+  return read(async () =>
+    unwrap(
+      await api.PUT('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/submission', {
+        params: { path: { courseId, assignmentId } },
+        body: form as never,
+        bodySerializer: (body: unknown) => body as FormData,
+      }),
+    ),
+  )
+}
+
+/** Submits for grading: no more changes after this (Moodle's "submit for grading"). */
+export async function submitForGrading(
+  courseId: number,
+  assignmentId: number,
+  acceptStatement: boolean,
+): Promise<CvAssignmentDetail> {
+  return read(async () =>
+    unwrap(
+      await api.POST(
+        '/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/submission/submit-for-grading',
+        { params: { path: { courseId, assignmentId } }, body: { acceptStatement } },
+      ),
+    ),
+  )
+}

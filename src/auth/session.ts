@@ -15,7 +15,7 @@ import * as SecureStore from 'expo-secure-store'
 import { useSyncExternalStore } from 'react'
 
 import { ApiError, plainApi, unwrap } from '@/api/http'
-import { disconnect as disconnectCampusVirtual } from '@/campusVirtual'
+import { forgetLegacyToken } from '@/campusVirtual/legacyToken'
 
 import {
   clearMicrosoftRefreshToken,
@@ -225,7 +225,7 @@ export async function signOut(notice: SignOutNotice = null): Promise<void> {
     if (refreshToken && notice === null) {
       void plainApi.POST('/auth/sign-out', { body: { refreshToken } }).catch(() => undefined)
     }
-    await Promise.allSettled([clearMicrosoftRefreshToken(), disconnectCampusVirtual()])
+    await Promise.allSettled([clearMicrosoftRefreshToken(), forgetLegacyToken()])
   } finally {
     setState({ status: 'signedOut', notice })
   }

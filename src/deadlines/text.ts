@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import type { Deadline } from '@/campusVirtual'
+import type { Deadline } from '@/campusVirtual/api'
 import { useDateTimeFormat } from '@/i18n/format'
 import { addDays, campusToday } from '@/timetable/dates'
 

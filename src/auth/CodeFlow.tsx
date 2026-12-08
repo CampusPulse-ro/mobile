@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Platform, StyleSheet, View, type TextInput } from 'react-native'
+import { Keyboard, Platform, StyleSheet, View, type TextInput } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -250,7 +250,9 @@ export function CodeStep({
     setNote(null)
     try {
       await verify(value)
-      // Done: whoever opened this step moves on.
+      // Done: whoever opened this step moves on. The keyboard goes with the field: Android keeps
+      // it up over the next screen when the focused field just disappears (sign-in → Today).
+      Keyboard.dismiss()
     } catch (error) {
       setCode('')
       // Burned, or (a change-email code, api #78) expired: only a new code helps.
