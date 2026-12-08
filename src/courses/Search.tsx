@@ -4,13 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { Modal, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { fileLink } from '@/campusVirtual/api'
 import { IconButton } from '@/components/Button'
 import { List, ListItem, SectionTitle } from '@/components/List'
-import { openLink } from '@/components/openLink'
 import { LoadingIndicator } from '@/components/Shape'
-import { useSnackbar } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
+import { useOpenFile } from '@/files/open'
 import { color, space, type } from '@/theme'
 
 import { useSearch, type SearchResult } from './api'
@@ -28,7 +26,7 @@ export function CourseSearch({ open, onClose }: { open: boolean; onClose: () => 
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const router = useRouter()
-  const snackbar = useSnackbar()
+  const openFile = useOpenFile()
   const [text, setText] = useState('')
   const [query, setQuery] = useState('')
   const field = useRef<TextInput>(null)
@@ -46,16 +44,18 @@ export function CourseSearch({ open, onClose }: { open: boolean; onClose: () => 
     groups.set(result.courseId, group)
   }
 
-  const go = async (result: SearchResult) => {
+  const go = (result: SearchResult) => {
+    onClose()
     if (result.kind === 'file' && result.fileId) {
-      try {
-        openLink(await fileLink(result.fileId))
-      } catch {
-        snackbar(t('activity.fileFailed'))
-      }
+      openFile({
+        fileId: result.fileId,
+        name: result.name,
+        mimeType: null,
+        size: null,
+        modifiedAt: null,
+      })
       return
     }
-    onClose()
     if (result.kind === 'activity' && result.cmid !== null) {
       router.push({ pathname: '/activity/[cmid]', params: { cmid: String(result.cmid) } })
     } else {
@@ -137,7 +137,7 @@ export function CourseSearch({ open, onClose }: { open: boolean; onClose: () => 
                     icon={iconOf(result)}
                     headline={result.name}
                     supporting={result.excerpt ?? result.sectionName ?? undefined}
-                    onPress={() => void go(result)}
+                    onPress={() => go(result)}
                   />
                 ))}
               </List>

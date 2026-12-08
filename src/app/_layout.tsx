@@ -13,6 +13,7 @@ import { ApiError } from '@/api/client'
 import { forgetStoredCache, queryClient, tidyStoredCache } from '@/api/queryClient'
 import { loadSession, signOut, useSession } from '@/auth'
 import { SnackbarProvider } from '@/components/Snackbar'
+import { clearAllFiles, tidyFiles } from '@/files/store'
 import { FlightHost } from '@/flight/FlightHost'
 import { loadSavedLanguage } from '@/i18n'
 import { isClassReminder, registerForPush } from '@/push'
@@ -41,8 +42,11 @@ export default function RootLayout() {
     const timeout = new Promise<void>((resolve) => setTimeout(resolve, 1500))
     void Promise.race([loadSavedLanguage(), timeout]).finally(() => setReady(true))
     void loadSession()
-    // Old or expired rows of the stored cache, off the startup path.
-    const tidy = setTimeout(() => void tidyStoredCache().catch(() => undefined), 5000)
+    // Old or expired rows of the stored cache and kept files, off the startup path.
+    const tidy = setTimeout(() => {
+      void tidyStoredCache().catch(() => undefined)
+      tidyFiles()
+    }, 5000)
     return () => clearTimeout(tidy)
   }, [])
 
@@ -84,11 +88,12 @@ function Routes() {
     if (accountGone) void signOut('accountGone')
   }, [accountGone])
 
-  // Signed out: forget every cached response of the previous student.
+  // Signed out: forget every cached response and every file of the previous student.
   useEffect(() => {
     if (status === 'signedOut') {
       queryClient.clear()
       void forgetStoredCache().catch(() => undefined)
+      clearAllFiles()
     }
   }, [status])
 

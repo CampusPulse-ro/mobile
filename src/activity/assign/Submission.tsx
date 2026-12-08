@@ -70,6 +70,7 @@ export function Submission({
                 name={file.name}
                 bytes={file.bytes}
                 fileId={file.fileId}
+                mimeType={file.mimeType}
               />
             ))}
           </List>

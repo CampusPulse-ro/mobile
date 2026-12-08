@@ -1,13 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { fileLink } from '@/campusVirtual/api'
 import type { IconName } from '@/components/Icon'
 import { ListItem } from '@/components/List'
-import { openLink } from '@/components/openLink'
-import { LoadingIndicator } from '@/components/Shape'
-import { useSnackbar } from '@/components/Snackbar'
-import { color } from '@/theme'
+import { FILE_TYPE_ICON, fileTypeOf } from '@/courses/model'
+import { useOpenFile } from '@/files/open'
 
 import { extensionOf } from './checks'
 import { useAssignmentText } from './text'
@@ -28,52 +25,45 @@ export function fileIcon(name: string): IconName {
 }
 
 /**
- * One of the student's Campus Virtual files (an instruction, a submitted file): name and size; a
- * tap opens it in the browser through a short-lived link the API signs. A file without an id
- * (the API couldn't name it) is only listed.
+ * One of the student's Campus Virtual files (an instruction, a submitted file): its type, name
+ * and size; a tap opens it in the app's viewer (`/file/[fileId]`). A file without an id (the API
+ * couldn't name it) is only listed.
  */
 export function FileRow({
   name,
   bytes,
   fileId,
+  mimeType = null,
+  modifiedAt = null,
+  cvUrl,
   trailing,
   supporting,
 }: {
   name: string
   bytes: number | null
   fileId: string | null | undefined
+  mimeType?: string | null
+  modifiedAt?: string | null
+  /** Its activity's page on Campus Virtual, for the viewer's menu. */
+  cvUrl?: string | null
   trailing?: ReactNode
   supporting?: string
 }) {
   const { t } = useTranslation()
   const text = useAssignmentText()
-  const snackbar = useSnackbar()
-  const [opening, setOpening] = useState(false)
-  const open = async () => {
-    if (!fileId || opening) return
-    setOpening(true)
-    try {
-      openLink(await fileLink(fileId))
-    } catch {
-      snackbar(t('activity.fileFailed'))
-    } finally {
-      setOpening(false)
-    }
-  }
+  const openFile = useOpenFile()
   return (
     <ListItem
-      icon={fileIcon(name)}
+      icon={FILE_TYPE_ICON[fileTypeOf(name, mimeType)]}
       headline={name}
       supporting={supporting ?? (bytes !== null ? text.size(bytes) : undefined)}
-      trailing={
-        opening ? (
-          <LoadingIndicator size={24} contained={false} tint={color.primary} />
-        ) : (
-          (trailing ?? undefined)
-        )
+      trailing={trailing ?? undefined}
+      onPress={
+        fileId
+          ? () => openFile({ fileId, name, mimeType, size: bytes, modifiedAt }, cvUrl)
+          : undefined
       }
-      onPress={fileId ? () => void open() : undefined}
-      accessibilityRole={fileId ? 'link' : 'none'}
+      accessibilityRole={fileId ? 'button' : 'none'}
       accessibilityHint={fileId ? t('assignments.detail.openFile') : undefined}
     />
   )
