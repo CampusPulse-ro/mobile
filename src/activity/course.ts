@@ -25,10 +25,11 @@ const NO_CLASSES: Cls[] = []
  * student takes a subject with its code, else a colour and shape its code hashes to.
  */
 export function useCourseLook(
-  course: { shortName: string; fullName: string } | null,
+  course: { shortName: string; fullName: string; code?: { code: string | null } } | null,
 ): CourseLook | null {
   const looks = useSubjectLooks(NO_CLASSES)
   if (!course) return null
-  const short = shortCodeOf(course)
+  // The API's parsed code when it has one (`S1-L-AC-CTIEN4-DSA` → `DSA`).
+  const short = course.code?.code ?? shortCodeOf(course)
   return { short, name: course.fullName, ...(looks.get(short) ?? stableLook(short)) }
 }
