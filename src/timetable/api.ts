@@ -3,10 +3,11 @@
  * API"). Everything a student owns sits under the `['me', …]` keys, so invalidating `['me']`
  * after a change (or on sign-out) refreshes all of it.
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
+import { addDays, BLOCK_DAYS, blocksCovering } from '@/shared/timetable/dates'
 
 type Schemas = components['schemas']
 export type ActivityKind = Schemas['ActivityKind']
@@ -76,15 +77,46 @@ export function useMySubjects() {
   })
 }
 
-/** The student's classes from `from` to `to` (campus dates, both included, at most 31 days). */
+/**
+ * The student's classes from `from` to `to` (campus dates, both included). Asked for in 4-week
+ * blocks on a fixed grid of Mondays, so every screen asking for a day in the same block shares one
+ * request and one stored answer (the widget reads them too).
+ */
 export function useMyTimetable(from: string, to: string, { enabled = true } = {}) {
-  return useQuery({
-    queryKey: ['me', 'timetable', from, to],
-    queryFn: async ({ signal }) =>
-      unwrap(await api.GET('/me/timetable', { params: { query: { from, to } }, signal })),
-    enabled,
+  const blocks = blocksCovering(from, to)
+  const results = useQueries({
+    queries: blocks.map((start) => ({
+      queryKey: ['me', 'timetable', start],
+      queryFn: async ({ signal }: { signal: AbortSignal }) =>
+        unwrap(
+          await api.GET('/me/timetable', {
+            params: { query: { from: start, to: addDays(start, BLOCK_DAYS - 1) } },
+            signal,
+          }),
+        ),
+      enabled,
+    })),
   })
+  const loaded = results.flatMap((result) => (result.data ? [result.data] : []))
+  const complete = loaded.length === results.length
+  const occurrences = loaded
+    .flatMap((block) => block.occurrences)
+    .filter((occurrence) => occurrence.date >= from && occurrence.date <= to)
+  const notes = loaded[0]?.notes ?? []
+  return {
+    /** Everything asked for is here (maybe from the stored copy). */
+    data: complete ? { occurrences, notes } : undefined,
+    isPending: results.some((result) => result.isPending),
+    isError: results.some((result) => result.isError),
+    isFetching: results.some((result) => result.isFetching),
+    error: results.find((result) => result.error)?.error ?? null,
+    /** The oldest of the blocks, so "updated at" never claims more than it has. */
+    dataUpdatedAt: complete ? Math.min(...results.map((result) => result.dataUpdatedAt)) : 0,
+    refetch: () => Promise.all(results.map((result) => result.refetch())),
+  }
 }
+
+export type MyTimetable = ReturnType<typeof useMyTimetable>
 
 export type SubjectPick = { subjectId: string; offeredSlotId: string | null }
 

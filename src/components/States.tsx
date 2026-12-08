@@ -1,16 +1,18 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 
 import { ApiError } from '@/api/client'
-import { Button } from '@/components/ui'
+import { Button } from '@/components/Button'
+import { LoadingIndicator } from '@/components/Shape'
 import { color, radius, space, type } from '@/design/legacy'
 
-/** A screen's data is on its way. */
+/** A screen's data is on its way: D's loading indicator (shapes cycling), not a spinner. */
 export function LoadingState() {
+  const { t } = useTranslation()
   return (
     <View style={styles.centre}>
-      <ActivityIndicator color={color.inkMuted} size="large" />
+      <LoadingIndicator label={t('states.loading')} />
     </View>
   )
 }
@@ -28,7 +30,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => 
         {error instanceof ApiError ? t('api.serverError') : t('api.unreachable')}
       </Text>
       <View style={styles.action}>
-        <Button label={t('api.retry')} onPress={onRetry} />
+        <Button label={t('api.retry')} icon="refresh" variant="tonal" onPress={onRetry} />
       </View>
     </View>
   )

@@ -1,13 +1,16 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
-import { Button, Screen } from '@/components/ui'
+import { Button } from '@/components/Button'
+import { useSnackbar } from '@/components/Snackbar'
+import { SwitchGraphic } from '@/components/Switch'
+import { haptic } from '@/design/haptics'
 import { useDateTimeFormat } from '@/i18n/format'
-import { color, radius, space, type } from '@/design/legacy'
+import { color, radius, space, type } from '@/theme'
 import {
   addDays,
   campusInstant,
@@ -52,6 +55,8 @@ export default function SubjectsStep() {
   const mine = useMySubjects()
   const semester = useSemester()
   const save = useSaveSetup()
+  const snackbar = useSnackbar()
+  const insets = useSafeAreaInsets()
   const [changed, setChanged] = useState<Record<string, SubjectState>>({})
 
   const subjects = (choices.data ?? []).filter((s) => s.choice !== 'fixed')
@@ -123,7 +128,17 @@ export default function SubjectsStep() {
     const drops = (mine.data ?? [])
       .filter((m) => (withSubjects ? !pickedIds.has(m.subjectId) : !offeredIds.has(m.subjectId)))
       .map((m) => m.subjectId)
-    save.mutate({ groupId, picks, drops }, { onSuccess: () => router.replace('/') })
+    save.mutate(
+      { groupId, picks, drops },
+      {
+        onSuccess: () => {
+          haptic('success')
+          snackbar(t('setup.saved'))
+          router.replace('/')
+        },
+        onError: () => haptic('reject'),
+      },
+    )
   }
 
   const renderSubject = (subject: ChoiceSubject) => {
@@ -149,13 +164,7 @@ export default function SubjectsStep() {
               <Text style={styles.subjectName}>{subject.name}</Text>
               <Text style={styles.subjectSummary}>{summary}</Text>
             </View>
-            <Switch
-              value={pick.on}
-              onValueChange={toggle}
-              trackColor={{ false: color.line, true: color.accent }}
-              thumbColor={color.ink}
-              importantForAccessibility="no"
-            />
+            <SwitchGraphic on={pick.on} />
           </Pressable>
         ) : (
           <View style={styles.subjectHeader} accessible>
@@ -175,6 +184,7 @@ export default function SubjectsStep() {
                   title={title}
                   subtitle={subtitle}
                   selected={offer.id === pick.slot}
+                  first={index === 0}
                   last={index === subject.offers.length - 1}
                   onPress={() => setPick(subject, { on: true, slot: offer.id })}
                 />
@@ -216,7 +226,7 @@ export default function SubjectsStep() {
   }
 
   return (
-    <Screen>
+    <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
         <SetupHeader
           step={3}
@@ -225,23 +235,29 @@ export default function SubjectsStep() {
         />
         {body}
       </ScrollView>
-      <SafeAreaView edges={['bottom']} style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
         {save.isError ? <Text style={styles.problem}>{t('setup.saveFailed')}</Text> : null}
         <View style={styles.buttons}>
           <View style={styles.button}>
             <Button
               label={t('setup.skip')}
-              variant="secondary"
-              busy={save.isPending}
+              variant="tonal"
+              size="lg"
+              disabled={save.isPending}
               onPress={() => finish(false)}
             />
           </View>
           <View style={styles.button}>
-            <Button label={t('setup.done')} busy={save.isPending} onPress={() => finish(true)} />
+            <Button
+              label={t('setup.done')}
+              size="lg"
+              loading={save.isPending}
+              onPress={() => finish(true)}
+            />
           </View>
         </View>
-      </SafeAreaView>
-    </Screen>
+      </View>
+    </View>
   )
 }
 
@@ -252,18 +268,18 @@ const styles = StyleSheet.create({
     paddingBottom: space.xxl,
     gap: space.md,
   },
+  screen: { flex: 1, backgroundColor: color.surface },
   section: {
-    ...type.caption,
-    color: color.inkMuted,
-    marginTop: space.sm,
-    textTransform: 'uppercase',
+    ...type.labelL,
+    fontFamily: 'RobotoFlex-SemiBold',
+    color: color.primary,
+    marginTop: space.lg,
   },
   subject: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: color.line,
-    backgroundColor: color.raised,
+    borderRadius: radius.lgInc,
+    backgroundColor: color.surfaceContainer,
     overflow: 'hidden',
+    gap: 2,
   },
   subjectHeader: {
     minHeight: 56,
@@ -274,10 +290,11 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
   },
   subjectText: { flex: 1, gap: 2 },
-  offers: { borderTopWidth: 1, borderTopColor: color.line },
-  subjectName: { ...type.body, color: color.ink },
-  subjectSummary: { ...type.caption, color: color.inkMuted },
+  offers: { gap: 2, padding: 4, paddingTop: 0 },
+  subjectName: { ...type.bodyL, color: color.onSurface },
+  subjectSummary: { ...type.bodyM, color: color.onSurfaceVariant },
   footer: {
+    backgroundColor: color.surfaceContainer,
     paddingHorizontal: space.lg,
     paddingTop: space.md,
     paddingBottom: space.md,
@@ -285,5 +302,5 @@ const styles = StyleSheet.create({
   },
   buttons: { flexDirection: 'row', gap: space.md },
   button: { flex: 1 },
-  problem: { ...type.bodySmall, color: color.warn },
+  problem: { ...type.bodyM, color: color.error },
 })

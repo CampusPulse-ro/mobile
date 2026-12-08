@@ -2,11 +2,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
-import { Button, Screen } from '@/components/ui'
-import { color, space, type } from '@/design/legacy'
+import { Button } from '@/components/Button'
+import { color, space, type } from '@/theme'
 import { useProgrammes, useSettings } from '@/timetable'
 import { Chip } from '@/timetable/Choice'
 import { SetupHeader } from '@/timetable/SetupHeader'
@@ -18,6 +18,7 @@ export default function GroupStep() {
   const { programme: code } = useLocalSearchParams<{ programme?: string }>()
   const programmes = useProgrammes()
   const settings = useSettings()
+  const insets = useSafeAreaInsets()
   const [chosenYear, setChosenYear] = useState<number | null>(null)
   const [chosenGroup, setChosenGroup] = useState<string | null>(null)
 
@@ -82,12 +83,12 @@ export default function GroupStep() {
   }
 
   return (
-    <Screen>
+    <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
         <SetupHeader step={2} heading={t('setup.group.heading')} about={programme?.name} />
         {body}
       </ScrollView>
-      <SafeAreaView edges={['bottom']} style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
         {groupId ? (
           <Button
             label={t('setup.continue')}
@@ -95,8 +96,8 @@ export default function GroupStep() {
           />
         ) : null}
         <Text style={styles.hint}>{t('setup.group.next')}</Text>
-      </SafeAreaView>
-    </Screen>
+      </View>
+    </View>
   )
 }
 
@@ -107,10 +108,17 @@ const styles = StyleSheet.create({
     paddingBottom: space.xxl,
     gap: space.md,
   },
-  label: { ...type.label, color: color.inkSoft, marginTop: space.sm },
-  hint: { ...type.caption, color: color.inkMuted },
+  screen: { flex: 1, backgroundColor: color.surface },
+  label: {
+    ...type.labelL,
+    color: color.primary,
+    fontFamily: 'RobotoFlex-SemiBold',
+    marginTop: space.md,
+  },
+  hint: { ...type.bodyS, color: color.onSurfaceVariant },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   footer: {
+    backgroundColor: color.surfaceContainer,
     paddingHorizontal: space.lg,
     paddingTop: space.md,
     paddingBottom: space.md,

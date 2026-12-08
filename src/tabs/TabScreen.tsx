@@ -4,11 +4,14 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
 
 import { fade, springs } from '@/design/motion'
+
+import { tabTransition } from './transition'
 
 /**
  * One tab, kept mounted after its first visit (laid out, hidden and out of TalkBack's reach while
@@ -37,6 +40,30 @@ export function TabScreen({
     if (first.current) {
       first.current = false
       if (focused) return
+    }
+    // Today ↔ Week: Week shows at once and runs its own reveal (or fold) while Today fades under
+    // it. Back to Today: Today fades in at once under the folding calendar, and Week goes as the
+    // fold ends (on the Galaxy the fold took ~0.2 s; later, the folded column sat on Today's row).
+    const t = tabTransition.get()
+    const special = t != null && !reduced && (t.to === name || t.from === name)
+    if (special && focused && name === 'week') {
+      scale.set(1)
+      opacity.set(1)
+      return
+    }
+    if (special && focused && name === 'index') {
+      scale.set(1)
+      opacity.set(withSpring(1, springs.effectsDefault))
+      return
+    }
+    if (special && !focused && name === 'week') {
+      opacity.set(withDelay(150, withSpring(0, springs.effectsFast)))
+      return
+    }
+    if (special && !focused && name === 'index') {
+      // Today fades out under Week (see-through meanwhile) as Week's title takes its title's place.
+      opacity.set(withSpring(0, springs.effectsDefault))
+      return
     }
     if (focused) {
       if (reduced) {

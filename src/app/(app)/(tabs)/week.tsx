@@ -1,278 +1,436 @@
-import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AccessibilityInfo, RefreshControl, StyleSheet, View } from 'react-native'
+import Animated, {
+  interpolate,
+  useAnimatedRef,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { EmptyState, ErrorState, LoadingState, Pill } from '@/components/States'
-import { TabHeader } from '@/components/TabHeader'
-import { Button, Screen } from '@/components/ui'
-import { useDateTimeFormat } from '@/i18n/format'
-import { color, radius, space, type } from '@/design/legacy'
+import { AccountButton } from '@/components/Avatar'
+import { Banner } from '@/components/Banner'
+import { Button, IconButton } from '@/components/Button'
+import { Chip } from '@/components/Chip'
+import { EmptyState } from '@/components/EmptyState'
+import { Pager } from '@/components/Pager'
+import { Segmented } from '@/components/Segmented'
+import { Skeleton, useSkeletonGate } from '@/components/Skeleton'
+import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
+import { haptic } from '@/design/haptics'
+import { fade, springs } from '@/design/motion'
+import { addDays, isWeekend, mondayOf } from '@/shared/timetable/dates'
 import {
-  addDays,
-  campusNoon,
-  campusToday,
-  ClassRow,
-  ClassSheet,
-  classKey,
-  classTiming,
-  dayOff,
-  defaultWeekStart,
-  sortClasses,
-  useClassText,
-  useMyTimetable,
-  useNow,
-  useSemester,
-  useSettings,
-  WeekGrid,
-  type Occurrence,
-} from '@/timetable'
+  classesOn,
+  dayOffOf,
+  gridHours,
+  semesterSpan,
+  shortOf,
+  toClasses,
+  weekOf,
+  type Cls,
+} from '@/shared/timetable/model'
+import { RevealClip } from '@/tabs/RevealClip'
+import { useTabReselect } from '@/tabs/reselect'
+import { tabTransition, useTabTransition } from '@/tabs/transition'
+import { color, radius, space } from '@/theme'
+import { useMyTimetable, useSemester, useSettings } from '@/timetable'
+import { ClassSheet } from '@/timetable/ClassSheet'
+import { WeekAgenda } from '@/timetable/WeekAgenda'
+import { useCampusNow, useClassLabel, useSubjectLooks, useTimetableText } from '@/timetable/hooks'
+import { HOUR, WeekGrid, type GridText } from '@/timetable/WeekGrid'
 
-/** The two ways to see a week: an agenda day by day, or a time grid. */
-const LAYOUTS = ['list', 'week'] as const
-type Layout = (typeof LAYOUTS)[number]
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const TALKBACK_AGENDA = 'campuspulse.week.talkbackAgenda'
 
 /**
- * Monday to Friday of one week, as an agenda (day by day) or a time grid; arrows move a week
- * back or forward.
+ * The week (prototype D, on a phone): a calendar or an agenda. Agenda sits to the right, so Week →
+ * Agenda brings it in from the right (Sebastian's note 3); never a swipe, because a horizontal
+ * swipe always means another week. ‹ › and a swipe step the weeks within the semester; "This week"
+ * comes back. A cell or row opens the class sheet. With TalkBack on, the first visit opens in
+ * Agenda, the readable path, and says so once.
  */
-export default function TimetableScreen() {
+export default function WeekScreen() {
   const { t } = useTranslation()
   const router = useRouter()
-  const format = useDateTimeFormat()
-  const text = useClassText()
-  const now = useNow()
-  const today = campusToday(now)
-  const thisWeek = defaultWeekStart(today)
-  const [chosenWeek, setChosenWeek] = useState<string | null>(null)
-  const monday = chosenWeek ?? thisWeek
-  const friday = addDays(monday, 4)
-  const days = [0, 1, 2, 3, 4].map((offset) => addDays(monday, offset))
-
+  const params = useLocalSearchParams<{ week?: string; view?: string; class?: string }>()
+  const insets = useSafeAreaInsets()
+  const text = useTimetableText()
+  const label = useClassLabel()
+  const now = useCampusNow()
   const settings = useSettings()
   const semester = useSemester()
-  const hasGroup = Boolean(settings.data?.studyGroup)
-  const timetable = useMyTimetable(monday, friday, { enabled: hasGroup })
-  const classes = sortClasses(timetable.data?.occurrences ?? [])
-  const [selected, setSelected] = useState<Occurrence | null>(null)
+  const bar = useAppBarScroll()
+  const scroll = useAnimatedRef<Animated.ScrollView>()
+  useTabReselect('week', () => scroll.current?.scrollTo({ y: 0, animated: true }))
+  const reduced = useReducedMotion()
+  const [titleBottom, setTitleBottom] = useState(0)
+  const [talkbackNote, setTalkbackNote] = useState(false)
+  const group = settings.data?.studyGroup ?? null
+
+  // On a weekend the useful week is the coming one.
+  const thisWeek = mondayOf(isWeekend(now.date) ? addDays(now.date, 2) : now.date)
+  const asked = params.week && DATE.test(params.week) ? mondayOf(params.week) : null
+  const monday = asked ?? thisWeek
+  const span = semester.data ? semesterSpan(semester.data) : null
+  const offset = Math.round((Date.parse(monday) - Date.parse(thisWeek)) / (7 * 86_400_000))
+  const minOffset = span
+    ? Math.round((Date.parse(mondayOf(span.from)) - Date.parse(thisWeek)) / (7 * 86_400_000))
+    : -52
+  const maxOffset = span
+    ? Math.round((Date.parse(mondayOf(span.to)) - Date.parse(thisWeek)) / (7 * 86_400_000))
+    : 52
+  const view = params.view === 'agenda' ? 'agenda' : 'grid'
+  const mondayAt = (i: number) => addDays(thisWeek, i * 7)
+
+  // The shown week and its neighbours, for the pager.
+  const timetable = useMyTimetable(addDays(monday, -7), addDays(monday, 13), {
+    enabled: group !== null,
+  })
+  const classes = useMemo(() => toClasses(timetable.data?.occurrences ?? []), [timetable.data])
+  const looks = useSubjectLooks(classes)
+  const transition = useTabTransition()
+
+  // Today ↔ Week: which week this tab shows (the transition runs when Today's day is in it).
+  useEffect(() => {
+    tabTransition.setWeek(view === 'grid' ? monday : null)
+  }, [monday, view])
+
+  // Today → Week, besides the calendar growing out of today's column (RevealClip): this screen is
+  // see-through meanwhile, so Today fades out under it; the title takes the place of Today's
+  // (they sit in the same spot) and the Week/Agenda control fades in after it. Week → Today runs it
+  // backwards. Any other way here (another tab, a link) shows it all at once.
+  const ownTransition =
+    transition != null && (transition.to === 'week' || transition.from === 'week')
+  const [focused, setFocused] = useState(false)
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true)
+      return () => setFocused(false)
+    }, []),
+  )
+  const intro = useSharedValue(1)
+  const introFor = useRef(0)
+  useEffect(() => {
+    if (!transition || introFor.current === transition.id) return
+    introFor.current = transition.id
+    if (reduced) return
+    if (transition.to === 'week') {
+      intro.set(0)
+      intro.set(withSpring(1, springs.effectsDefault))
+    } else if (transition.from === 'week') {
+      intro.set(withSpring(0, springs.effectsDefault))
+    }
+  }, [transition, reduced, intro])
+  useFocusEffect(
+    useCallback(() => {
+      if (tabTransition.get()?.to !== 'week') intro.set(1)
+    }, [intro]),
+  )
+  const titleStyle = useAnimatedStyle(() => ({ opacity: intro.get() }))
+  const controlStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(intro.get(), [0.35, 1], [0, 1], 'clamp'),
+    transform: [{ translateY: interpolate(intro.get(), [0.35, 1], [8, 0], 'clamp') }],
+  }))
+
+  // TalkBack's first visit opens in Agenda (Google Calendar does the same), said once. On focus,
+  // not mount: the tab renders in the background before its first visit (and `setParams` acts on
+  // the shown route).
+  useFocusEffect(
+    useCallback(() => {
+      void (async () => {
+        if (params.view) return
+        const reader = await AccessibilityInfo.isScreenReaderEnabled()
+        if (!reader) return
+        const done = await AsyncStorage.getItem(TALKBACK_AGENDA)
+        if (done) return
+        await AsyncStorage.setItem(TALKBACK_AGENDA, '1')
+        setTalkbackNote(true)
+        router.setParams({ view: 'agenda' })
+      })()
+    }, [params.view, router]),
+  )
+
+  const goWeek = (i: number) => {
+    const next = Math.min(maxOffset, Math.max(minOffset, i))
+    if (next === 0 && offset !== 0) haptic('selection')
+    router.setParams({ week: next === 0 ? undefined : mondayAt(next) })
+  }
+  const setView = (next: 'grid' | 'agenda') =>
+    router.setParams({ view: next === 'agenda' ? 'agenda' : undefined })
+
+  // Week ↔ Agenda: a two-view strip, Agenda on the right.
+  const [width, setWidth] = useState(0)
+  const strip = useSharedValue(view === 'agenda' ? 1 : 0)
+  useEffect(() => {
+    const to = view === 'agenda' ? 1 : 0
+    strip.set(reduced ? withTiming(to, fade) : withSpring(to, springs.spatialDefault))
+  }, [view, reduced, strip])
+  const gridStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: -strip.get() * width }],
+    opacity: reduced ? 1 - strip.get() : 1,
+  }))
+  const agendaStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: (1 - strip.get()) * width }],
+    opacity: reduced ? strip.get() : 1,
+  }))
+
+  const openKey = params.class ?? null
+  const openClass = openKey ? (classes.find((c) => c.key === openKey) ?? null) : null
+  const open = (c: Cls) => router.setParams({ class: c.key })
+
+  const daysOf = (m: string) => {
+    const weekend = [5, 6].map((i) => addDays(m, i))
+    return [
+      ...[0, 1, 2, 3, 4].map((i) => addDays(m, i)),
+      ...weekend.filter((d) => classesOn(classes, d).length > 0),
+    ]
+  }
+  const gridText: GridText = {
+    weekdayShort: text.weekdayShort,
+    dayNumber: (d) => String(Number(d.slice(8))),
+    dayLabel: (d) =>
+      d === now.date ? `${text.longDate(d)}, ${t('time.today')}` : text.longDate(d),
+    kindShort: (c) => text.kindShort(c.o.kinds[0]),
+    noRoom: t('timetable.noRoom'),
+    dayOffName: (d) => {
+      const off = dayOffOf(semester.data, d)
+      return off?.name ? text.calendarName(off.name) : off ? t('timetable.break') : null
+    },
+    cellLabel: (c) => label(c, now, true),
+  }
+  const hours = gridHours(classes)
+  const gridHeight = ((hours.to - hours.from) / 60) * HOUR + 16
+
+  const weekNumber = weekOf(semester.data, monday)
+  const off = dayOffOf(semester.data, monday)
+  const days = daysOf(monday)
+  const title = weekNumber
+    ? t('week.title', { week: weekNumber })
+    : off?.name
+      ? text.calendarName(off.name)
+      : t('week.thisWeek')
+  const range = text.dateRange(days[0], days[days.length - 1])
+  const subtitle = offset === 0 ? t('week.rangeThisWeek', { range }) : range
+
   const [refreshing, setRefreshing] = useState(false)
-  const [layout, setLayout] = useState<Layout>('list')
-
-  const week =
-    semester.data?.weeks.find((w) => w.startsOn === monday)?.number ?? classes[0]?.week ?? null
-  const sameMonth = monday.slice(0, 7) === friday.slice(0, 7)
-  const range = sameMonth
-    ? `${format.day(campusNoon(monday))}–${format.dayMonth(campusNoon(friday))}`
-    : `${format.dayMonth(campusNoon(monday))} – ${format.dayMonth(campusNoon(friday))}`
-  const weekLabel = week ? `${t('timetable.weekTitle', { week })} · ${range}` : range
-
-  const goToWeek = (start: string) => setChosenWeek(start === thisWeek ? null : start)
-
   const refresh = async () => {
     setRefreshing(true)
-    await Promise.all([settings.refetch(), semester.refetch(), hasGroup && timetable.refetch()])
+    await Promise.all([
+      settings.refetch(),
+      semester.refetch(),
+      group ? timetable.refetch() : null,
+    ]).catch(() => undefined)
     setRefreshing(false)
   }
 
+  const loading = !settings.data || (group !== null && timetable.isPending && !timetable.data)
+  const skeleton = useSkeletonGate(loading && !settings.isError)
+
   let body
-  if (settings.isPending) {
-    body = <LoadingState />
-  } else if (settings.isError && !settings.data) {
-    body = <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
-  } else if (!hasGroup) {
+  if ((settings.isError && !settings.data) || (timetable.isError && !timetable.data)) {
     body = (
-      <EmptyState title={t('today.noGroup')} about={t('today.noGroupAbout')}>
-        <Button label={t('today.chooseGroup')} onPress={() => router.push('/setup')} />
-      </EmptyState>
+      <Banner
+        tone="error"
+        alert
+        action={
+          <Button
+            variant="text"
+            size="sm"
+            icon="refresh"
+            label={t('timetable.retry')}
+            loading={timetable.isFetching}
+            onPress={() => void refresh()}
+          />
+        }
+      >
+        {t('timetable.loadFailed')}
+      </Banner>
     )
-  } else if (timetable.isPending) {
-    body = <LoadingState />
-  } else if (timetable.isError && !timetable.data) {
-    body = <ErrorState error={timetable.error} onRetry={() => void timetable.refetch()} />
-  } else if (layout === 'week') {
+  } else if (loading) {
+    body = skeleton ? <Skeleton style={styles.skeleton} /> : <View style={styles.skeleton} />
+  } else if (!group) {
     body = (
-      <>
-        {timetable.isError ? <Text style={styles.stale}>{t('states.refreshFailed')}</Text> : null}
-        <WeekGrid days={days} classes={classes} today={today} now={now} onSelect={setSelected} />
-      </>
+      <EmptyState icon="calendarViewWeek" shape="softBurst" title={t('week.noGroupTitle')}>
+        {t('week.noGroupBody')}
+      </EmptyState>
     )
   } else {
     body = (
-      <View style={styles.days}>
-        {timetable.isError ? <Text style={styles.stale}>{t('states.refreshFailed')}</Text> : null}
-        {days.map((date) => {
-          const dayClasses = classes.filter((occurrence) => occurrence.date === date)
-          const off = dayOff(semester.data, date)
-          const isToday = date === today
-          const noon = campusNoon(date)
-          const count =
-            dayClasses.length === 0
-              ? null
-              : dayClasses.length === 1
-                ? t('today.oneClass')
-                : t('today.classes', { count: dayClasses.length })
-          const emptyLine =
-            off?.kind === 'holiday'
-              ? t('today.holidayAbout', { reason: text.calendarName(off.reason) })
-              : off?.kind === 'break'
-                ? off.name
-                  ? text.calendarName(off.name)
-                  : t('today.break')
-                : t('timetable.noClasses')
-          return (
-            <View key={date} style={styles.day}>
-              <View style={styles.dayHeader} accessibilityRole="header">
-                {isToday ? <Pill label={t('timetable.today')} accent /> : null}
-                <Text style={[styles.weekday, isToday && styles.todayText]}>
-                  {format.weekday(noon)}
-                </Text>
-                <Text style={styles.date}>{format.dayMonth(noon)}</Text>
-                {count ? <Text style={styles.count}>{count}</Text> : null}
-              </View>
-              {dayClasses.length === 0 ? (
-                <Text style={styles.empty}>{emptyLine}</Text>
-              ) : (
-                dayClasses.map((occurrence) => (
-                  <ClassRow
-                    key={classKey(occurrence)}
-                    occurrence={occurrence}
-                    timing={
-                      isToday ? classTiming(occurrence, now) : date < today ? 'past' : 'later'
+      <View style={styles.views} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {/* Only the shown view is in TalkBack's reach (the other waits off screen). */}
+        <Animated.View
+          style={[view === 'grid' ? null : styles.behind, gridStyle]}
+          importantForAccessibility={view === 'grid' ? 'auto' : 'no-hide-descendants'}
+          accessibilityElementsHidden={view !== 'grid'}
+        >
+          <RevealClip height={gridHeight + 56}>
+            <Pager
+              index={offset}
+              onIndexChange={goWeek}
+              min={minOffset}
+              max={maxOffset}
+              style={{ height: gridHeight + 56 }}
+              accessibilityLabels={{ next: t('week.next'), previous: t('week.previous') }}
+              renderPage={(i) => (
+                <View>
+                  <WeekGrid
+                    days={daysOf(mondayAt(i))}
+                    classes={classes}
+                    looks={looks}
+                    semester={semester.data}
+                    now={now}
+                    text={gridText}
+                    onOpen={open}
+                    register={
+                      i === offset
+                        ? (key, v) => tabTransition.register(`week:${key}`, v)
+                        : undefined
                     }
-                    onPress={() => setSelected(occurrence)}
                   />
-                ))
+                </View>
               )}
-            </View>
-          )
-        })}
+            />
+          </RevealClip>
+        </Animated.View>
+        <Animated.View
+          style={[view === 'agenda' ? null : styles.behind, agendaStyle]}
+          importantForAccessibility={view === 'agenda' ? 'auto' : 'no-hide-descendants'}
+          accessibilityElementsHidden={view !== 'agenda'}
+        >
+          <Pager
+            index={offset}
+            onIndexChange={goWeek}
+            min={minOffset}
+            max={maxOffset}
+            autoHeight
+            accessibilityLabels={{ next: t('week.next'), previous: t('week.previous') }}
+            renderPage={(i) => (
+              <WeekAgenda
+                days={daysOf(mondayAt(i))}
+                classes={classes}
+                looks={looks}
+                semester={semester.data}
+                now={now}
+                onOpen={open}
+              />
+            )}
+          />
+        </Animated.View>
       </View>
     )
   }
 
   return (
-    <Screen>
-      <ScrollView
-        contentContainerStyle={styles.content}
+    <View style={[styles.screen, focused && !ownTransition ? styles.opaque : null]}>
+      <Animated.ScrollView
+        ref={scroll}
+        onScroll={bar.onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingTop: insets.top + BAR, paddingBottom: space.xxl }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => void refresh()}
-            tintColor={color.inkMuted}
-            colors={[color.accent]}
-            progressBackgroundColor={color.raised}
+            progressViewOffset={insets.top + BAR}
+            colors={[color.onPrimaryContainer]}
+            progressBackgroundColor={color.primaryContainer}
           />
         }
       >
-        <TabHeader title={t('nav.week')} />
-
-        <View
-          accessibilityRole="radiogroup"
-          accessibilityLabel={t('timetable.layout')}
-          style={styles.segments}
-        >
-          {LAYOUTS.map((option) => (
-            <Pressable
-              key={option}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: layout === option }}
-              onPress={() => setLayout(option)}
-              style={[styles.segment, layout === option && styles.segmentSelected]}
+        <Animated.View style={titleStyle}>
+          <LargeTitle
+            title={title}
+            subtitle={subtitle}
+            onBottom={setTitleBottom}
+            below={
+              offset !== 0 ? (
+                <View style={styles.back}>
+                  <Chip
+                    kind="assist"
+                    icon="today"
+                    label={t('week.backToThisWeek')}
+                    onPress={() => goWeek(0)}
+                  />
+                </View>
+              ) : null
+            }
+          />
+        </Animated.View>
+        <View style={styles.body}>
+          {talkbackNote ? (
+            <Banner
+              tone="info"
+              onDismiss={() => setTalkbackNote(false)}
+              dismissLabel={t('week.dismiss')}
             >
-              <Text style={[styles.segmentLabel, layout === option && styles.segmentLabelSelected]}>
-                {t(`timetable.layouts.${option}`)}
-              </Text>
-            </Pressable>
-          ))}
+              {t('week.talkbackAgenda')}
+            </Banner>
+          ) : null}
+          {group ? (
+            <Animated.View style={controlStyle}>
+              <Segmented
+                label={t('week.view')}
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: 'grid', label: t('week.calendar'), icon: 'calendarViewWeek' },
+                  { value: 'agenda', label: t('week.agenda'), icon: 'viewAgenda' },
+                ]}
+              />
+            </Animated.View>
+          ) : null}
+          {body}
         </View>
-
-        <View style={styles.weekNav}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('timetable.previousWeek')}
-            onPress={() => goToWeek(addDays(monday, -7))}
-            style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
-          >
-            <Text style={styles.arrowText}>{'‹'}</Text>
-          </Pressable>
-          <Text style={styles.weekLabel} accessibilityRole="header">
-            {weekLabel}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('timetable.nextWeek')}
-            onPress={() => goToWeek(addDays(monday, 7))}
-            style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
-          >
-            <Text style={styles.arrowText}>{'›'}</Text>
-          </Pressable>
-        </View>
-        {chosenWeek ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setChosenWeek(null)}
-            style={styles.backToThisWeek}
-          >
-            <Text style={styles.link}>{t('timetable.thisWeek')}</Text>
-          </Pressable>
-        ) : null}
-
-        {body}
-      </ScrollView>
-      <ClassSheet occurrence={selected} onClose={() => setSelected(null)} />
-    </Screen>
+      </Animated.ScrollView>
+      <TopAppBar
+        large
+        title={title}
+        scrollY={bar.scrollY}
+        titleBottom={titleBottom}
+        actions={
+          <>
+            <IconButton
+              icon="chevronLeft"
+              label={t('week.previous')}
+              onPress={() => goWeek(offset - 1)}
+              disabled={offset <= minOffset}
+            />
+            <IconButton
+              icon="chevronRight"
+              label={t('week.next')}
+              onPress={() => goWeek(offset + 1)}
+              disabled={offset >= maxOffset}
+            />
+            <AccountButton />
+          </>
+        }
+      />
+      <ClassSheet
+        c={openClass}
+        now={now}
+        look={openClass ? looks.get(shortOf(openClass.o)) : undefined}
+        semester={semester.data}
+        onClose={() => router.setParams({ class: undefined })}
+      />
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: space.lg,
-    paddingTop: space.lg,
-    paddingBottom: space.xxl,
-    gap: space.md,
-  },
-  weekNav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: color.line,
-    backgroundColor: color.raised,
-  },
-  segments: {
-    flexDirection: 'row',
-    alignSelf: 'flex-start',
-    padding: 2,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: color.line,
-    backgroundColor: color.raised,
-  },
-  segment: {
-    minHeight: 40,
-    minWidth: 72,
-    paddingHorizontal: space.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.sm,
-  },
-  segmentSelected: { backgroundColor: color.sunken, borderWidth: 1, borderColor: color.lineStrong },
-  segmentLabel: { ...type.label, color: color.inkMuted },
-  segmentLabelSelected: { color: color.ink },
-  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  arrowText: { ...type.heading, color: color.inkSoft },
-  pressed: { opacity: 0.6 },
-  weekLabel: { ...type.label, color: color.ink, flex: 1, textAlign: 'center' },
-  backToThisWeek: { minHeight: 44, justifyContent: 'center', alignSelf: 'center' },
-  link: { ...type.label, color: color.accent },
-  days: { gap: space.xl },
-  day: { gap: space.md },
-  dayHeader: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
-  weekday: { ...type.label, color: color.ink },
-  todayText: { color: color.accent },
-  date: { ...type.bodySmall, color: color.inkSoft },
-  count: { ...type.caption, color: color.inkMuted, marginLeft: 'auto' },
-  empty: { ...type.bodySmall, color: color.inkMuted },
-  stale: { ...type.caption, color: color.warn },
+  // See-through during Today ↔ Week (Today fades under it); the calendar's window is opaque.
+  screen: { flex: 1 },
+  opaque: { backgroundColor: color.surface },
+  body: { paddingHorizontal: space.md, gap: space.md },
+  back: { flexDirection: 'row', marginTop: space.md },
+  views: { overflow: 'hidden' },
+  // The view not shown waits beside the shown one, out of the layout (the shown one sizes the strip).
+  behind: { position: 'absolute', top: 0, left: 0, right: 0 },
+  skeleton: { height: 560, borderRadius: radius.md },
 })

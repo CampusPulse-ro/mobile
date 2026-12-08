@@ -1,14 +1,16 @@
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { color, radius, space, type } from '@/design/legacy'
+import { IconButton } from '@/components/Button'
+import { color, radius, type } from '@/theme'
 
 const STEPS = ['programme', 'group', 'subjects'] as const
 
 /**
- * The top of each timetable setup step: back, the flow's title, a three-part progress bar,
- * "Step n of 3 · Programme", and the step's heading and explanation.
+ * The top of each timetable setup step (a pushed flow, no nav bar): back, the flow's title, a
+ * three-part progress bar, "Step n of 3", and the step's heading and explanation.
  */
 export function SetupHeader({
   step,
@@ -21,54 +23,58 @@ export function SetupHeader({
 }) {
   const { t } = useTranslation()
   const router = useRouter()
-  const name = STEPS[step - 1] ?? 'programme'
-
+  const insets = useSafeAreaInsets()
   return (
-    <View style={styles.header}>
-      <View style={styles.titleRow}>
+    <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      <View style={styles.bar}>
         {router.canGoBack() ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('setup.back')}
+          <IconButton
+            icon="arrowBack"
+            label={t('setup.back')}
             onPress={() => router.back()}
-            style={({ pressed }) => [styles.back, pressed && styles.pressed]}
-          >
-            <Text style={styles.backText}>{'‹'}</Text>
-          </Pressable>
-        ) : null}
-        <Text style={styles.title} accessibilityRole="header">
+            tint={color.onSurface}
+          />
+        ) : (
+          <View style={styles.gap} />
+        )}
+        <Text style={[type.titleL, styles.ink]} numberOfLines={1}>
           {t('setup.title')}
         </Text>
       </View>
       <View
         style={styles.progress}
         accessibilityRole="progressbar"
+        accessibilityLabel={t('setup.stepOf', { step, steps: STEPS.length })}
         accessibilityValue={{ min: 1, max: STEPS.length, now: step }}
       >
-        {STEPS.map((stepName, index) => (
-          <View key={stepName} style={[styles.segment, index < step && styles.segmentDone]} />
+        {STEPS.map((name, index) => (
+          <View key={name} style={[styles.segment, index < step && styles.segmentDone]} />
         ))}
       </View>
-      <Text style={styles.step}>
-        {t('setup.step', { n: step, name: t(`setup.steps.${name}`) })}
+      <Text style={[type.labelL, styles.step]}>
+        {t('setup.stepOf', { step, steps: STEPS.length })}
       </Text>
-      <Text style={styles.heading}>{heading}</Text>
-      {about ? <Text style={styles.about}>{about}</Text> : null}
+      <Text style={[type.headlineS, styles.ink]} accessibilityRole="header">
+        {heading}
+      </Text>
+      {about ? <Text style={[type.bodyM, styles.muted]}>{about}</Text> : null}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  header: { gap: space.sm, paddingBottom: space.md },
-  titleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
-  back: { width: 44, height: 44, justifyContent: 'center', marginLeft: -space.sm },
-  backText: { ...type.title, color: color.ink, paddingLeft: space.sm },
-  pressed: { opacity: 0.6 },
-  title: { ...type.heading, color: color.ink },
-  progress: { flexDirection: 'row', gap: space.xs },
-  segment: { flex: 1, height: 3, borderRadius: radius.pill, backgroundColor: color.line },
-  segmentDone: { backgroundColor: color.accent },
-  step: { ...type.caption, color: color.inkMuted },
-  heading: { ...type.heading, color: color.ink },
-  about: { ...type.bodySmall, color: color.inkMuted },
+  header: { gap: 8, paddingBottom: 8 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: -12, minHeight: 48 },
+  gap: { width: 12 },
+  progress: { flexDirection: 'row', gap: 4, marginTop: 4 },
+  segment: {
+    flex: 1,
+    height: 4,
+    borderRadius: radius.full,
+    backgroundColor: color.surfaceContainerHighest,
+  },
+  segmentDone: { backgroundColor: color.primary },
+  step: { color: color.primary, marginTop: 8 },
+  ink: { color: color.onSurface },
+  muted: { color: color.onSurfaceVariant },
 })

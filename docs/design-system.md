@@ -21,6 +21,11 @@ the same design language, made for Android.
   deleted with the last old screen.
 - React Native has no `color-mix()`: `mix(a, b, p)` and `alpha(c, p)` in `src/design/mix.ts` do the
   same sRGB arithmetic as the browser.
+- **Gradients are SVG** (`react-native-svg`'s `LinearGradient`, as the calendar cell's sheen), never
+  `experimental_backgroundImage`: on Android 12 it crashed the app when a view's style changed.
+- **Many shadows that move together** (the calendar's raised cells, swiped a week at a time) use the
+  view's `elevation` on Android instead of a blurred `boxShadow` token: the blur costs a few ms a
+  frame per screenful. One-off shadows (a FAB, the segmented control's thumb) keep the token.
 
 ## Type
 
@@ -89,3 +94,22 @@ Pure TypeScript the two apps share (the timetable model and dates, the shape lib
 web repo and is copied into `src/shared/` by `bun run shared:sync`, which records the web commit and
 each file's hash in `src/shared/SOURCE.json`. Never edit those files here: change them on the web,
 then sync. CI ("Shared code matches its web copy") fails on a copy that differs from its record.
+
+## Timetable (`src/timetable/`)
+
+The web's timetable model (`src/shared/timetable/model.ts`: phases, the day's state, breaks, lanes,
+subject looks) drives these phone pieces:
+
+| Component                                     | What                                                                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `DayCard`                                     | Today's card: a shape per state of the day that morphs, the minutes rolling (`NumberRoll`), the wave while a class is on |
+| `ClassRow`, `ClassSheet`                      | a class in a list; in detail, as a bottom sheet (`?class=` on Today and Week)                                            |
+| `WeekGrid`, `Cell` (`cells.ts`), `WeekAgenda` | the week as raised calendar cells in lanes with the now line, or as a list by day                                        |
+| `SetupPrompt`, `SetupHeader`, `Choice`        | the timetable setup's pieces                                                                                             |
+
+Today ↔ Week (`src/tabs/transition.ts`, `RevealClip`): switching between the two tabs, the whole
+calendar grows out of the shown day's column while Today fades out under the see-through Week, whose
+title takes the place of Today's and whose Week/Agenda control fades in after it; backwards on the way
+back. Today registers its class list, Week its columns; the coordinator measures them once laid out and
+never stalls (no measure in time: a plain switch). Week renders in the background soon after the app
+opens, so its first visit runs the transition too. The cells are the web's refined raised cells.

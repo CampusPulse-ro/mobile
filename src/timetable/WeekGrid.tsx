@@ -1,178 +1,281 @@
-import { Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native'
+import { memo, type ReactNode } from 'react'
+import { StyleSheet, View } from 'react-native'
 
-import { useDateTimeFormat } from '@/i18n/format'
-import { color, radius, space, type } from '@/design/legacy'
+import { Icon } from '@/components/Icon'
+import type { Semester } from './api'
+import {
+  classesOn,
+  dayOffOf,
+  gridHours,
+  lanesOf,
+  phaseOf,
+  shortOf,
+  type Cls,
+  type Now,
+  type SubjectLook,
+} from '@/shared/timetable/model'
+import { Text } from '@/components/Text'
+import { color, type } from '@/theme'
 
-import type { Occurrence } from './api'
-import { classKey, classTiming, useClassText } from './classes'
-import { campusInstant, campusNoon } from './dates'
+import { Cell, hourLabel } from './Cell'
 
-/** How tall an hour is in the grid. */
-const HOUR = 44
+export const HOUR = 48
+export const TIME_COLUMN = 30
 
-function minutesOf(time: string): number {
-  const [hours = 0, minutes = 0] = time.split(':').map(Number)
-  return hours * 60 + minutes
-}
-
-/** Side-by-side lanes for classes that overlap on one day (two optional subjects at once). */
-function layOut(classes: Occurrence[]) {
-  const laneEnds: number[] = []
-  const placed = classes.map((occurrence) => {
-    const start = minutesOf(occurrence.startsAt)
-    let lane = laneEnds.findIndex((end) => end <= start)
-    if (lane === -1) lane = laneEnds.push(0) - 1
-    laneEnds[lane] = minutesOf(occurrence.endsAt)
-    return { occurrence, lane }
-  })
-  return { placed, lanes: Math.max(1, laneEnds.length) }
+export interface GridText {
+  weekdayShort: (date: string) => string
+  dayNumber: (date: string) => string
+  /** A day column's header for TalkBack: "Tuesday 8 December, today". */
+  dayLabel: (date: string) => string
+  kindShort: (c: Cls) => string
+  noRoom: string
+  dayOffName: (date: string) => string | null
+  cellLabel: (c: Cls) => string
 }
 
 /**
- * Monday to Friday as a time grid: one column per day, each class a block sized by its duration,
- * today's column marked and the class going on now outlined in the accent colour.
+ * The week as a calendar (the web's `WeekGrid`, phone size: 48 dp an hour, a 30 dp time column).
+ * Overlapping classes share their day's column in lanes; the now line runs across today's column.
  */
-export function WeekGrid({
+export const WeekGrid = memo(function WeekGrid({
   days,
   classes,
-  today,
+  looks,
+  semester,
   now,
-  onSelect,
+  text,
+  lifted = null,
+  onOpen,
+  header = true,
+  register,
+  lite = false,
 }: {
   days: string[]
-  classes: Occurrence[]
-  today: string
-  now: Date
-  onSelect: (occurrence: Occurrence) => void
+  classes: Cls[]
+  looks: Map<string, SubjectLook>
+  semester: Semester | null | undefined
+  now: Now
+  text: GridText
+  lifted?: string | null
+  onOpen?: (c: Cls, view: View | null) => void
+  header?: boolean
+  /** Registers each cell's view and each day column's view (Today ↔ Week, flights). */
+  register?: (key: string, view: View | null) => void
+  lite?: boolean
 }) {
-  const format = useDateTimeFormat()
-  const text = useClassText()
-  const firstHour = Math.min(8, ...classes.map((c) => Math.floor(minutesOf(c.startsAt) / 60)))
-  const lastHour = Math.max(20, ...classes.map((c) => Math.ceil(minutesOf(c.endsAt) / 60)))
-  const hours = Array.from({ length: lastHour - firstHour + 1 }, (_, i) => firstHour + i)
-  const height = (lastHour - firstHour) * HOUR
-  const anyDay = days[0] ?? today
-
+  const hours = gridHours(classes)
+  const top = (minutes: number) => ((minutes - hours.from) / 60) * HOUR
+  const showNow = now.minutes >= hours.from && now.minutes <= hours.to
+  const hourMarks = Array.from(
+    { length: (hours.to - hours.from) / 60 + 1 },
+    (_, i) => hours.from / 60 + i,
+  )
   return (
     <View>
-      <View style={styles.headRow}>
-        <View style={styles.gutter} />
-        {days.map((date) => {
-          const noon = campusNoon(date)
-          const isToday = date === today
-          return (
-            <View key={date} style={styles.dayHead}>
-              <Text style={[styles.dayName, isToday && styles.accent]}>
-                {format.weekdayShort(noon)}
-              </Text>
-              <Text style={[styles.dayNumber, isToday && styles.accent]}>{format.day(noon)}</Text>
-            </View>
-          )
-        })}
-      </View>
-
-      <View style={[styles.body, { height: height + space.sm }]}>
-        {hours.map((hour) => (
-          <View key={hour} style={[styles.hourLine, { top: (hour - firstHour) * HOUR }]}>
-            <Text
-              style={styles.hourLabel}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-            >
-              {format.hour(campusInstant(anyDay, `${hour}:00`))}
+      {header ? <DayHeader days={days} now={now} text={text} /> : null}
+      <View style={[styles.body, { height: top(hours.to) + 8 }]}>
+        {/* The hour marks are for the eye; each cell says its own times. */}
+        {hourMarks.map((h) => (
+          <View
+            key={h}
+            style={[styles.hour, { top: top(h * 60) }]}
+            pointerEvents="none"
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
+          >
+            <Text style={styles.hourText} maxFontSizeMultiplier={1.3}>
+              {hourLabel(h)}
             </Text>
+            <View style={styles.hourLine} />
           </View>
         ))}
-        <View style={styles.gutter} />
-        {days.map((date) => {
-          const { placed, lanes } = layOut(classes.filter((c) => c.date === date))
-          return (
-            <View key={date} style={[styles.column, date === today && styles.todayColumn]}>
-              {placed.map(({ occurrence, lane }) => {
-                const start = minutesOf(occurrence.startsAt) - firstHour * 60
-                const end = minutesOf(occurrence.endsAt) - firstHour * 60
-                const timing =
-                  date === today ? classTiming(occurrence, now) : date < today ? 'past' : 'later'
-                const left: DimensionValue = `${(lane / lanes) * 100}%`
-                const width: DimensionValue = `${100 / lanes}%`
-                return (
-                  <Pressable
-                    key={classKey(occurrence)}
-                    accessibilityRole="button"
-                    accessibilityLabel={[
-                      format.weekday(campusNoon(date)),
-                      format.timeRange(
-                        campusInstant(date, occurrence.startsAt),
-                        campusInstant(date, occurrence.endsAt),
-                      ),
-                      occurrence.subject,
-                      text.kindAndRoom(occurrence),
-                    ]
-                      .filter(Boolean)
-                      .join(', ')}
-                    onPress={() => onSelect(occurrence)}
-                    style={[
-                      styles.block,
-                      {
-                        top: (start / 60) * HOUR,
-                        height: ((end - start) / 60) * HOUR,
-                        left,
-                        width,
-                      },
-                      timing === 'now' && styles.blockNow,
-                      timing === 'past' && styles.past,
-                    ]}
-                  >
-                    <Text style={[styles.blockTitle, timing === 'now' && styles.accent]}>
-                      {occurrence.shortName ?? occurrence.subject}
-                    </Text>
-                    <Text style={styles.blockText}>{text.kinds(occurrence.kinds)}</Text>
-                    {occurrence.room ? (
-                      <Text style={styles.blockText}>{occurrence.room}</Text>
-                    ) : null}
-                  </Pressable>
-                )
-              })}
-            </View>
-          )
-        })}
+        <View style={styles.columns}>
+          {days.map((d) => {
+            const dayClasses = classesOn(classes, d)
+            const offName = dayClasses.length === 0 ? text.dayOffName(d) : null
+            const off = dayClasses.length === 0 ? dayOffOf(semester, d) : null
+            const lanes = lanesOf(dayClasses)
+            const isToday = d === now.date
+            return (
+              <View
+                key={d}
+                style={styles.column}
+                ref={register ? (v) => register(`col:${d}`, v) : undefined}
+                collapsable={false}
+              >
+                {off ? (
+                  <View style={styles.off}>
+                    <View style={styles.offLabel}>
+                      <Icon
+                        name={off.kind === 'holiday' ? 'celebration' : 'weekend'}
+                        size={18}
+                        color={color.onSurfaceVariant}
+                      />
+                      {offName ? (
+                        <Text style={[type.labelL, styles.offText]} numberOfLines={1}>
+                          {offName}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </View>
+                ) : null}
+                {dayClasses.map((c) => {
+                  const lane = lanes.get(c.key) ?? { lane: 0, lanes: 1 }
+                  const phase = phaseOf(c, now)
+                  return (
+                    <Cell
+                      key={c.key}
+                      c={c}
+                      tone={looks.get(shortOf(c.o))?.tone ?? 4}
+                      phase={phase}
+                      elapsed={phase === 'now' ? (now.minutes - c.start) / (c.end - c.start) : 0}
+                      top={top(c.start) + 1}
+                      height={top(c.end) - top(c.start) - 3}
+                      lane={lane}
+                      lifted={lifted === c.key}
+                      register={register ? (key, v) => register(`cell:${key}`, v) : undefined}
+                      lite={lite}
+                      kindShort={text.kindShort(c)}
+                      noRoom={text.noRoom}
+                      label={text.cellLabel(c)}
+                      onPress={onOpen}
+                    />
+                  )
+                })}
+                {isToday && showNow ? (
+                  <View pointerEvents="none" style={[styles.now, { top: top(now.minutes) }]}>
+                    <View style={styles.nowLine} />
+                    <View style={styles.nowDot} />
+                  </View>
+                ) : null}
+              </View>
+            )
+          })}
+        </View>
       </View>
+    </View>
+  )
+})
+
+/** The weekday names and dates above the columns; today's date on a primary circle. */
+export function DayHeader({
+  days,
+  now,
+  text,
+  children,
+}: {
+  days: string[]
+  now: Now
+  text: Pick<GridText, 'weekdayShort' | 'dayNumber' | 'dayLabel'>
+  children?: ReactNode
+}) {
+  return (
+    <View style={styles.header}>
+      <View style={{ width: TIME_COLUMN }}>{children}</View>
+      {days.map((d) => {
+        const isToday = d === now.date
+        return (
+          <View
+            key={d}
+            style={styles.headerDay}
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={text.dayLabel(d)}
+          >
+            <Text
+              maxFontSizeMultiplier={1.3}
+              style={[type.labelM, { color: isToday ? color.primary : color.onSurfaceVariant }]}
+            >
+              {text.weekdayShort(d)}
+            </Text>
+            <View style={[styles.dayNumber, isToday && styles.dayNumberToday]}>
+              <Text
+                maxFontSizeMultiplier={1.3}
+                style={[
+                  type.titleM,
+                  isToday
+                    ? { color: color.onPrimary, fontFamily: 'RobotoFlex-Bold' }
+                    : { color: color.onSurface },
+                ]}
+              >
+                {text.dayNumber(d)}
+              </Text>
+            </View>
+          </View>
+        )
+      })}
     </View>
   )
 }
 
-const GUTTER = 44
-
 const styles = StyleSheet.create({
-  headRow: { flexDirection: 'row', paddingBottom: space.sm },
-  gutter: { width: GUTTER },
-  dayHead: { flex: 1, alignItems: 'center' },
-  dayName: { ...type.caption, color: color.inkMuted },
-  dayNumber: { ...type.label, color: color.ink },
-  accent: { color: color.accent },
-  body: { flexDirection: 'row' },
+  header: { flexDirection: 'row' },
+  headerDay: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 6 },
+  dayNumber: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayNumberToday: { backgroundColor: color.primary },
+  body: { marginTop: 8 },
+  hour: { position: 'absolute', left: 0, right: 0, height: 0 },
+  hourText: {
+    ...type.labelS,
+    color: color.onSurfaceVariant,
+    position: 'absolute',
+    left: 0,
+    width: TIME_COLUMN,
+    paddingRight: 6,
+    textAlign: 'right',
+    top: -8,
+  },
   hourLine: {
+    position: 'absolute',
+    left: TIME_COLUMN,
+    right: 0,
+    height: StyleSheet.hairlineWidth * 2,
+    backgroundColor: color.surfaceContainerHighest,
+  },
+  columns: { ...StyleSheet.absoluteFill, left: TIME_COLUMN, flexDirection: 'row' },
+  column: { flex: 1, marginHorizontal: 2 },
+  off: {
     position: 'absolute',
     left: 0,
     right: 0,
-    borderTopWidth: 1,
-    borderTopColor: color.line,
+    top: 0,
+    bottom: 8,
+    borderRadius: 12,
+    backgroundColor: color.surfaceContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  hourLabel: { ...type.caption, color: color.inkMuted, width: GUTTER - space.xs, marginTop: -8 },
-  column: { flex: 1, marginHorizontal: 1 },
-  todayColumn: { backgroundColor: color.raised, borderRadius: radius.sm },
-  block: {
+  offLabel: {
+    transform: [{ rotate: '-90deg' }],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    width: 300,
+    justifyContent: 'center',
+  },
+  offText: { color: color.onSurfaceVariant },
+  now: { position: 'absolute', left: -2, right: -2, zIndex: 20, height: 0 },
+  nowLine: {
     position: 'absolute',
-    padding: space.xs,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: color.lineStrong,
-    backgroundColor: color.raised,
-    overflow: 'hidden',
+    left: 0,
+    right: 0,
+    height: 2,
+    top: -1,
+    backgroundColor: color.live,
   },
-  blockNow: { borderColor: color.accent, borderWidth: 2 },
-  past: { opacity: 0.5 },
-  blockTitle: { ...type.caption, color: color.ink, fontWeight: '700' },
-  blockText: { ...type.caption, color: color.inkMuted },
+  nowDot: {
+    position: 'absolute',
+    left: -6,
+    top: -6,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: color.live,
+  },
 })
