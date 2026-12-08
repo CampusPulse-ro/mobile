@@ -6,7 +6,6 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
-import type { Deadline } from '@/campusVirtual/api'
 
 export type ManualDeadline = components['schemas']['DeadlineResponse']
 
@@ -69,11 +68,26 @@ export function useSaveDeadline() {
   })
 }
 
+/**
+ * Ticks a deadline off (or back on). The list changes at once (the row moves to Done) and goes
+ * back if the API refuses; the API's answer replaces it.
+ */
 export function useSetDeadlineDone() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({ id, done }: { id: string; done: boolean }) =>
       unwrap(await api.PATCH('/me/deadlines/{id}', { params: { path: { id } }, body: { done } })),
+    onMutate: async ({ id, done }) => {
+      await queryClient.cancelQueries({ queryKey: manualDeadlinesKey })
+      const before = queryClient.getQueryData<ManualDeadline[]>(manualDeadlinesKey)
+      queryClient.setQueryData<ManualDeadline[]>(manualDeadlinesKey, (list) =>
+        list?.map((deadline) => (deadline.id === id ? { ...deadline, done } : deadline)),
+      )
+      return { before }
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.before) queryClient.setQueryData(manualDeadlinesKey, context.before)
+    },
     onSuccess: (saved) => keep(queryClient, saved),
   })
 }
@@ -92,45 +106,4 @@ export function useDeleteDeadline() {
         (list ?? []).filter((deadline) => deadline.id !== id),
       ),
   })
-}
-
-// --- both kinds in one list ---
-
-/** A row of a deadline list: from Campus Virtual, or added by the student. */
-export type DueItem =
-  | { kind: 'campusVirtual'; key: string; dueAt: number; deadline: Deadline }
-  | { kind: 'manual'; key: string; dueAt: number; deadline: ManualDeadline }
-
-export function fromCampusVirtual(deadline: Deadline): DueItem {
-  return { kind: 'campusVirtual', key: `cv-${deadline.id}`, dueAt: deadline.dueAt, deadline }
-}
-
-export function fromManual(deadline: ManualDeadline): DueItem {
-  return { kind: 'manual', key: `own-${deadline.id}`, dueAt: Date.parse(deadline.dueAt), deadline }
-}
-
-/**
- * Campus Virtual's deadlines and the student's own ones that aren't done yet, soonest first.
- * `before` (milliseconds) leaves out own deadlines due later; overdue ones stay until marked done.
- */
-export function dueList(
-  campusVirtual: Deadline[] | null | undefined,
-  manual: ManualDeadline[] | undefined,
-  before = Number.POSITIVE_INFINITY,
-): DueItem[] {
-  return [
-    ...(campusVirtual ?? []).map(fromCampusVirtual),
-    ...(manual ?? [])
-      .filter((deadline) => !deadline.done)
-      .map(fromManual)
-      .filter((item) => item.dueAt < before),
-  ].sort((a, b) => a.dueAt - b.dueAt)
-}
-
-/** The student's done deadlines, the most recently due first. */
-export function doneList(manual: ManualDeadline[] | undefined): DueItem[] {
-  return (manual ?? [])
-    .filter((deadline) => deadline.done)
-    .map(fromManual)
-    .sort((a, b) => b.dueAt - a.dueAt)
 }

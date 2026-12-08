@@ -1,112 +1,96 @@
-import type { UseQueryResult } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import { color, space, type } from '@/design/legacy'
-import { addDays, campusInstant } from '@/timetable/dates'
+import { Banner } from '@/components/Banner'
+import { Button } from '@/components/Button'
+import { List, SectionTitle } from '@/components/List'
+import { Skeleton } from '@/components/Skeleton'
+import { Text } from '@/components/Text'
+import { color, radius, space, type } from '@/theme'
 
 import type { CampusVirtualDeadlines } from './api'
-import { DueRow } from './DueRow'
-import { dueList, type DueItem, type ManualDeadline } from './manual'
+import { isOpen } from './items'
+import { CvDueRow, OwnDueRow } from './rows'
+import { useDueItems } from './useDueItems'
 
 /**
- * Today's "Due soon" section: Campus Virtual's deadlines and the student's own ones for the next
- * 14 days (own ones that are overdue stay until marked done). Small and non-blocking: a failure of
- * either source is one line, never in the way of the rest of Today.
+ * Today's "Due soon" (the web's `DueSoon`): the next three deadlines that aren't done, the
+ * student's own and Campus Virtual's (overdue ones first), and a way to all of them. A Campus
+ * Virtual row opens its activity; an own row opens its sheet on Deadlines. Small and
+ * non-blocking: a failure of either source is a line, never in the way of the rest of Today.
  */
-export function DueSoon({
-  campusVirtual,
-  manual,
-  uptLinked,
-  today,
-  now,
-  onOpen,
-}: {
-  campusVirtual: CampusVirtualDeadlines
-  manual: UseQueryResult<ManualDeadline[]>
-  uptLinked: boolean | undefined
-  today: string
-  now: number
-  onOpen: (item: DueItem) => void
-}) {
+export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
   const { t } = useTranslation()
   const router = useRouter()
-  const until = campusInstant(addDays(today, 14), '00:00').getTime()
-  const items = dueList(campusVirtual.data, manual.data, until)
+  const { items, own, cv, now } = useDueItems()
+  const next = items.filter(isOpen).slice(0, 3)
 
   let content
-  if (campusVirtual.pending && manual.isPending) {
+  if ((own.isPending && !own.data) || (next.length === 0 && cv.pending && uptLinked)) {
+    content = <Skeleton style={styles.skeleton} />
+  } else if (own.isError && !own.data && next.length === 0) {
     content = (
-      <View style={styles.line}>
-        <ActivityIndicator color={color.inkMuted} />
-        <Text style={styles.muted}>{t('deadlines.loading')}</Text>
-      </View>
+      <Banner
+        tone="error"
+        action={
+          <Button label={t('deadlines.retry')} variant="text" onPress={() => void own.refetch()} />
+        }
+      >
+        {t('deadlines.loadFailed')}
+      </Banner>
     )
-  } else if (items.length === 0) {
-    // Said only once both sources have answered, or a late one could contradict it.
-    const settled = manual.isSuccess && !campusVirtual.pending
-    content = settled ? <Text style={styles.muted}>{t('deadlines.empty')}</Text> : null
+  } else if (next.length === 0) {
+    content = <Text style={[type.bodyM, styles.muted]}>{t('today.nothingDue')}</Text>
   } else {
     content = (
-      <View style={styles.list}>
-        {items.map((item) => (
-          <DueRow key={item.key} item={item} today={today} now={now} onPress={() => onOpen(item)} />
-        ))}
-      </View>
+      <List>
+        {next.map((item) =>
+          item.source === 'cv' ? (
+            <CvDueRow key={item.key} item={item} now={now} />
+          ) : (
+            <OwnDueRow
+              key={item.key}
+              item={item}
+              now={now}
+              onOpen={() =>
+                router.navigate({
+                  pathname: '/deadlines',
+                  params: { edit: item.deadline.id },
+                })
+              }
+            />
+          ),
+        )}
+      </List>
     )
   }
 
   return (
     <View style={styles.section}>
-      <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.heading}>
-          {t('deadlines.title')}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/deadlines')}
-          hitSlop={space.sm}
-          style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-        >
-          <Text style={styles.linkText}>{t('deadlines.all')}</Text>
-        </Pressable>
-      </View>
-      {content}
-      <ManualProblem manual={manual} />
-      <CampusVirtualLine campusVirtual={campusVirtual} uptLinked={uptLinked} />
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push('/deadline/new')}
-        style={({ pressed }) => [styles.line, pressed && styles.pressed]}
+      <SectionTitle
+        trailing={
+          <Button
+            label={t('today.allDeadlines')}
+            variant="text"
+            size="sm"
+            onPress={() => router.navigate('/deadlines')}
+          />
+        }
       >
-        <Text style={styles.linkText}>{`+ ${t('deadlines.own.add')}`}</Text>
-      </Pressable>
+        {t('today.dueSoon')}
+      </SectionTitle>
+      <View style={styles.body}>
+        <CampusVirtualLine campusVirtual={cv} uptLinked={uptLinked} />
+        {content}
+      </View>
     </View>
   )
 }
 
-/** The student's own deadlines couldn't be loaded (or refreshed): one line, with a retry. */
-export function ManualProblem({ manual }: { manual: UseQueryResult<ManualDeadline[]> }) {
-  const { t } = useTranslation()
-  if (!manual.isError) return null
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => void manual.refetch()}
-      style={({ pressed }) => [styles.line, pressed && styles.pressed]}
-    >
-      <Text style={styles.problem}>
-        {manual.data ? t('deadlines.own.refreshFailed') : t('deadlines.own.failed')}
-      </Text>
-      <Text style={styles.retry}>{t('deadlines.retry')}</Text>
-    </Pressable>
-  )
-}
-
 /**
- * Campus Virtual's state when it adds nothing to the list: not connected (pointing to Profile;
- * left out while UPT isn't linked, where the "Link UPT" banner says it), expired, or failing.
+ * Campus Virtual's state when it adds nothing to the list: not connected (Profile connects it;
+ * left out while UPT isn't linked, where the UPT banner says it), expired, or failing.
  */
 export function CampusVirtualLine({
   campusVirtual,
@@ -121,55 +105,43 @@ export function CampusVirtualLine({
 
   if (line === 'expired' || (line === 'connect' && uptLinked)) {
     return (
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => router.navigate('/profile')}
-        style={({ pressed }) => [styles.line, pressed && styles.pressed]}
+      <Banner
+        tone={line === 'expired' ? 'warning' : 'info'}
+        icon={line === 'expired' ? 'cloudOff' : 'link'}
+        action={
+          <Button
+            label={t('deadlines.goToProfile')}
+            variant="text"
+            onPress={() => router.navigate('/profile')}
+          />
+        }
       >
-        <Text style={styles.muted}>
-          {line === 'expired' ? t('deadlines.expired') : t('deadlines.connect')}
-        </Text>
-      </Pressable>
+        {line === 'expired' ? t('deadlines.expired') : t('deadlines.connect')}
+      </Banner>
     )
   }
   if (line === 'failed' || line === 'refreshFailed') {
     return (
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => void campusVirtual.refetch()}
-        style={({ pressed }) => [styles.line, pressed && styles.pressed]}
+      <Banner
+        tone={line === 'failed' ? 'error' : 'warning'}
+        action={
+          <Button
+            label={t('deadlines.retry')}
+            variant="text"
+            onPress={() => void campusVirtual.refetch()}
+          />
+        }
       >
-        <Text style={styles.problem}>
-          {line === 'refreshFailed' ? t('deadlines.refreshFailed') : t('deadlines.failed')}
-        </Text>
-        <Text style={styles.retry}>{t('deadlines.retry')}</Text>
-      </Pressable>
+        {line === 'refreshFailed' ? t('deadlines.refreshFailed') : t('deadlines.failed')}
+      </Banner>
     )
   }
   return null
 }
 
 const styles = StyleSheet.create({
-  section: { gap: space.sm },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.md,
-  },
-  heading: { ...type.label, color: color.inkSoft },
-  link: { minHeight: 44, justifyContent: 'center' },
-  linkText: { ...type.label, color: color.accent },
-  line: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: space.sm,
-    minHeight: 44,
-  },
-  muted: { ...type.bodySmall, color: color.inkMuted, flexShrink: 1 },
-  problem: { ...type.bodySmall, color: color.warn, flexShrink: 1 },
-  retry: { ...type.label, color: color.accent },
-  pressed: { opacity: 0.8 },
-  list: { gap: space.sm },
+  section: { gap: 0 },
+  body: { gap: space.sm },
+  muted: { color: color.onSurfaceVariant, paddingHorizontal: 4 },
+  skeleton: { height: 72, borderRadius: radius.lgInc },
 })

@@ -1,11 +1,6 @@
-import { Screen } from '@/components/ui'
-import { DeadlineForm } from '@/deadlines/DeadlineForm'
+import { Redirect } from 'expo-router'
 
-/** Adding a deadline of the student's own. */
-export default function NewDeadlineScreen() {
-  return (
-    <Screen>
-      <DeadlineForm />
-    </Screen>
-  )
+/** The old add screen (app 0.1.x): adding is the sheet on Deadlines now. Kept for one version. */
+export default function NewDeadlineRedirect() {
+  return <Redirect href={{ pathname: '/deadlines', params: { new: '1' } }} />
 }

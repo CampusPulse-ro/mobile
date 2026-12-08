@@ -2,9 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { color, radius, space, type } from '@/design/legacy'
+import { Banner } from '@/components/Banner'
+import { Button } from '@/components/Button'
 
 import { useMe } from './account'
 
@@ -48,49 +48,20 @@ export function UptNudge() {
   }
 
   return (
-    <View style={styles.banner}>
-      <Text style={styles.text}>{t('nudge.text')}</Text>
-      <View style={styles.actions}>
-        <Pressable
-          accessibilityRole="button"
+    <Banner
+      icon="school"
+      onDismiss={dismiss}
+      dismissLabel={t('nudge.dismiss')}
+      action={
+        <Button
+          label={t('nudge.link')}
+          variant="text"
           accessibilityHint={t('nudge.linkHint')}
           onPress={() => router.navigate('/profile')}
-          hitSlop={space.xs}
-          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-        >
-          <Text style={styles.link}>{t('nudge.link')}</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('nudge.dismiss')}
-          onPress={dismiss}
-          hitSlop={space.xs}
-          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
-        >
-          <Text style={styles.closeText}>{'×'}</Text>
-        </Pressable>
-      </View>
-    </View>
+        />
+      }
+    >
+      {t('nudge.text')}
+    </Banner>
   )
 }
-
-const styles = StyleSheet.create({
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    paddingLeft: space.md,
-    paddingVertical: space.xs,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: color.line,
-    backgroundColor: color.raised,
-  },
-  text: { ...type.bodySmall, color: color.inkSoft, flex: 1 },
-  actions: { flexDirection: 'row', alignItems: 'center' },
-  action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm },
-  link: { ...type.label, color: color.accent },
-  close: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
-  closeText: { ...type.heading, color: color.inkMuted },
-  pressed: { opacity: 0.7 },
-})

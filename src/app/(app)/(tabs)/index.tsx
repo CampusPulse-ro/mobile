@@ -16,14 +16,7 @@ import { Pager } from '@/components/Pager'
 import { ShapeBadge } from '@/components/Shape'
 import { Skeleton, useSkeletonGate } from '@/components/Skeleton'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
-import {
-  DueSoon,
-  ManualDeadlineSheet,
-  openCampusVirtualDeadline,
-  useDeadlines,
-  useManualDeadlines,
-  type DueItem,
-} from '@/deadlines'
+import { DueSoon, useDeadlines, useManualDeadlines } from '@/deadlines'
 import { haptic } from '@/design/haptics'
 import { springs } from '@/design/motion'
 import { useDateTimeFormat } from '@/i18n/format'
@@ -91,7 +84,7 @@ export default function TodayScreen() {
   const params = useLocalSearchParams<{ day?: string; class?: string }>()
   const insets = useSafeAreaInsets()
   const text = useTimetableText()
-  const { now, at: nowMs } = useCampusClock()
+  const { now } = useCampusClock()
   const settings = useSettings()
   const semester = useSemester()
   const me = useMe()
@@ -133,12 +126,6 @@ export default function TodayScreen() {
   // Deadlines (Campus Virtual's and the student's own): their own states.
   const deadlines = useDeadlines()
   const manual = useManualDeadlines()
-  const [manualId, setManualId] = useState<string | null>(null)
-  const manualOpen = manual.data?.find((d) => d.id === manualId) ?? null
-  const openDeadline = (item: DueItem) => {
-    if (item.kind === 'manual') setManualId(item.deadline.id)
-    else openCampusVirtualDeadline(router, item.deadline)
-  }
 
   const [refreshing, setRefreshing] = useState(false)
   const refresh = async () => {
@@ -227,16 +214,7 @@ export default function TodayScreen() {
               />
             )}
           />
-          {isToday ? (
-            <DueSoon
-              campusVirtual={deadlines}
-              manual={manual}
-              uptLinked={me.data?.uptLinked}
-              today={now.date}
-              now={nowMs}
-              onOpen={openDeadline}
-            />
-          ) : null}
+          {isToday ? <DueSoon uptLinked={me.data?.uptLinked} /> : null}
           {notes.length > 0 ? (
             <View style={styles.notes}>
               <Text style={[type.labelL, styles.primary]} accessibilityRole="header">
@@ -280,7 +258,6 @@ export default function TodayScreen() {
         semester={semester.data}
         onClose={close}
       />
-      <ManualDeadlineSheet deadline={manualOpen} onClose={() => setManualId(null)} />
     </View>
   )
 }

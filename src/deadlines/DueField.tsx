@@ -2,11 +2,15 @@ import DateTimePicker from '@expo/ui/community/datetime-picker'
 import { getCalendars } from 'expo-localization'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 
+import { Icon } from '@/components/Icon'
+import { usePress } from '@/components/press'
+import { Text } from '@/components/Text'
 import { useDateTimeFormat } from '@/i18n/format'
-import { color, radius, space, type } from '@/design/legacy'
 import { campusInstant } from '@/timetable/dates'
+import { color, radius, space, type } from '@/theme'
 
 /**
  * A deadline's due date and time, as campus wall-clock values (`YYYY-MM-DD`, `HH:mm`), like every
@@ -45,14 +49,14 @@ export function DueField({
   if (Platform.OS === 'ios') {
     return (
       <View style={styles.field}>
-        <Text style={styles.label}>{t('deadlines.form.due')}</Text>
+        <Text style={[type.labelL, styles.label]}>{t('deadlines.form.due')}</Text>
         <View style={styles.iosRow}>
           <DateTimePicker
             value={value}
             mode="date"
             display="compact"
             themeVariant="dark"
-            accentColor={color.accent}
+            accentColor={color.primary}
             onValueChange={(_, picked) => onChange(dateOf(picked), time)}
           />
           <DateTimePicker
@@ -60,7 +64,7 @@ export function DueField({
             mode="time"
             display="compact"
             themeVariant="dark"
-            accentColor={color.accent}
+            accentColor={color.primary}
             onValueChange={(_, picked) => onChange(date, timeOf(picked))}
           />
         </View>
@@ -70,26 +74,30 @@ export function DueField({
 
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{t('deadlines.form.due')}</Text>
+      <Text style={[type.labelL, styles.label]}>{t('deadlines.form.due')}</Text>
       <View style={styles.rows}>
         <FieldButton
+          icon="event"
           label={t('deadlines.form.date')}
           value={format.date(instant)}
           onPress={() => openPicker('date')}
+          wide
         />
         <FieldButton
+          icon="schedule"
           label={t('deadlines.form.time')}
           value={format.time(instant)}
           onPress={() => openPicker('time')}
         />
       </View>
+      <Text style={[type.bodyS, styles.hint]}>{t('deadlines.form.campusTime')}</Text>
       {/* Each dialog opens when it's mounted, and is unmounted again when it answers. */}
       {open === 'date' ? (
         <DateTimePicker
           value={value}
           mode="date"
           presentation="dialog"
-          accentColor={color.accent}
+          accentColor={color.primary}
           {...buttons}
           onValueChange={(_, picked) => {
             setOpen(null)
@@ -104,7 +112,7 @@ export function DueField({
           mode="time"
           presentation="dialog"
           is24Hour={is24Hour}
-          accentColor={color.accent}
+          accentColor={color.primary}
           {...buttons}
           onValueChange={(_, picked) => {
             setOpen(null)
@@ -118,25 +126,41 @@ export function DueField({
 }
 
 function FieldButton({
+  icon,
   label,
   value,
   onPress,
+  wide = false,
 }: {
+  icon: 'event' | 'schedule'
   label: string
   value: string
   onPress: () => void
+  wide?: boolean
 }) {
   const { t } = useTranslation()
+  const press = usePress({ radius: radius.lg })
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${value}`}
       accessibilityHint={t('deadlines.form.changeHint')}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={wide ? styles.wide : styles.narrow}
+      {...press.handlers}
     >
-      <Text style={styles.buttonLabel}>{label}</Text>
-      <Text style={styles.buttonValue}>{value}</Text>
+      <Animated.View style={[styles.button, press.shape]}>
+        <Animated.View
+          style={[StyleSheet.absoluteFill, { backgroundColor: color.onSurface }, press.layer]}
+        />
+        <Icon name={icon} size={20} color={color.onSurfaceVariant} />
+        <View style={styles.buttonText}>
+          <Text style={[type.bodyS, styles.muted]}>{label}</Text>
+          <Text style={[type.bodyL, styles.value]} numberOfLines={2}>
+            {value}
+          </Text>
+        </View>
+      </Animated.View>
     </Pressable>
   )
 }
@@ -159,23 +183,25 @@ function timeOf(picked: Date): string {
 }
 
 const styles = StyleSheet.create({
-  field: { gap: space.sm },
-  label: { ...type.label, color: color.ink },
+  field: { gap: 6 },
+  label: { color: color.onSurfaceVariant },
   rows: { flexDirection: 'row', gap: space.sm },
   iosRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  wide: { flex: 3 },
+  narrow: { flex: 2 },
   button: {
-    flex: 1,
-    minHeight: 56,
-    justifyContent: 'center',
-    gap: 2,
-    paddingHorizontal: space.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: 64,
+    paddingHorizontal: space.lg,
     paddingVertical: space.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: color.line,
-    backgroundColor: color.raised,
+    borderRadius: radius.lg,
+    backgroundColor: color.surfaceContainerHighest,
+    overflow: 'hidden',
   },
-  pressed: { opacity: 0.7 },
-  buttonLabel: { ...type.caption, color: color.inkMuted },
-  buttonValue: { ...type.body, color: color.ink },
+  buttonText: { flex: 1, minWidth: 0 },
+  hint: { color: color.onSurfaceVariant, paddingHorizontal: 4 },
+  muted: { color: color.onSurfaceVariant },
+  value: { color: color.onSurface, fontVariant: ['tabular-nums'] },
 })
