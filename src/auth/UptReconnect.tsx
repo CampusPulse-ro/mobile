@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, Text, View } from 'react-native'
+import { BackHandler, StyleSheet, View } from 'react-native'
 
 import { ApiError, isUnreachable, problemType } from '@/api/client'
-import { Button, Muted } from '@/components/ui'
+import { Banner } from '@/components/Banner'
+import { Button } from '@/components/Button'
+import { Dialog } from '@/components/Dialog'
+import { Steps } from '@/components/Steps'
+import { Text } from '@/components/Text'
+import { color, space, type } from '@/theme'
 
 import {
   BackLink,
   codeSent,
   CodeStep,
-  codeStyles,
+  StepHeader,
   useCodeMessages,
   waitMinutes,
   type CodeSent,
@@ -32,15 +37,23 @@ export function UptReconnect({
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const [sent, setSent] = useState<CodeSent | null>(null)
+  const [sent, setSentState] = useState<CodeSent | null>(null)
+  const [direction, setDirection] = useState<1 | -1>(1)
+  const setSent = (next: CodeSent | null) => {
+    if ((next === null) !== (sent === null)) setDirection(next ? 1 : -1)
+    setSentState(next)
+  }
+  const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState<'reconnect' | 'new' | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const messages = useCodeMessages()
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (sent) setSent(null)
-      else onCancel()
+      if (sent) {
+        setDirection(-1)
+        setSentState(null)
+      } else onCancel()
       return true
     })
     return () => subscription.remove()
@@ -98,68 +111,101 @@ export function UptReconnect({
     }
   }
 
-  const confirmNew = () =>
-    Alert.alert(
-      t('auth.upt.newTitle'),
-      emailHint ? t('auth.upt.newConfirm', { email: emailHint }) : t('auth.upt.newConfirmNoHint'),
-      [
-        { text: t('auth.upt.cancel'), style: 'cancel', isPreferred: true },
-        { text: t('auth.upt.newConfirmButton'), onPress: () => void makeNew() },
-      ],
-      { cancelable: true },
-    )
-
-  if (sent) {
-    return (
-      <CodeStep
-        sent={sent}
-        title={t('auth.upt.codeTitle')}
-        resend={async () => (await send()) ?? sent}
-        verify={(code) => finishReconnect(accessToken, code)}
-        describe={describe}
-        otherLabel={t('auth.back')}
-        onResent={setSent}
-        onBack={() => setSent(null)}
-      />
-    )
-  }
-
   return (
-    <View style={codeStyles.step}>
-      <BackLink onPress={onCancel} />
-      <Text accessibilityRole="header" style={codeStyles.heading}>
-        {t('auth.upt.unlinkedTitle')}
-      </Text>
-      <Text style={codeStyles.about}>
-        {emailHint
-          ? t('auth.upt.unlinkedAbout', { email: emailHint })
-          : t('auth.upt.unlinkedAboutNoHint')}
-      </Text>
-      {problem ? (
-        <Text accessibilityLiveRegion="polite" style={codeStyles.problem}>
-          {problem}
-        </Text>
-      ) : null}
-      <Button
-        label={t('auth.upt.reconnect')}
-        busy={busy === 'reconnect'}
-        onPress={() => {
-          if (!busy) void reconnect()
-        }}
-      />
-      <Muted>
-        {emailHint
-          ? t('auth.upt.reconnectAbout', { email: emailHint })
-          : t('auth.upt.reconnectAboutNoHint')}
-      </Muted>
-      <Button
-        label={t('auth.upt.makeNew')}
-        variant="secondary"
-        busy={busy === 'new'}
-        onPress={() => {
-          if (!busy) confirmNew()
-        }}
-      />
-    </View>
+    <Steps step={sent ? 'code' : 'choose'} direction={direction}>
+      {sent ? (
+        <CodeStep
+          sent={sent}
+          title={t('auth.upt.codeTitle')}
+          resend={async () => (await send()) ?? sent}
+          verify={(code) => finishReconnect(accessToken, code)}
+          describe={describe}
+          otherLabel={t('auth.back')}
+          onResent={setSentState}
+          onBack={() => setSent(null)}
+        />
+      ) : (
+        <View style={styles.step}>
+          <BackLink onPress={onCancel} />
+          <StepHeader
+            title={t('auth.upt.unlinkedTitle')}
+            about={
+              emailHint
+                ? t('auth.upt.unlinkedAbout', { email: emailHint })
+                : t('auth.upt.unlinkedAboutNoHint')
+            }
+          />
+          {problem ? (
+            <Banner tone="error" alert>
+              {problem}
+            </Banner>
+          ) : null}
+          <View style={styles.choice}>
+            <Button
+              label={t('auth.upt.reconnect')}
+              size="lg"
+              icon="link"
+              loading={busy === 'reconnect'}
+              disabled={busy === 'new'}
+              onPress={() => {
+                if (!busy) void reconnect()
+              }}
+            />
+            <Text style={[type.bodyS, styles.muted, styles.center]}>
+              {emailHint
+                ? t('auth.upt.reconnectAbout', { email: emailHint })
+                : t('auth.upt.reconnectAboutNoHint')}
+            </Text>
+          </View>
+          <Button
+            label={t('auth.upt.makeNew')}
+            size="lg"
+            variant="tonal"
+            icon="personAdd"
+            loading={busy === 'new'}
+            disabled={busy === 'reconnect'}
+            onPress={() => {
+              if (!busy) setConfirming(true)
+            }}
+          />
+          <Dialog
+            open={confirming}
+            onClose={() => setConfirming(false)}
+            title={t('auth.upt.newTitle')}
+            icon="personAdd"
+            actions={
+              <>
+                <Button
+                  label={t('auth.upt.cancel')}
+                  variant="text"
+                  onPress={() => setConfirming(false)}
+                />
+                <Button
+                  label={t('auth.upt.newConfirmButton')}
+                  variant="text"
+                  onPress={() => {
+                    setConfirming(false)
+                    void makeNew()
+                  }}
+                />
+              </>
+            }
+          >
+            <Text style={[type.bodyM, styles.muted]}>
+              {emailHint
+                ? t('auth.upt.newConfirm', { email: emailHint })
+                : t('auth.upt.newConfirmNoHint')}
+            </Text>
+          </Dialog>
+        </View>
+      )}
+    </Steps>
   )
 }
+
+const styles = StyleSheet.create({
+  step: { gap: space.lg },
+  choice: { gap: space.sm },
+  muted: { color: color.onSurfaceVariant },
+  center: { textAlign: 'center' },
+})

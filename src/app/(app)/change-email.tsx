@@ -2,14 +2,16 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { problemType } from '@/api/client'
 import { meKey, useLinkUpt, useMe } from '@/auth/account'
 import { ChangeEmailFlow } from '@/auth/ChangeEmail'
+import { Banner } from '@/components/Banner'
+import { Button } from '@/components/Button'
+import { FlowScreen } from '@/components/FlowScreen'
 import { ErrorState, LoadingState } from '@/components/States'
-import { Button, Screen } from '@/components/ui'
-import { color, radius, space, type } from '@/design/legacy'
+import { space } from '@/theme'
 
 /**
  * Profile → Account → "Change email": a personal address for sign-in codes (api #76). When the
@@ -44,26 +46,33 @@ export default function ChangeEmailScreen() {
           aside={
             linkFirst ? (
               <View style={styles.note}>
-                <Text style={styles.noteText}>{t('account.change.linkFirst')}</Text>
-                {linkProblem ? <Text style={styles.problem}>{linkProblem}</Text> : null}
-                <Button
-                  label={t('account.change.linkFirstButton')}
-                  variant="secondary"
-                  busy={link.isPending}
-                  onPress={() => {
-                    setLinkProblem(null)
-                    link.mutate(undefined, {
-                      onError: (error) =>
-                        setLinkProblem(
-                          problemType(error) === 'identity-in-use'
-                            ? t('account.identityInUse')
-                            : problemType(error) === 'already-linked'
-                              ? t('account.alreadyLinked')
-                              : t('account.linkFailed'),
-                        ),
-                    })
-                  }}
-                />
+                <Banner
+                  tone={linkProblem ? 'error' : 'info'}
+                  icon="link"
+                  action={
+                    <Button
+                      label={t('account.change.linkFirstButton')}
+                      variant="text"
+                      size="sm"
+                      loading={link.isPending}
+                      onPress={() => {
+                        setLinkProblem(null)
+                        link.mutate(undefined, {
+                          onError: (error) =>
+                            setLinkProblem(
+                              problemType(error) === 'identity-in-use'
+                                ? t('account.identityInUse')
+                                : problemType(error) === 'already-linked'
+                                  ? t('account.alreadyLinked')
+                                  : t('account.linkFailed'),
+                            ),
+                        })
+                      }}
+                    />
+                  }
+                >
+                  {linkProblem ?? t('account.change.linkFirst')}
+                </Banner>
               </View>
             ) : null
           }
@@ -72,30 +81,9 @@ export default function ChangeEmailScreen() {
     )
   }
 
-  return (
-    <Screen>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {body}
-      </ScrollView>
-    </Screen>
-  )
+  return <FlowScreen>{body}</FlowScreen>
 }
 
 const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: space.xl,
-    paddingTop: space.lg,
-    paddingBottom: space.xxl,
-    gap: space.xl,
-  },
-  note: {
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: color.line,
-    backgroundColor: color.raised,
-  },
-  noteText: { ...type.bodySmall, color: color.inkSoft },
-  problem: { ...type.bodySmall, color: color.warn },
+  note: { marginTop: space.lg },
 })
