@@ -13,6 +13,7 @@ import { ApiError } from '@/api/client'
 import { forgetStoredCache, queryClient, tidyStoredCache } from '@/api/queryClient'
 import { loadSession, signOut, useSession } from '@/auth'
 import { SnackbarProvider } from '@/components/Snackbar'
+import { stopAllSaving } from '@/files/saveJobs'
 import { clearAllFiles, tidyFiles } from '@/files/store'
 import { FlightHost } from '@/flight/FlightHost'
 import { loadSavedLanguage } from '@/i18n'
@@ -93,6 +94,7 @@ function Routes() {
     if (status === 'signedOut') {
       queryClient.clear()
       void forgetStoredCache().catch(() => undefined)
+      stopAllSaving()
       clearAllFiles()
     }
   }, [status])

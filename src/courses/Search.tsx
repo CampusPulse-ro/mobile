@@ -47,13 +47,17 @@ export function CourseSearch({ open, onClose }: { open: boolean; onClose: () => 
   const go = (result: SearchResult) => {
     onClose()
     if (result.kind === 'file' && result.fileId) {
-      openFile({
-        fileId: result.fileId,
-        name: result.name,
-        mimeType: null,
-        size: null,
-        modifiedAt: null,
-      })
+      openFile(
+        {
+          fileId: result.fileId,
+          name: result.name,
+          mimeType: null,
+          size: null,
+          modifiedAt: null,
+        },
+        null,
+        result.courseId,
+      )
       return
     }
     if (result.kind === 'activity' && result.cmid !== null) {

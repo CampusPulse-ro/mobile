@@ -36,6 +36,7 @@ export function FileRow({
   mimeType = null,
   modifiedAt = null,
   cvUrl,
+  courseId,
   trailing,
   supporting,
 }: {
@@ -46,6 +47,8 @@ export function FileRow({
   modifiedAt?: string | null
   /** Its activity's page on Campus Virtual, for the viewer's menu. */
   cvUrl?: string | null
+  /** Its course: a file saved from the viewer counts under it. */
+  courseId?: number | null
   trailing?: ReactNode
   supporting?: string
 }) {
@@ -60,7 +63,7 @@ export function FileRow({
       trailing={trailing ?? undefined}
       onPress={
         fileId
-          ? () => openFile({ fileId, name, mimeType, size: bytes, modifiedAt }, cvUrl)
+          ? () => openFile({ fileId, name, mimeType, size: bytes, modifiedAt }, cvUrl, courseId)
           : undefined
       }
       accessibilityRole={fileId ? 'button' : 'none'}

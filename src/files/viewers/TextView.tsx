@@ -141,7 +141,9 @@ export function Lines({
     <FlashList
       data={lines}
       keyExtractor={(_, i) => String(i)}
-      contentContainerStyle={{ paddingTop: top + space.sm, paddingBottom: 120 }}
+      contentContainerStyle={styles.listEnd}
+      // A header rather than padding: it follows `top` (a banner over the file) as it changes.
+      ListHeaderComponent={<View style={{ height: top + space.sm }} />}
       renderItem={({ item, index }) => (
         <View style={styles.row}>
           <Text
@@ -215,4 +217,5 @@ const styles = StyleSheet.create({
   code: { fontFamily: 'monospace', fontSize: FONT, lineHeight: LINE, color: color.onSurface },
   number: { textAlign: 'right', paddingRight: space.md, color: color.outline },
   flex: { flex: 1 },
+  listEnd: { paddingBottom: 120 },
 })

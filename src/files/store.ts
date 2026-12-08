@@ -1,17 +1,21 @@
 /**
- * Campus Virtual files kept on the phone (`mobile-d/04` §4.5): a file read whole when opened is
- * kept in the app's cache directory (Android may clear it when space runs low), so it opens again
- * at once and offline. An index in SQLite says what is here without touching the disk.
+ * Campus Virtual files on the phone (`mobile-d/04` §4.5), of two kinds:
  *
- * - Each file sits in a folder of its own under its real name (`files/<fileId>/<name>`), so Share
- *   and Open with hand other apps the name the teacher gave it.
- * - A copy is current while Campus Virtual's `modifiedAt` is the one it was read at.
- * - Kept files go after 30 days unopened, and oldest-opened first past 1 GB or a tenth of the free
- *   space; all of them at sign-out and sign-in. With **Keep files I open** off, an opened file is
- *   read into a scratch folder and deleted when its viewer closes.
+ * - **Kept**: a file read whole when opened, in the app's cache directory (Android may clear it
+ *   when space runs low), so it opens again at once and offline. Kept files go after 30 days
+ *   unopened, and oldest-opened first past 1 GB or a tenth of the free space. With **Keep files I
+ *   open** off, an opened file is read into a scratch folder and deleted when its viewer closes.
+ * - **Saved** for offline by the student (a file, or a course's files), in the app's document
+ *   directory, which Android never clears; they stay until the student removes them.
+ *
+ * Each file sits in a folder of its own under its real name (`files/<fileId>/<name>`), so Share
+ * and Open with hand other apps the name the teacher gave it. A copy is current while Campus
+ * Virtual's `modifiedAt` is the one it was read at. An index in SQLite says what is here without
+ * touching the disk. Everything goes at sign-out and sign-in.
  */
 import { Directory, File, Paths } from 'expo-file-system'
 import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite'
+import { useSyncExternalStore } from 'react'
 
 /** What the viewer needs to know about a file before reading it. */
 export interface FileRef {
@@ -26,6 +30,32 @@ export interface KeptFile extends FileRef {
   uri: string
   size: number
   openedAt: number
+  /** Saved for offline by the student (else kept automatically). */
+  saved: boolean
+  courseId: number | null
+}
+
+/** Where a file read whole goes: kept, saved for offline, or a scratch copy for one viewing. */
+export type Where = 'kept' | 'saved' | 'scratch'
+
+// --- changes, for the screens that show what is on the phone ---
+
+let version = 0
+const listeners = new Set<() => void>()
+
+function changed() {
+  version += 1
+  listeners.forEach((listener) => listener())
+}
+
+/** A number that moves whenever files are kept, saved or removed: re-read what the screen shows. */
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+export function useFilesVersion(): number {
+  return useSyncExternalStore(subscribe, () => version)
 }
 
 const DAY = 24 * 60 * 60 * 1000
@@ -68,6 +98,8 @@ type Row = {
   size: number
   modified_at: string | null
   uri: string
+  kind: string
+  course_id: number | null
   opened_at: number
 }
 
@@ -79,11 +111,31 @@ const fromRow = (row: Row): KeptFile => ({
   modifiedAt: row.modified_at,
   uri: row.uri,
   openedAt: row.opened_at,
+  saved: row.kind === 'saved',
+  courseId: row.course_id,
 })
 
-/** Where kept files live, and where files read with keeping off wait for their viewer to close. */
+/**
+ * Where kept and saved files live, and where files read with keeping off wait for their viewer to
+ * close.
+ */
 const keptRoot = () => new Directory(Paths.cache, 'files')
+const savedRoot = () => new Directory(Paths.document, 'files')
 const scratchRoot = () => new Directory(Paths.cache, 'files-open')
+const rootOf = (where: Where) =>
+  where === 'saved' ? savedRoot() : where === 'kept' ? keptRoot() : scratchRoot()
+
+/** Deletes a file's folder wherever it is (kept, saved, scratch). */
+function deleteFolders(fileId: string) {
+  for (const root of [keptRoot(), savedRoot(), scratchRoot()]) {
+    try {
+      const dir = new Directory(root, fileId)
+      if (dir.exists) dir.delete()
+    } catch {
+      // gone already
+    }
+  }
+}
 
 /** A file name Android accepts that still reads as the teacher's (no slashes, not too long). */
 export function safeName(name: string): string {
@@ -116,17 +168,67 @@ export function setKeepFiles(on: boolean) {
   if (!on) clearKept()
 }
 
-/** The kept copy of a file, if it is still on the phone (marked opened now). */
-export function keptCopy(fileId: string): KeptFile | null {
+/** **Update saved files on mobile data** (Storage): off unless the student turned it on. */
+export function mobileDataUpdatesOn(): boolean {
+  const row = index().getFirstSync<{ value: string }>(
+    'SELECT value FROM settings WHERE key = ?',
+    'mobileDataUpdates',
+  )
+  return row?.value === '1'
+}
+
+export function setMobileDataUpdates(on: boolean) {
+  index().runSync(
+    'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
+    'mobileDataUpdates',
+    on ? '1' : '0',
+  )
+  changed()
+}
+
+/**
+ * The phone's copy of a file, kept or saved, if it is still there; `open` marks it opened now
+ * (what keeps a kept file from its 30 days).
+ */
+export function keptCopy(
+  fileId: string,
+  { open = true }: { open?: boolean } = {},
+): KeptFile | null {
   const row = index().getFirstSync<Row>('SELECT * FROM files WHERE file_id = ?', fileId)
   if (!row) return null
   if (!new File(row.uri).exists) {
     index().runSync('DELETE FROM files WHERE file_id = ?', fileId)
+    changed()
     return null
   }
+  if (!open) return fromRow(row)
   const now = Date.now()
   index().runSync('UPDATE files SET opened_at = ? WHERE file_id = ?', now, fileId)
   return { ...fromRow(row), openedAt: now }
+}
+
+let savedCache: { version: number; ids: Set<string> } = { version: -1, ids: new Set() }
+
+/** The saved files' ids, re-read when files change: course rows say "Saved". */
+export function useSavedIds(): Set<string> {
+  return useSyncExternalStore(subscribe, () => {
+    if (savedCache.version !== version) savedCache = { version, ids: savedIds() }
+    return savedCache.ids
+  })
+}
+
+/** Whether a file is saved for offline now (the viewer's toggle). */
+export function useIsSaved(fileId: string): boolean {
+  return useSavedIds().has(fileId)
+}
+
+/** The ids of the files saved for offline (for the rows that say "Saved"). */
+export function savedIds(): Set<string> {
+  return new Set(
+    index()
+      .getAllSync<{ file_id: string }>("SELECT file_id FROM files WHERE kind = 'saved'")
+      .map((row) => row.file_id),
+  )
 }
 
 /** Whether a kept copy is the version Campus Virtual has now (an unknown date counts as yes). */
@@ -144,34 +246,91 @@ export function tempFor(ref: FileRef): File {
 }
 
 /**
- * Moves a file read whole into place: the kept folder (indexed, then the folder trimmed to its
- * limits), or the scratch folder when keeping is off.
+ * Moves a file read whole into place, replacing any copy it had: the kept folder (indexed, then
+ * the folder trimmed to its limits), the saved one (indexed with its course), or the scratch
+ * folder for one viewing.
  */
-export function place(ref: FileRef, temp: File, keep: boolean): File {
-  const dir = new Directory(keep ? keptRoot() : scratchRoot(), ref.fileId)
-  if (dir.exists) dir.delete()
+export function place(
+  ref: FileRef,
+  temp: File,
+  where: Where,
+  courseId: number | null = null,
+): File {
+  deleteFolders(ref.fileId)
+  const dir = new Directory(rootOf(where), ref.fileId)
   dir.create({ intermediates: true, idempotent: true })
   const target = new File(dir, safeName(ref.name))
   temp.moveSync(target)
-  if (keep) record(ref, target)
+  if (where === 'scratch') {
+    index().runSync('DELETE FROM files WHERE file_id = ?', ref.fileId)
+    changed()
+  } else record(ref, target, where, courseId)
   return target
 }
 
-function record(ref: FileRef, file: File) {
+function record(ref: FileRef, file: File, kind: 'kept' | 'saved', courseId: number | null) {
   const now = Date.now()
   index().runSync(
-    `INSERT OR REPLACE INTO files (file_id, name, mime, size, modified_at, uri, kind, opened_at, stored_at)
-     VALUES (?, ?, ?, ?, ?, ?, 'kept', ?, ?)`,
+    `INSERT OR REPLACE INTO files (file_id, name, mime, size, modified_at, uri, kind, course_id, opened_at, stored_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ref.fileId,
     ref.name,
     ref.mimeType,
     file.size,
     ref.modifiedAt,
     file.uri,
+    kind,
+    courseId,
     now,
     now,
   )
-  prune()
+  if (kind === 'kept') prune()
+  changed()
+}
+
+/** Moves a copy already on the phone between the kept and saved folders. */
+function move(copy: KeptFile, to: 'kept' | 'saved', courseId: number | null) {
+  const from = new File(copy.uri)
+  // Its folder, taken before the move (a moved File points at its new place).
+  const old = from.parentDirectory
+  const dir = new Directory(rootOf(to), copy.fileId)
+  dir.create({ intermediates: true, idempotent: true })
+  const target = new File(dir, safeName(copy.name))
+  if (from.uri !== target.uri) {
+    from.moveSync(target)
+    if (old.exists && old.uri !== dir.uri) old.delete()
+  }
+  index().runSync(
+    'UPDATE files SET kind = ?, course_id = ?, uri = ? WHERE file_id = ?',
+    to,
+    courseId,
+    target.uri,
+    copy.fileId,
+  )
+  if (to === 'kept') prune()
+  changed()
+}
+
+/**
+ * Saves a copy that is already on the phone and current for offline (a kept file the student
+ * saves): true when it did, false when the file must be read first.
+ */
+export function saveCopy(ref: FileRef, courseId: number | null): boolean {
+  const copy = keptCopy(ref.fileId, { open: false })
+  if (!copy || !isCurrent(copy, ref)) return false
+  if (!copy.saved || copy.courseId !== courseId) move(copy, 'saved', courseId ?? copy.courseId)
+  return true
+}
+
+/**
+ * No longer saved for offline: back among the kept files (the student opened it), or removed when
+ * Keep files I open is off.
+ */
+export function unsave(fileId: string) {
+  const copy = keptCopy(fileId, { open: false })
+  if (!copy?.saved) return
+  if (keepFilesOn()) move(copy, 'kept', null)
+  else remove([{ file_id: fileId }])
 }
 
 /** Deletes a file read with keeping off (its viewer closed). */
@@ -186,14 +345,10 @@ export function dropScratch(fileId: string) {
 
 function remove(rows: { file_id: string }[]) {
   for (const row of rows) {
-    try {
-      const dir = new Directory(keptRoot(), row.file_id)
-      if (dir.exists) dir.delete()
-    } catch {
-      // gone already
-    }
+    deleteFolders(row.file_id)
     index().runSync('DELETE FROM files WHERE file_id = ?', row.file_id)
   }
+  if (rows.length) changed()
 }
 
 /** Kept files past 30 days unopened, then the oldest-opened until under the cap. */
@@ -231,9 +386,50 @@ export function keptUsage(): { count: number; bytes: number } {
   return { count: row?.count ?? 0, bytes: row?.bytes ?? 0 }
 }
 
+/** What saved files use, per course (`courseId` null: saved from outside a course). */
+export function savedUsage(): { courseId: number | null; count: number; bytes: number }[] {
+  return index()
+    .getAllSync<{ course_id: number | null; count: number; bytes: number | null }>(
+      `SELECT course_id, COUNT(*) AS count, SUM(size) AS bytes FROM files
+       WHERE kind = 'saved' GROUP BY course_id ORDER BY bytes DESC`,
+    )
+    .map((row) => ({ courseId: row.course_id, count: row.count, bytes: row.bytes ?? 0 }))
+}
+
+/**
+ * What one course's saved files use. `_version` (from `useFilesVersion`) is only there so a
+ * screen's memoised call is made again when files change.
+ */
+export function savedOf(courseId: number, _version: number): { count: number; bytes: number } {
+  const row = index().getFirstSync<{ count: number; bytes: number | null }>(
+    "SELECT COUNT(*) AS count, SUM(size) AS bytes FROM files WHERE kind = 'saved' AND course_id = ?",
+    courseId,
+  )
+  return { count: row?.count ?? 0, bytes: row?.bytes ?? 0 }
+}
+
 /** Removes every kept file (Keep files I open turned off, or from Profile). */
 export function clearKept() {
   remove(index().getAllSync<{ file_id: string }>("SELECT file_id FROM files WHERE kind = 'kept'"))
+}
+
+/** Removes a course's saved files (`null`: the ones saved from outside a course). */
+export function removeSavedOf(courseId: number | null) {
+  remove(
+    courseId === null
+      ? index().getAllSync<{ file_id: string }>(
+          "SELECT file_id FROM files WHERE kind = 'saved' AND course_id IS NULL",
+        )
+      : index().getAllSync<{ file_id: string }>(
+          "SELECT file_id FROM files WHERE kind = 'saved' AND course_id = ?",
+          courseId,
+        ),
+  )
+}
+
+/** Removes every saved file (Storage → Remove all saved files). */
+export function removeAllSaved() {
+  remove(index().getAllSync<{ file_id: string }>("SELECT file_id FROM files WHERE kind = 'saved'"))
 }
 
 /**
@@ -271,19 +467,25 @@ export function clearAllFiles() {
   } catch {
     // the index is rebuilt empty below either way
   }
-  for (const dir of [keptRoot(), scratchRoot(), tempRoot()]) {
+  for (const dir of [keptRoot(), savedRoot(), scratchRoot(), tempRoot()]) {
     try {
       if (dir.exists) dir.delete()
     } catch {
       // nothing to remove
     }
   }
+  changed()
 }
 
 /** At start: scratch copies left by a viewer the system closed, and kept files past their time. */
 export function tidyFiles() {
   try {
     for (const dir of [scratchRoot(), tempRoot()]) if (dir.exists) dir.delete()
+    // Folders without a file (an interrupted move) go too.
+    for (const root of [keptRoot(), savedRoot()])
+      if (root.exists)
+        for (const entry of root.list())
+          if (entry instanceof Directory && entry.list().length === 0) entry.delete()
     prune()
   } catch {
     // next start

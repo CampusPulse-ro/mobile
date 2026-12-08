@@ -10,12 +10,14 @@ import { Icon } from '@/components/Icon'
 import { ListItem } from '@/components/List'
 import { openLink } from '@/components/openLink'
 import { useOpenFile } from '@/files/open'
+import { useSavedIds } from '@/files/store'
 import { Text } from '@/components/Text'
 import { useDueLabel, useRelativeDue } from '@/i18n/due'
 import { color, radius, space, type } from '@/theme'
 import { useNow } from '@/timetable/classes'
 
 import type { Item } from './api'
+import { useCourseId } from './context'
 import { fileTypeOf, FILE_TYPE_ICON, kindIcon, linkPlace } from './model'
 
 /** "Due:" → "Due": Moodle's own date labels end with a colon. */
@@ -31,6 +33,8 @@ export function ItemRow({ item }: { item: Item }) {
   const { t } = useTranslation()
   const router = useRouter()
   const openFile = useOpenFile()
+  const courseId = useCourseId()
+  const savedIds = useSavedIds()
   const kind = useKindLabel()
   const text = useAssignmentText()
   const relative = useRelativeDue()
@@ -82,7 +86,7 @@ export function ItemRow({ item }: { item: Item }) {
   const open = () => {
     if (!item.available) return
     if (file) {
-      openFile(file, item.cvUrl)
+      openFile(file, item.cvUrl, courseId)
       return
     }
     if (item.link) {
@@ -92,10 +96,13 @@ export function ItemRow({ item }: { item: Item }) {
     router.push({ pathname: '/activity/[cmid]', params: { cmid: String(item.cmid) } })
   }
 
+  const saved = file !== null && savedIds.has(file.fileId)
   const trailing = item.isNew ? (
     <View style={styles.new}>
       <Text style={[type.labelS, styles.newText]}>{t('course.new')}</Text>
     </View>
+  ) : saved ? (
+    <Icon name="cloudDone" size={20} color={color.primary} />
   ) : item.done ? (
     <Icon name="checkCircle" size={20} color={color.primary} />
   ) : item.link ? (
@@ -118,6 +125,7 @@ export function ItemRow({ item }: { item: Item }) {
         file || supporting === kind(item.modName) ? null : kind(item.modName),
         supporting,
         item.isNew ? t('course.new') : null,
+        saved ? t('file.saved') : null,
         item.done ? t('activity.completion.isDone') : null,
       ]
         .filter(Boolean)

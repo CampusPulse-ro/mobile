@@ -5,12 +5,14 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, interpolate } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useAssignmentText } from '@/activity/text'
 import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { EmptyState } from '@/components/EmptyState'
 import { Icon } from '@/components/Icon'
 import { List, ListItem } from '@/components/List'
+import { MenuButton, type MenuItem } from '@/components/Menu'
 import { openLink } from '@/components/openLink'
 import { Segmented } from '@/components/Segmented'
 import { Sheet } from '@/components/Sheet'
@@ -31,6 +33,8 @@ import {
   type Section,
   type StaffMember,
 } from '@/courses/api'
+import { CourseIdContext } from '@/courses/context'
+import { filesOf, RemoveSavedDialog, SaveCourseDialog, SaveProgress } from '@/courses/CourseFiles'
 import { useCourseFacts } from '@/courses/facts'
 import { CourseFocusProvider, type FocusTarget } from '@/courses/focus'
 import { GradesView } from '@/courses/Grades'
@@ -44,6 +48,8 @@ import {
 } from '@/courses/model'
 import { SectionBlock, usePartLabel } from '@/courses/Sections'
 import { PersonSheet, StaffChips } from '@/courses/Staff'
+import { startSaving, useSaveJob } from '@/files/saveJobs'
+import { removeSavedOf, savedOf, useFilesVersion, useSavedIds } from '@/files/store'
 import { useLandingFade } from '@/flight/FlightHost'
 import { useFlightScreen } from '@/flight/useFlightScreen'
 import { color, radius, space, type } from '@/theme'
@@ -87,6 +93,7 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
   const flight = useFlightScreen(`course-${courseId}`, color.surfaceContainer)
   const landing = useLandingFade()
   const meta = useCourseMeta()
+  const text = useAssignmentText()
   const partLabel = usePartLabel()
   const facts = useCourseFacts()
   const { connected } = useConnected()
@@ -122,6 +129,30 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
   const next = summary ? facts.nextClass(summary) : null
   const due = facts.nextDue(courseId)
   const cvUrl = course?.cvUrl ?? summary?.cvUrl ?? ''
+
+  // Its files on the phone: saving them all for offline, and removing them.
+  const files = filesOf(data)
+  const savedIds = useSavedIds()
+  const unsaved = files.filter((f) => !savedIds.has(f.fileId))
+  const savedHere = savedOf(courseId, useFilesVersion())
+  const job = useSaveJob(courseId)
+  const [asking, setAsking] = useState<'save' | 'remove' | null>(null)
+  const menu: MenuItem[] = []
+  if (cvUrl)
+    menu.push({ icon: 'openInNew', label: t('course.openOnCv'), onPress: () => openLink(cvUrl) })
+  if (connected && (unsaved.length > 0 || job?.running))
+    menu.push({
+      icon: 'cloudDownload',
+      label: t('course.files.save'),
+      onPress: () => setAsking('save'),
+      disabled: job?.running === true,
+    })
+  if (savedHere.count > 0)
+    menu.push({
+      icon: 'delete',
+      label: t('course.files.remove', { size: text.size(savedHere.bytes) }),
+      onPress: () => setAsking('remove'),
+    })
 
   // A search result: All and Content (once per trip), the sections holding it open, then there.
   const at = Number(place.at)
@@ -322,6 +353,7 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
                 </List>
               </View>
             ) : null}
+            <SaveProgress courseId={courseId} />
             <Segmented
               label={t('course.view.label')}
               value={view}
@@ -346,9 +378,11 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
             {view === 'content' && data?.mode === 'parts' && part === 'all' ? (
               <Text style={[type.bodyS, styles.muted, styles.mode]}>{t('course.mode.parts')}</Text>
             ) : null}
-            <CourseFocusProvider value={{ target, trip, onTarget: goTo }}>
-              {body}
-            </CourseFocusProvider>
+            <CourseIdContext.Provider value={courseId}>
+              <CourseFocusProvider value={{ target, trip, onTarget: goTo }}>
+                {body}
+              </CourseFocusProvider>
+            </CourseIdContext.Provider>
           </View>
         </Animated.ScrollView>
       </Animated.View>
@@ -368,7 +402,9 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
         onBack={() => void flight.close()}
         backLabel={t('nav.back')}
         actions={
-          cvUrl ? (
+          menu.length > 1 ? (
+            <MenuButton label={t('course.more')} items={menu} />
+          ) : cvUrl ? (
             <IconButton
               icon="openInNew"
               label={t('course.openOnCv')}
@@ -376,6 +412,27 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
             />
           ) : undefined
         }
+      />
+      <SaveCourseDialog
+        open={asking === 'save'}
+        count={unsaved.length}
+        size={unsaved.reduce((n, f) => n + (f.size ?? 0), 0)}
+        onClose={() => setAsking(null)}
+        onSave={() => {
+          setAsking(null)
+          startSaving(courseId, unsaved)
+        }}
+      />
+      <RemoveSavedDialog
+        open={asking === 'remove'}
+        count={savedHere.count}
+        name={name}
+        onClose={() => setAsking(null)}
+        onRemove={() => {
+          setAsking(null)
+          removeSavedOf(courseId)
+          snackbar(t('storage.removed'))
+        }}
       />
       <PersonSheet member={person} courseName={name} onClose={() => setPerson(null)} />
       <Sheet

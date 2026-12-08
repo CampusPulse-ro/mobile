@@ -10,20 +10,27 @@ export type FileParams = {
   size?: string
   modified?: string
   cv?: string
+  /** The course it belongs to: a file saved from here counts under it in Storage. */
+  course?: string
 }
 
-export function fileParams(file: FileRef, cvUrl?: string | null): FileParams {
+export function fileParams(
+  file: FileRef,
+  cvUrl?: string | null,
+  courseId?: number | null,
+): FileParams {
   const params: FileParams = { fileId: file.fileId, name: file.name }
   if (file.mimeType) params.mime = file.mimeType
   if (file.size !== null) params.size = String(file.size)
   if (file.modifiedAt) params.modified = file.modifiedAt
   if (cvUrl) params.cv = cvUrl
+  if (courseId) params.course = String(courseId)
   return params
 }
 
 /** Opens a Campus Virtual file in the app's viewer (`/file/[fileId]`). */
 export function useOpenFile() {
   const router = useRouter()
-  return (file: FileRef, cvUrl?: string | null) =>
-    router.push({ pathname: '/file/[fileId]', params: fileParams(file, cvUrl) })
+  return (file: FileRef, cvUrl?: string | null, courseId?: number | null) =>
+    router.push({ pathname: '/file/[fileId]', params: fileParams(file, cvUrl, courseId) })
 }

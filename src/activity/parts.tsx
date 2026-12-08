@@ -266,6 +266,7 @@ export function Description({ activity }: { activity: CvActivity }) {
                 mimeType={file.mimeType}
                 modifiedAt={file.modifiedAt}
                 cvUrl={activity.cvUrl}
+                courseId={activity.courseId}
               />
             ))}
           </List>
