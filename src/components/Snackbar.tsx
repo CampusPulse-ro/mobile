@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useFocusEffect } from 'expo-router'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
@@ -16,6 +17,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { fade, springs } from '@/design/motion'
@@ -40,11 +42,16 @@ export function useSnackbar(): Show {
  * Where snackbars sit above the bottom of the window (the nav bar's and the live bar's height on a
  * tab, 0 on a pushed screen). The innermost screen sets it while it is focused.
  */
-export function useSnackbarOffset(dp: number, active = true) {
+export function useSnackbarOffset(dp: number) {
   const ctx = useContext(Ctx)
-  useEffect(() => {
-    if (active) ctx?.setOffset(dp)
-  }, [ctx, dp, active])
+  const setOffset = ctx?.setOffset
+  // While its screen is shown: a pushed screen on top (Profile) puts the snackbar back down.
+  useFocusEffect(
+    useCallback(() => {
+      setOffset?.(dp)
+      return () => setOffset?.(0)
+    }, [setOffset, dp]),
+  )
 }
 
 /**
@@ -55,6 +62,7 @@ export function useSnackbarOffset(dp: number, active = true) {
 export function SnackbarProvider({ children }: { children: ReactNode }) {
   const [snack, setSnack] = useState<Snack | null>(null)
   const [offset, setOffset] = useState(0)
+  const insets = useSafeAreaInsets()
   const next = useRef(1)
   const show = useCallback<Show>((text, action) => {
     setSnack({ id: next.current++, text, action })
@@ -62,7 +70,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={{ show, setOffset }}>
       {children}
-      <View pointerEvents="box-none" style={[styles.host, { bottom: offset + 12 }]}>
+      <View pointerEvents="box-none" style={[styles.host, { bottom: offset + insets.bottom + 12 }]}>
         {snack ? <Bar key={snack.id} snack={snack} onGone={() => setSnack(null)} /> : null}
       </View>
     </Ctx.Provider>

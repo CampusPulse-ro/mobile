@@ -2,13 +2,13 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, ScrollView, StyleSheet } from 'react-native'
+import { BackHandler } from 'react-native'
 
 import { ApiError, isUnreachable, problemType } from '@/api/client'
 import { meKey, sendAddEmailCode, verifyAddedEmail } from '@/auth/account'
 import { codeSent, CodeStep, EmailStep, type CodeSent } from '@/auth/CodeFlow'
-import { Screen } from '@/components/ui'
-import { space } from '@/design/legacy'
+import { FlowScreen } from '@/components/FlowScreen'
+import { Steps } from '@/components/Steps'
 
 /**
  * Profile → Account → "Add an email", for an account that has none (made with UPT, whose address
@@ -43,8 +43,8 @@ export default function AddEmailScreen() {
   }
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <FlowScreen>
+      <Steps step={sent ? 'code' : 'email'} direction={sent ? 1 : -1}>
         {sent ? (
           <CodeStep
             sent={sent.sent}
@@ -69,11 +69,7 @@ export default function AddEmailScreen() {
             onBack={leave}
           />
         )}
-      </ScrollView>
-    </Screen>
+      </Steps>
+    </FlowScreen>
   )
 }
-
-const styles = StyleSheet.create({
-  content: { paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.xxl },
-})

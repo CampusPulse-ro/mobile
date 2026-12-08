@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, Text, TextInput, View } from 'react-native'
+import { BackHandler, StyleSheet, View, type TextInput } from 'react-native'
 
 import { ApiError, isUnreachable, problemType } from '@/api/client'
-import { ActionButton } from '@/assignments/parts'
+import { Banner } from '@/components/Banner'
+import { Button } from '@/components/Button'
+import { Steps } from '@/components/Steps'
+import { space } from '@/theme'
 
 import { startEmailChange, verifyEmailChange, type Me } from './account'
 import { wrongCodes, type CodeField } from './refusals'
@@ -13,8 +16,8 @@ import {
   CodeInput,
   codeSent,
   CodeStep,
-  codeStyles,
   EmailStep,
+  StepHeader,
   useCodeMessages,
   type CodeSent,
 } from './CodeFlow'
@@ -82,51 +85,47 @@ export function ChangeEmailFlow({
     return { sent: codeSent(email, answer), email, currentRequired: answer.currentCodeRequired }
   }
 
-  if (!sent) {
-    return (
-      <>
-        <EmailStep
-          title={title}
-          about={about}
-          send={async (email) => {
-            const next = await send(email)
-            pending.current = next
-            return next.sent
-          }}
-          describe={describe}
-          onSent={() => setSent(pending.current)}
-          onBack={onCancel}
-        />
-        {aside}
-      </>
-    )
-  }
-
-  if (!sent.currentRequired) {
-    return (
-      <CodeStep
-        sent={sent.sent}
-        title={t('account.change.codeTitle')}
-        resend={async () => (await send(sent.email)).sent}
-        verify={async (code) => onChanged(await verifyEmailChange({ email: sent.email, code }))}
-        describe={describe}
-        otherLabel={t('auth.code.otherEmail')}
-        onResent={(next) => setSent({ ...sent, sent: next })}
-        onBack={() => setSent(null)}
-      />
-    )
-  }
-
   return (
-    <TwoCodesStep
-      sent={sent}
-      current={current}
-      resend={() => send(sent.email)}
-      describe={describe}
-      onChanged={onChanged}
-      onResent={setSent}
-      onBack={() => setSent(null)}
-    />
+    <Steps step={sent ? 'code' : 'email'} direction={sent ? 1 : -1}>
+      {!sent ? (
+        <>
+          <EmailStep
+            title={title}
+            about={about}
+            send={async (email) => {
+              const next = await send(email)
+              pending.current = next
+              return next.sent
+            }}
+            describe={describe}
+            onSent={() => setSent(pending.current)}
+            onBack={onCancel}
+          />
+          {aside}
+        </>
+      ) : !sent.currentRequired ? (
+        <CodeStep
+          sent={sent.sent}
+          title={t('account.change.codeTitle')}
+          resend={async () => (await send(sent.email)).sent}
+          verify={async (code) => onChanged(await verifyEmailChange({ email: sent.email, code }))}
+          describe={describe}
+          otherLabel={t('auth.code.otherEmail')}
+          onResent={(next) => setSent({ ...sent, sent: next })}
+          onBack={() => setSent(null)}
+        />
+      ) : (
+        <TwoCodesStep
+          sent={sent}
+          current={current}
+          resend={() => send(sent.email)}
+          describe={describe}
+          onChanged={onChanged}
+          onResent={setSent}
+          onBack={() => setSent(null)}
+        />
+      )}
+    </Steps>
   )
 }
 
@@ -255,18 +254,16 @@ function TwoCodesStep({
   }, [wait])
 
   return (
-    <View style={codeStyles.step}>
+    <View style={styles.step}>
       <BackLink onPress={onBack} />
-      <Text accessibilityRole="header" style={codeStyles.heading}>
-        {t('account.change.twoCodesTitle')}
-      </Text>
-      <Text style={codeStyles.about}>
-        {t('account.change.twoCodesAbout', {
+      <StepHeader
+        title={t('account.change.twoCodesTitle')}
+        about={t('account.change.twoCodesAbout', {
           email: sent.email,
           current,
           minutes: sent.sent.expiresInMinutes,
         })}
-      </Text>
+      />
       <CodeInput
         inputRef={newInput}
         label={t('account.change.codeFrom', { email: sent.email })}
@@ -284,40 +281,44 @@ function TwoCodesStep({
         problem={wrong.currentCode ?? null}
         editable={!burned.currentCode}
       />
-      {checking ? (
-        <Text accessibilityLiveRegion="polite" style={codeStyles.about}>
-          {t('auth.code.checking')}
-        </Text>
-      ) : null}
       {problem ? (
-        <Text accessibilityLiveRegion="polite" style={codeStyles.problem}>
+        <Banner tone="error" alert>
           {problem}
-        </Text>
+        </Banner>
       ) : null}
-      {/* Both fields full and no check running (after a dropped connection, say): check again. */}
-      <ActionButton
-        label={t('account.change.check')}
-        disabled={
-          checking || codes.code.length < CODE_DIGITS || codes.currentCode.length < CODE_DIGITS
-        }
-        busy={checking}
-        onPress={() => void check(codes)}
-      />
-      <ActionButton
-        label={
-          wait > 0 ? t('account.change.resendIn', { seconds: wait }) : t('account.change.resend')
-        }
-        variant="secondary"
-        busy={sending}
-        disabled={wait > 0 || checking}
-        onPress={() => void again()}
-      />
-      <ActionButton
-        label={t('auth.code.otherEmail')}
-        variant="secondary"
-        disabled={checking}
-        onPress={onBack}
-      />
+      <View style={styles.actions}>
+        {/* Both fields full and no check running (after a dropped connection, say): check again. */}
+        <Button
+          label={checking ? t('auth.code.checking') : t('account.change.check')}
+          size="lg"
+          disabled={
+            checking || codes.code.length < CODE_DIGITS || codes.currentCode.length < CODE_DIGITS
+          }
+          loading={checking}
+          onPress={() => void check(codes)}
+        />
+        <Button
+          label={
+            wait > 0 ? t('account.change.resendIn', { seconds: wait }) : t('account.change.resend')
+          }
+          variant="tonal"
+          icon="refresh"
+          loading={sending}
+          disabled={wait > 0 || checking}
+          onPress={() => void again()}
+        />
+        <Button
+          label={t('auth.code.otherEmail')}
+          variant="text"
+          disabled={checking}
+          onPress={onBack}
+        />
+      </View>
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  step: { gap: space.lg },
+  actions: { gap: space.sm },
+})

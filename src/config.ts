@@ -37,3 +37,6 @@ export const apiBase: string = resolveApiBase()
  * shows the screens for testers (Profile → Native check). Production builds never do.
  */
 export const previewBuild: boolean = __DEV__ || apiBase === STAGE_API || LOCAL_API.test(apiBase)
+
+/** The privacy policy, on the web app (the same text for every build). */
+export const privacyUrl = 'https://campuspulse.thorsp.net/privacy'

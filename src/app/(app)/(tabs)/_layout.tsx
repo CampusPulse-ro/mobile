@@ -6,6 +6,7 @@ import { StyleSheet, View, type GestureResponderEvent } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 
 import { useServerSync } from '@/campusVirtual/useServerSync'
+import { useSnackbarOffset } from '@/components/Snackbar'
 import { NavBar, NavItem, type NavItemProps } from '@/tabs/NavBar'
 import { emitReselect } from '@/tabs/reselect'
 import { TabScreen } from '@/tabs/TabScreen'
@@ -19,6 +20,9 @@ type Tab = 'index' | 'week' | 'deadlines'
  * was blank for about 0.7 s and Today → Week fell back to a plain switch.
  */
 const PRELOAD_WEEK_AFTER = 1500
+
+/** The nav bar's own height (`NavBar`'s minimum), above the system navigation bar. */
+const NAV_BAR_HEIGHT = 80
 const tabOf = (path: string): Tab =>
   path.startsWith('/week') ? 'week' : path.startsWith('/deadlines') ? 'deadlines' : 'index'
 
@@ -35,6 +39,8 @@ export default function TabsLayout() {
   const pathname = usePathname()
   const current = tabOf(pathname)
   useServerSync()
+  // Snackbars sit above the nav bar (its height without the system bar's, which the host adds).
+  useSnackbarOffset(NAV_BAR_HEIGHT)
   const count = 3
   const position = (index: number) => t('nav.position', { index, count })
   const [preloadWeek, setPreloadWeek] = useState(false)

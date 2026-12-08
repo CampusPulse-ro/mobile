@@ -1,12 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet } from 'react-native'
 
 import { meKey, useMe } from '@/auth/account'
 import { ChangeEmailFlow } from '@/auth/ChangeEmail'
-import { Button, Screen } from '@/components/ui'
-import { space } from '@/design/legacy'
+import { Button } from '@/components/Button'
+import { FlowScreen } from '@/components/FlowScreen'
 
 /**
  * The optional setup step after a first "Continue with UPT" (api #76): where sign-in codes should
@@ -21,29 +20,18 @@ export default function CodesStep() {
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/setup'))
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <ChangeEmailFlow
-          title={t('setup.codes.title')}
-          about={t('setup.codes.about')}
-          current={me.data?.email ?? ''}
-          onChanged={(next) => {
-            queryClient.setQueryData(meKey, next)
-            leave()
-          }}
-          onCancel={leave}
-        />
-        <Button label={t('setup.codes.skip')} variant="secondary" onPress={leave} />
-      </ScrollView>
-    </Screen>
+    <FlowScreen>
+      <ChangeEmailFlow
+        title={t('setup.codes.title')}
+        about={t('setup.codes.about')}
+        current={me.data?.email ?? ''}
+        onChanged={(next) => {
+          queryClient.setQueryData(meKey, next)
+          leave()
+        }}
+        onCancel={leave}
+      />
+      <Button label={t('setup.codes.skip')} variant="tonal" onPress={leave} />
+    </FlowScreen>
   )
 }
-
-const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: space.xl,
-    paddingTop: space.lg,
-    paddingBottom: space.xxl,
-    gap: space.lg,
-  },
-})

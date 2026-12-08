@@ -163,7 +163,60 @@
   "profile": {
     "title": "Profile",
     "about": "Your account and connected services.",
-    "language": "Language"
+    "language": "Language",
+    "server": {
+      "checking": "Checking…",
+      "online": "Online",
+      "degraded": "Online, but its database isn't answering",
+      "unreachable": "Can't be reached right now",
+      "retry": "Try again",
+      "label": "CampusPulse server"
+    },
+    "noEmail": "No email yet",
+    "source": "Where the timetable comes from",
+    "sourceBody": "The official UPT timetable. CampusPulse is a student project, not a UPT app.",
+    "reminders": {
+      "title": "Class reminders",
+      "classReminders": "Remind me before each class",
+      "offBody": "No reminders before classes",
+      "howLong": "How long before",
+      "hour": "1 h",
+      "minutes": "{{count}} min",
+      "phonesOnly": "They arrive as notifications on the phones where you use the CampusPulse app. The web app doesn’t show them.",
+      "loading": "Loading your reminder setting…",
+      "loadFailed": "Couldn’t load your reminder setting.",
+      "retry": "Try again",
+      "saveFailed": "Couldn’t save your reminder setting, so it was put back. Try again.",
+      "onBody_one": "A notification {{count}} minute before each of your classes",
+      "onBody_few": "A notification {{count}} minutes before each of your classes",
+      "onBody_other": "A notification {{count}} minutes before each of your classes",
+      "phoneAllowed": "On this phone: allowed.",
+      "phoneBlocked": "Turned off in Android settings, so they won’t arrive on this phone.",
+      "phoneAsk": "This phone will ask to allow notifications.",
+      "openSettings": "Open settings",
+      "test": "Send me a test notification"
+    },
+    "timetable": {
+      "title": "Timetable",
+      "group": "{{programme}}, year {{year}}, group {{group}}",
+      "noGroup": "No group yet",
+      "noGroupWhy": "Choose it to see your classes.",
+      "change": "Change",
+      "choose": "Choose",
+      "subjects": "Optional subjects",
+      "subjectsChosen_one": "{{count}} chosen",
+      "subjectsChosen_few": "{{count}} chosen",
+      "subjectsChosen_other": "{{count}} chosen"
+    },
+    "aboutTitle": "About",
+    "app": {
+      "title": "App",
+      "version": "Version",
+      "updated": "Updated {{date}}",
+      "builtIn": "As installed",
+      "channel": "Update channel: {{channel}}"
+    },
+    "signOutAbout": "Signs out this phone only. Your account stays, with everything in it."
   },
   "campusVirtual": {
     "title": "Campus Virtual",
@@ -547,7 +600,13 @@
       "unlinkedAboutNoHint": "This UPT account used to be connected to a CampusPulse account. Reconnect it, or create a new CampusPulse account?",
       "reconnectAboutNoHint": "We'll email a code to that account's address to check it's you.",
       "newConfirmNoHint": "Your other account stays as it is, and you can still sign in to it with a code sent to its address. This UPT account will belong to the new one."
-    }
+    },
+    "signInTitle": "Sign in",
+    "signInSubtitle": "New here? Signing in creates your account.",
+    "continueWithEmail": "Continue with email",
+    "emailWhy": "With email you get your timetable and your own deadlines; you can link UPT any time.",
+    "uptWaiting": "Finish signing in in the Microsoft window. Closed it? Select Continue with UPT again.",
+    "privacy": "Privacy policy"
   },
   "account": {
     "loading": "Loading your account…",
@@ -604,6 +663,48 @@
       "failed": "The email wasn't changed. Try again.",
       "sendNew": "This code can't be used any more (it expired, or had too many wrong tries): send new codes.",
       "sendNewOne": "This code can't be used any more (it expired, or had too many wrong tries): send a new one."
+    },
+    "methodsTitle": "How you sign in",
+    "email": {
+      "label": "Email",
+      "none": "None yet.",
+      "why": "Add one to sign in without UPT. You need it before you can unlink UPT.",
+      "add": "Add an email",
+      "change": "Change email",
+      "changeTitle": "Change your email",
+      "changeBody": "We'll send a code to the new address.",
+      "changeBodyBoth": "We'll send a code to the new address, and one to {{email}} to check it's you.",
+      "personalTitle": "Add a personal email",
+      "personalBody": "We'll send a code to it. It replaces {{email}} for signing in with email, and Continue with UPT keeps working.",
+      "personalBodyBoth": "We'll send a code to it, and one to {{email}} to check it's you. The new address then replaces it for signing in with email, and Continue with UPT keeps working.",
+      "newLabel": "New email",
+      "changeSubmit": "Change email",
+      "changed": "Your email is now {{email}}: sign in and get your codes there.",
+      "linkUptFirst": "Link your UPT account first: then only the new address needs a code, and nothing goes to your UPT mail, which often files our codes as Junk.",
+      "linkUptFirstAction": "Link UPT account",
+      "addTitle": "Add an email",
+      "addBody": "We'll send a code to it, and then you can sign in with it.",
+      "addSubmit": "Add email",
+      "added": "{{email}} is added: you can now sign in with it."
+    },
+    "upt": {
+      "label": "UPT account",
+      "linkedNoEmail": "Linked",
+      "linkedOn": "Linked on {{date}}",
+      "notLinked": "Not linked",
+      "why": "Link it to get your deadlines and Campus Virtual.",
+      "waiting": "Finish in the Microsoft window. Closed it? Select Link UPT account again.",
+      "link": "Link UPT account",
+      "unlink": "Unlink",
+      "lastMethod": "Add an email first: without one, UPT is your only way to sign in.",
+      "unlinkFailed": "Couldn't unlink your UPT account. Try again.",
+      "linked": "Your UPT account is linked.",
+      "unlinked": "Your UPT account is unlinked.",
+      "unlinkTitle": "Unlink your UPT account?",
+      "unlinkBody": "You'll sign in with {{email}} from now on. Your deadlines and settings stay.",
+      "unlinkBodyCampusVirtual": "You'll sign in with {{email}} from now on. Your deadlines and settings stay. Campus Virtual is disconnected too: it connects through your UPT account.",
+      "cancel": "Cancel",
+      "unlinkConfirm": "Unlink"
     }
   },
   "nudge": {
@@ -714,7 +815,11 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "failedTitle": "Not deleted",
-    "failed": "Your account wasn't deleted. Check your connection and try again."
+    "failed": "Your account wasn't deleted. Check your connection and try again.",
+    "row": "Delete my CampusPulse account",
+    "body": "Deletes your account and everything in it, on every device: your sign-in methods, Campus Virtual connection, deadlines, settings and reminders. It can't be undone.",
+    "confirmTitle": "Delete your account?",
+    "confirmBody": "Everything in it is deleted for good, and every device is signed out."
   },
   "nav": {
     "today": "Today",
@@ -803,5 +908,10 @@
     "haptics": "Haptics: selection, toggle, success, reject, long press",
     "open": "Native check",
     "openAbout": "Preview builds: try each native piece of 0.2.0"
+  },
+  "common": {
+    "dismiss": "Dismiss",
+    "back": "Back",
+    "close": "Close"
   }
 }

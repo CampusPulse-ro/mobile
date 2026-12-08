@@ -1,17 +1,29 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Platform, StyleSheet, View, type TextInput } from 'react-native'
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+} from 'react-native-reanimated'
 
 import { ApiError, isUnreachable, problemType } from '@/api/client'
-import { ActionButton } from '@/assignments/parts'
-import { color, radius, space, type } from '@/design/legacy'
+import { Button } from '@/components/Button'
+import { Text } from '@/components/Text'
+import { TextField } from '@/components/TextField'
+import { haptic } from '@/design/haptics'
+import { springs } from '@/design/motion'
+import { color, space, type } from '@/theme'
 
 import { wrongCodes } from './refusals'
 
 /**
  * The steps every one-time-code flow shares: signing in by email, reconnecting a UPT account, and
  * adding an email to an account. An address (`EmailStep`), then the 6-digit code (`CodeStep`). Each
- * flow passes its own API calls, and a `describe` for the errors only it has.
+ * flow passes its own API calls, and a `describe` for the errors only it has. In D: a headline,
+ * D's text field, a wrong code shakes the field with the `reject` haptic.
  */
 
 const CODE_LENGTH = 6
@@ -78,6 +90,18 @@ export function useCodeMessages() {
   }
 }
 
+/** A step's headline and what it's about (the web's step header). */
+export function StepHeader({ title, about }: { title: string; about?: ReactNode }) {
+  return (
+    <View style={styles.header}>
+      <Text accessibilityRole="header" style={[type.headlineS, styles.ink]}>
+        {title}
+      </Text>
+      {about ? <Text style={[type.bodyL, styles.muted]}>{about}</Text> : null}
+    </View>
+  )
+}
+
 /** An address to send a code to: `send` sends it and resolves where it went. */
 export function EmailStep({
   title,
@@ -121,11 +145,9 @@ export function EmailStep({
   return (
     <View style={styles.step}>
       <BackLink onPress={onBack} />
-      <Text accessibilityRole="header" style={styles.heading}>
-        {title}
-      </Text>
-      <Text style={styles.about}>{about}</Text>
-      <TextInput
+      <StepHeader title={title} about={about} />
+      <TextField
+        label={t('auth.email.label')}
         value={email}
         onChangeText={(value) => {
           setEmail(value)
@@ -140,23 +162,40 @@ export function EmailStep({
         keyboardType="email-address"
         returnKeyType="send"
         placeholder={t('auth.email.placeholder')}
-        placeholderTextColor={color.inkMuted}
-        accessibilityLabel={t('auth.email.label')}
-        style={[styles.input, problem !== null && styles.inputProblem]}
+        error={problem}
       />
-      {problem ? (
-        <Text accessibilityLiveRegion="polite" style={styles.problem}>
-          {problem}
-        </Text>
-      ) : null}
-      <ActionButton
+      <Button
         label={busy ? t('auth.email.sending') : t('auth.email.send')}
-        busy={busy}
+        size="lg"
+        loading={busy}
         disabled={email.trim() === ''}
         onPress={() => void submit()}
       />
     </View>
   )
+}
+
+/** Shakes a field three times (4 dp, `spatialFast`) with the `reject` haptic: a code was wrong. */
+function useShake() {
+  const reduced = useReducedMotion()
+  const x = useSharedValue(0)
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }))
+  const shake = () => {
+    haptic('reject')
+    if (reduced) return
+    const s = springs.spatialFast
+    x.set(
+      withSequence(
+        withSpring(-4, s),
+        withSpring(4, s),
+        withSpring(-4, s),
+        withSpring(4, s),
+        withSpring(-4, s),
+        withSpring(0, s),
+      ),
+    )
+  }
+  return { style, shake }
 }
 
 /**
@@ -193,6 +232,7 @@ export function CodeStep({
   // A burned code can't be used any more: only a new one helps.
   const [burned, setBurned] = useState(false)
   const input = useRef<TextInput>(null)
+  const shake = useShake()
 
   // Seconds until another code may be asked for, ticking down once a second.
   const [now, setNow] = useState(() => Date.now())
@@ -220,6 +260,7 @@ export function CodeStep({
       if (spent) setBurned(true)
       setProblem(messages.verifyProblem(error, describe))
       setChecking(false)
+      if (problemType(error) === 'invalid-code' || spent) shake.shake()
       if (!spent && problemType(error) === 'invalid-code') input.current?.focus()
     }
   }
@@ -229,7 +270,7 @@ export function CodeStep({
     // ignores typing until the answer is in.
     if (checking) return
     // A pasted "123 456" or "123-456" is still the code.
-    const digits = value.replace(/\D/g, '').slice(0, CODE_LENGTH)
+    const digits = codeDigits(value)
     setCode(digits)
     if (problem && digits.length > 0) setProblem(null)
     if (digits.length === CODE_LENGTH) void check(digits)
@@ -259,55 +300,49 @@ export function CodeStep({
   return (
     <View style={styles.step}>
       <BackLink onPress={onBack} />
-      <Text accessibilityRole="header" style={styles.heading}>
-        {title}
-      </Text>
-      <Text style={styles.about}>
-        {t('auth.code.about', { email: sent.to, minutes: sent.expiresInMinutes })}
-      </Text>
-      <TextInput
-        ref={input}
-        value={code}
-        onChangeText={change}
-        editable={!burned}
-        autoFocus
-        keyboardType="number-pad"
-        autoComplete={Platform.OS === 'ios' ? 'one-time-code' : 'off'}
-        textContentType="oneTimeCode"
-        returnKeyType="done"
-        placeholder={'0'.repeat(CODE_LENGTH)}
-        placeholderTextColor={color.inkMuted}
-        accessibilityLabel={t('auth.code.label')}
-        accessibilityState={{ busy: checking, disabled: checking || burned }}
-        style={[styles.input, styles.code, problem !== null && styles.inputProblem]}
+      <StepHeader
+        title={title}
+        about={t('auth.code.about', { email: sent.to, minutes: sent.expiresInMinutes })}
       />
-      {checking ? (
-        <Text accessibilityLiveRegion="polite" style={styles.about}>
-          {t('auth.code.checking')}
-        </Text>
-      ) : null}
-      {problem ? (
-        <Text accessibilityLiveRegion="polite" style={styles.problem}>
-          {problem}
-        </Text>
-      ) : null}
-      {note && !problem ? (
-        <Text accessibilityLiveRegion="polite" style={styles.about}>
-          {note}
-        </Text>
-      ) : null}
-      <Text style={styles.small}>{t('auth.code.spam')}</Text>
-      <ActionButton
-        label={wait > 0 ? t('auth.code.resendIn', { seconds: wait }) : t('auth.code.resend')}
-        variant={burned ? 'primary' : 'secondary'}
-        busy={sending}
-        disabled={wait > 0 || checking}
-        onPress={() => void again()}
-      />
-      <ActionButton label={otherLabel} variant="secondary" disabled={checking} onPress={onBack} />
+      <Animated.View style={shake.style}>
+        <TextField
+          ref={input}
+          label={t('auth.code.label')}
+          value={code}
+          onChangeText={change}
+          editable={!burned}
+          autoFocus
+          keyboardType="number-pad"
+          autoComplete={ONE_TIME_CODE}
+          textContentType="oneTimeCode"
+          returnKeyType="done"
+          placeholder={'0'.repeat(CODE_LENGTH)}
+          maxLength={CODE_LENGTH + 2}
+          // Not "disabled" while checking: Android takes focus (and the keyboard) away from a
+          // disabled field, and a wrong code would then need a tap before typing again.
+          accessibilityState={{ busy: checking, disabled: burned }}
+          error={problem}
+          hint={checking ? t('auth.code.checking') : (note ?? undefined)}
+        />
+      </Animated.View>
+      <Text style={[type.bodyS, styles.muted]}>{t('auth.code.spam')}</Text>
+      <View style={styles.actions}>
+        <Button
+          label={wait > 0 ? t('auth.code.resendIn', { seconds: wait }) : t('auth.code.resend')}
+          variant={burned ? 'filled' : 'tonal'}
+          icon="refresh"
+          loading={sending}
+          disabled={wait > 0 || checking}
+          onPress={() => void again()}
+        />
+        <Button label={otherLabel} variant="text" disabled={checking} onPress={onBack} />
+      </View>
     </View>
   )
 }
+
+/** Android offers a code it read (from a notification, or an SMS) into a field marked this way. */
+const ONE_TIME_CODE = Platform.OS === 'ios' ? 'one-time-code' : 'sms-otp'
 
 /** Keeps a typed or pasted code's digits ("123 456" and "123-456" are still the code). */
 export function codeDigits(value: string): string {
@@ -338,71 +373,38 @@ export function CodeInput({
   inputRef?: RefObject<TextInput | null>
 }) {
   return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        ref={inputRef}
-        value={value}
-        onChangeText={(text) => onChange(codeDigits(text))}
-        editable={editable}
-        autoFocus={autoFocus}
-        keyboardType="number-pad"
-        autoComplete={Platform.OS === 'ios' ? 'one-time-code' : 'off'}
-        textContentType="oneTimeCode"
-        placeholder={'0'.repeat(CODE_LENGTH)}
-        placeholderTextColor={color.inkMuted}
-        accessibilityLabel={label}
-        style={[styles.input, styles.code, problem !== null && styles.inputProblem]}
-      />
-      {problem ? (
-        <Text accessibilityLiveRegion="polite" style={styles.problem}>
-          {problem}
-        </Text>
-      ) : null}
+    <TextField
+      ref={inputRef}
+      label={label}
+      value={value}
+      onChangeText={(text) => onChange(codeDigits(text))}
+      editable={editable}
+      autoFocus={autoFocus}
+      keyboardType="number-pad"
+      autoComplete={ONE_TIME_CODE}
+      textContentType="oneTimeCode"
+      placeholder={'0'.repeat(CODE_LENGTH)}
+      maxLength={CODE_LENGTH + 2}
+      error={problem}
+    />
+  )
+}
+
+/** The way back from a step: D's text button with the back arrow. */
+export function BackLink({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <View style={styles.back}>
+      <Button label={t('auth.back')} variant="text" icon="arrowBack" onPress={onPress} />
     </View>
   )
 }
 
-export function BackLink({ onPress }: { onPress: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('auth.back')}
-      onPress={onPress}
-      hitSlop={space.sm}
-      style={({ pressed }) => [styles.back, pressed && styles.pressed]}
-    >
-      <Text style={styles.backText}>{`‹ ${t('auth.back')}`}</Text>
-    </Pressable>
-  )
-}
-
-export const codeStyles = StyleSheet.create({
-  step: { gap: space.md },
-  heading: { ...type.heading, color: color.ink },
-  about: { ...type.bodySmall, color: color.inkSoft },
-  problem: { ...type.bodySmall, color: color.warn },
-})
-
 const styles = StyleSheet.create({
-  ...codeStyles,
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  backText: { ...type.label, color: color.accent },
-  pressed: { opacity: 0.7 },
-  field: { gap: space.sm },
-  label: { ...type.label, color: color.ink },
-  small: { ...type.caption, color: color.inkMuted },
-  input: {
-    ...type.body,
-    minHeight: 48,
-    paddingHorizontal: space.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: color.line,
-    backgroundColor: color.raised,
-    color: color.ink,
-  },
-  inputProblem: { borderColor: color.warn },
-  code: { ...type.heading, letterSpacing: 8, textAlign: 'center' },
+  step: { gap: space.lg },
+  header: { gap: space.sm },
+  ink: { color: color.onSurface },
+  muted: { color: color.onSurfaceVariant },
+  actions: { gap: space.sm },
+  back: { alignSelf: 'flex-start', marginLeft: -space.md },
 })

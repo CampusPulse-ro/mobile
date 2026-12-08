@@ -163,7 +163,60 @@
   "profile": {
     "title": "Profil",
     "about": "Contul tău și serviciile conectate.",
-    "language": "Limbă"
+    "language": "Limbă",
+    "server": {
+      "checking": "Se verifică…",
+      "online": "Funcționează",
+      "degraded": "Funcționează, dar baza de date nu răspunde",
+      "unreachable": "Nu poate fi accesat acum",
+      "retry": "Încearcă din nou",
+      "label": "Serverul CampusPulse"
+    },
+    "noEmail": "Încă fără email",
+    "source": "De unde vine orarul",
+    "sourceBody": "Din orarul oficial UPT. CampusPulse e un proiect studențesc, nu o aplicație UPT.",
+    "reminders": {
+      "title": "Notificări pentru cursuri",
+      "classReminders": "Amintește-mi înainte de fiecare curs",
+      "offBody": "Fără mementouri înainte de cursuri",
+      "howLong": "Cu cât timp înainte",
+      "hour": "1 oră",
+      "minutes": "{{count}} min",
+      "phonesOnly": "Vin ca notificări pe telefoanele pe care folosești aplicația CampusPulse. Aplicația web nu le afișează.",
+      "loading": "Se încarcă setarea notificărilor…",
+      "loadFailed": "Setarea notificărilor nu a putut fi încărcată.",
+      "retry": "Încearcă din nou",
+      "saveFailed": "Setarea notificărilor nu s-a putut salva, așa că a revenit. Încearcă din nou.",
+      "onBody_one": "O notificare cu un minut înainte de fiecare curs",
+      "onBody_few": "O notificare cu {{count}} minute înainte de fiecare curs",
+      "onBody_other": "O notificare cu {{count}} de minute înainte de fiecare curs",
+      "phoneAllowed": "Pe acest telefon: permise.",
+      "phoneBlocked": "Oprite din setările Android, așa că nu ajung pe acest telefon.",
+      "phoneAsk": "Telefonul va cere permisiunea pentru notificări.",
+      "openSettings": "Deschide setările",
+      "test": "Trimite-mi o notificare de test"
+    },
+    "timetable": {
+      "title": "Orar",
+      "group": "{{programme}}, anul {{year}}, grupa {{group}}",
+      "noGroup": "Încă nicio grupă",
+      "noGroupWhy": "Alege-o ca să-ți vezi orele.",
+      "change": "Schimbă",
+      "choose": "Alege",
+      "subjects": "Materii opționale",
+      "subjectsChosen_one": "Alese: {{count}}",
+      "subjectsChosen_few": "Alese: {{count}}",
+      "subjectsChosen_other": "Alese: {{count}}"
+    },
+    "aboutTitle": "Despre",
+    "app": {
+      "title": "Aplicația",
+      "version": "Versiunea",
+      "updated": "Actualizată {{date}}",
+      "builtIn": "Cea instalată",
+      "channel": "Canal de actualizări: {{channel}}"
+    },
+    "signOutAbout": "Deconectează doar acest telefon. Contul rămâne, cu tot ce are în el."
   },
   "campusVirtual": {
     "title": "Campus Virtual",
@@ -547,7 +600,13 @@
       "unlinkedAboutNoHint": "Acest cont UPT era asociat cu un cont CampusPulse. Îl reconectezi sau îți faci un cont CampusPulse nou?",
       "reconnectAboutNoHint": "Îți trimitem un cod la adresa acelui cont ca să verificăm că ești tu.",
       "newConfirmNoHint": "Celălalt cont rămâne cum e și te poți conecta în continuare la el cu un cod trimis la adresa lui. Contul UPT va aparține celui nou."
-    }
+    },
+    "signInTitle": "Autentificare",
+    "signInSubtitle": "Ești nou? Contul se creează când te conectezi.",
+    "continueWithEmail": "Continuă cu emailul",
+    "emailWhy": "Cu emailul ai orarul și termenele tale; poți asocia contul UPT oricând.",
+    "uptWaiting": "Termină conectarea în fereastra Microsoft. Ai închis-o? Apasă din nou Continuă cu UPT.",
+    "privacy": "Politica de confidențialitate"
   },
   "account": {
     "loading": "Se încarcă contul…",
@@ -604,6 +663,48 @@
       "failed": "Emailul nu a fost schimbat. Încearcă din nou.",
       "sendNew": "Codul nu mai poate fi folosit (a expirat sau a avut prea multe încercări greșite): cere coduri noi.",
       "sendNewOne": "Codul nu mai poate fi folosit (a expirat sau a avut prea multe încercări greșite): cere unul nou."
+    },
+    "methodsTitle": "Cum te conectezi",
+    "email": {
+      "label": "Email",
+      "none": "Niciuna încă.",
+      "why": "Adaug-o ca să te poți conecta fără UPT. Ai nevoie de ea înainte să elimini asocierea cu UPT.",
+      "add": "Adaugă un email",
+      "change": "Schimbă emailul",
+      "changeTitle": "Schimbă adresa de email",
+      "changeBody": "Îți trimitem un cod la noua adresă.",
+      "changeBodyBoth": "Îți trimitem un cod la noua adresă și unul la {{email}}, ca să știm că ești tu.",
+      "personalTitle": "Adaugă un email personal",
+      "personalBody": "Îți trimitem un cod pe ea. Înlocuiește {{email}} la conectarea cu email, iar Continuă cu UPT funcționează în continuare.",
+      "personalBodyBoth": "Îți trimitem un cod pe ea și unul la {{email}}, ca să știm că ești tu. Noua adresă o înlocuiește apoi la conectarea cu email, iar Continuă cu UPT funcționează în continuare.",
+      "newLabel": "Noua adresă de email",
+      "changeSubmit": "Schimbă emailul",
+      "changed": "Adresa ta este acum {{email}}: te conectezi și primești codurile acolo.",
+      "linkUptFirst": "Asociază mai întâi contul UPT: atunci e nevoie doar de codul de la noua adresă și nu trimitem nimic în mailul UPT, care deseori mută codurile noastre în E-mail nedorit.",
+      "linkUptFirstAction": "Asociază contul UPT",
+      "addTitle": "Adaugă o adresă de email",
+      "addBody": "Îți trimitem un cod pe ea, apoi te poți conecta cu ea.",
+      "addSubmit": "Adaugă emailul",
+      "added": "{{email}} a fost adăugată: acum te poți conecta cu ea."
+    },
+    "upt": {
+      "label": "Contul UPT",
+      "linkedNoEmail": "Asociat",
+      "linkedOn": "Asociat pe {{date}}",
+      "notLinked": "Neasociat",
+      "why": "Asociază-l ca să primești termenele și Campus Virtual.",
+      "waiting": "Termină în fereastra Microsoft. Ai închis-o? Apasă din nou Asociază contul UPT.",
+      "link": "Asociază contul UPT",
+      "unlink": "Elimină asocierea",
+      "lastMethod": "Adaugă mai întâi o adresă de email: fără ea, UPT e singurul mod în care te poți conecta.",
+      "unlinkFailed": "Asocierea cu contul UPT nu a putut fi eliminată. Încearcă din nou.",
+      "linked": "Contul tău UPT este asociat.",
+      "unlinked": "Asocierea cu contul UPT a fost eliminată.",
+      "unlinkTitle": "Elimini asocierea cu contul UPT?",
+      "unlinkBody": "De acum te vei conecta cu {{email}}. Termenele și setările rămân.",
+      "unlinkBodyCampusVirtual": "De acum te vei conecta cu {{email}}. Termenele și setările rămân. Se deconectează și Campus Virtual: se conectează prin contul tău UPT.",
+      "cancel": "Anulează",
+      "unlinkConfirm": "Elimină asocierea"
     }
   },
   "nudge": {
@@ -714,7 +815,11 @@
     "cancel": "Anulează",
     "delete": "Șterge",
     "failedTitle": "Contul nu a fost șters",
-    "failed": "Contul nu a fost șters. Verifică conexiunea și încearcă din nou."
+    "failed": "Contul nu a fost șters. Verifică conexiunea și încearcă din nou.",
+    "row": "Șterge contul meu CampusPulse",
+    "body": "Șterge contul și tot ce conține, pe toate dispozitivele: modurile de conectare, conexiunea cu Campus Virtual, termenele, setările și mementourile. Ștergerea nu poate fi anulată.",
+    "confirmTitle": "Îți ștergi contul?",
+    "confirmBody": "Tot ce conține se șterge definitiv, iar toate dispozitivele sunt deconectate."
   },
   "nav": {
     "today": "Azi",
@@ -803,5 +908,10 @@
     "haptics": "Vibrații: selecție, comutare, reușită, refuz, apăsare lungă",
     "open": "Verificare nativă",
     "openAbout": "Versiuni de previzualizare: încearcă fiecare componentă nativă a 0.2.0"
+  },
+  "common": {
+    "dismiss": "Închide",
+    "back": "Înapoi",
+    "close": "Închide"
   }
 }

@@ -45,6 +45,9 @@ export function Chip({
       : color.onSurface
   const body = (
     <Animated.View
+      // A new view when a filter chip turns on or off: on Android its check and label weren't
+      // drawn after the change while it stayed mounted (the chip showed empty, selected).
+      key={filterOn ? 'on' : 'off'}
       style={[
         styles.chip,
         kind === 'small' && styles.small,
