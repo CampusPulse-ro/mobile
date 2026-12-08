@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Keyboard, Platform, type ScrollView, type TextInput, type View } from 'react-native'
 
-import { space } from '@/theme'
+import { space } from '@/design/legacy'
 
 type Shown = { top: number }
 

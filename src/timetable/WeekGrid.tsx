@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native'
 
 import { useDateTimeFormat } from '@/i18n/format'
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 
 import type { Occurrence } from './api'
 import { classKey, classTiming, useClassText } from './classes'

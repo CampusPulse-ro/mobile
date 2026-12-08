@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 
 import { useMe } from './account'
 

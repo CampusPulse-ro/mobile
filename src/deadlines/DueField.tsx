@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { useDateTimeFormat } from '@/i18n/format'
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 import { campusInstant } from '@/timetable/dates'
 
 /**

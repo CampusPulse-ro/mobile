@@ -20,7 +20,7 @@ import { BottomSheet, SheetField } from '@/components/BottomSheet'
 import { openLink } from '@/components/openLink'
 import { Button } from '@/components/ui'
 import { useDateTimeFormat } from '@/i18n/format'
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 
 import { freshCourseCompletion, useCourseCompletion, useSetCompletion } from './api'
 import { useDeadlineText } from './text'

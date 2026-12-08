@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
 import { Button, Screen } from '@/components/ui'
-import { color, space, type } from '@/theme'
+import { color, space, type } from '@/design/legacy'
 import { useProgrammes, useSettings } from '@/timetable'
 import { Chip } from '@/timetable/Choice'
 import { SetupHeader } from '@/timetable/SetupHeader'

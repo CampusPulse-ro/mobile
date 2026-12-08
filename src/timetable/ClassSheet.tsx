@@ -5,7 +5,7 @@ import { BottomSheet, SheetField } from '@/components/BottomSheet'
 import { openLink } from '@/components/openLink'
 import { Button } from '@/components/ui'
 import { useDateTimeFormat } from '@/i18n/format'
-import { color, space, type } from '@/theme'
+import { color, space, type } from '@/design/legacy'
 
 import type { Occurrence } from './api'
 import { useClassText } from './classes'

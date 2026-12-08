@@ -13,6 +13,12 @@
  * Never write an API URL anywhere else.
  */
 const STAGE_API = 'https://campuspulse-api-stage.thorsp.net'
+/**
+ * An API on the machine the phone is plugged into (`adb reverse`), for testing against something
+ * other than stage, like the Campus Virtual test lab. Plain HTTP; the native config allows it to
+ * these hosts only in such a build (`modules/device/app.plugin.js`, same pattern).
+ */
+const LOCAL_API = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/
 
 function resolveApiBase(): string {
   const fromEnv = process.env.EXPO_PUBLIC_API_BASE || ''
@@ -25,3 +31,10 @@ function resolveApiBase(): string {
 }
 
 export const apiBase: string = resolveApiBase()
+
+/**
+ * A preview build (the `preview` update channel, against stage), a local build or development:
+ * shows the screens for testers (Profile → Native check, and Design options while two designs are
+ * compared). Production builds never do.
+ */
+export const previewBuild: boolean = __DEV__ || apiBase === STAGE_API || LOCAL_API.test(apiBase)

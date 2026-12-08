@@ -1,15 +1,61 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
-import { focusManager, QueryClient, type Query } from '@tanstack/react-query'
-import type {
-  PersistedClient,
-  PersistQueryClientOptions,
-} from '@tanstack/react-query-persist-client'
-import Constants from 'expo-constants'
+import {
+  focusManager,
+  notifyManager,
+  onlineManager,
+  QueryClient,
+  type Query,
+  type QueryFunctionContext,
+} from '@tanstack/react-query'
 import { AppState, Platform } from 'react-native'
 
-/** How long a stored answer stays usable offline: a week covers a long weekend without signal. */
-const OFFLINE_FOR_MS = 7 * 24 * 60 * 60_000
+import {
+  BUSTER,
+  cacheStorage as storage,
+  OFFLINE_FOR_MS,
+  PREFIX,
+  readStored as read,
+  type StoredQuery as Stored,
+} from './cacheStore'
+
+/**
+ * The cache is also kept on the phone, one row per query in SQLite (`cacheStore.ts`), so the last
+ * loaded timetable and deadlines show with no connection, or on UPT Wi-Fi, whose firewall blocks
+ * our API. One row per query: Android's AsyncStorage caps a row at about 2 MB and the whole
+ * database at 6 MB, which a year of courses would pass, and then nothing would be saved any more.
+ * Only answers the student could see anyway are stored, never a token. A row expires a week after
+ * its data was loaded and when the app version changes; signing out removes them all
+ * (`forgetStoredCache`).
+ */
+const STORED_ROOTS = new Set(['me', 'semester', 'timetable', 'campusVirtual'])
+
+/** Whether a query belongs in the stored copy (its key's first part). */
+function stored(query: Pick<Query, 'queryKey'>): boolean {
+  return STORED_ROOTS.has(String(query.queryKey[0]))
+}
+
+/**
+ * A query's persister: with no data in memory yet, it answers from the stored copy (and refetches
+ * at once when that copy is stale), so a screen shows what it had on a cold start before any
+ * request returns. Otherwise it runs the query.
+ */
+async function restoreThenFetch<T>(
+  queryFn: (context: QueryFunctionContext) => T | Promise<T>,
+  context: QueryFunctionContext,
+  query: Query,
+): Promise<T> {
+  if (stored(query) && query.state.data === undefined) {
+    const hit = await read(query.queryHash)
+    if (hit) {
+      notifyManager.schedule(() => {
+        query.setState({ dataUpdatedAt: hit.dataUpdatedAt })
+        if (query.isStale()) void query.fetch()
+      })
+      return hit.data as T
+    }
+  }
+  return queryFn(context)
+}
 
 /** One cache for the whole app; provided in the root layout. */
 export const queryClient = new QueryClient({
@@ -18,14 +64,45 @@ export const queryClient = new QueryClient({
       // One retry for a flaky phone network, then show the error state with a way to try again.
       retry: 1,
       staleTime: 30_000,
-      // Kept in memory as long as it's kept on disk, or the stored copy would be dropped early.
+      // Kept in memory as long as it's kept on disk.
       gcTime: OFFLINE_FOR_MS,
+      persister: restoreThenFetch,
+      // Run once even offline, so the stored copy is read; retries then wait for a connection.
+      networkMode: 'offlineFirst',
     },
-    // A write runs at once even when TanStack thinks the phone is offline (the web build, or NetInfo
-    // one day): without a connection it fails and the screen says so, instead of waiting, unseen,
-    // in a queue that isn't kept (#65).
+    // A write runs at once even when TanStack thinks the phone is offline: without a connection it
+    // fails and the screen says so, instead of waiting, unseen, in a queue that isn't kept (#65).
+    // Writes are never stored either (#65): only queries are.
     mutations: { networkMode: 'always' },
   },
+})
+
+/**
+ * Every new answer of a stored query is written (a fetch or `setQueryData`), as the success its
+ * data is: a failed refetch never overwrites the copy, which is exactly what offline needs (#58).
+ */
+const pending = new Map<string, ReturnType<typeof setTimeout>>()
+queryClient.getQueryCache().subscribe((event) => {
+  if (event.type !== 'updated' || event.action.type !== 'success') return
+  const query = event.query
+  if (!stored(query) || query.state.data === undefined) return
+  // Several updates in a row (a refetch right after a restore) are written once.
+  clearTimeout(pending.get(query.queryHash))
+  pending.set(
+    query.queryHash,
+    setTimeout(() => {
+      pending.delete(query.queryHash)
+      const value: Stored = {
+        buster: BUSTER,
+        queryKey: query.queryKey,
+        dataUpdatedAt: query.state.dataUpdatedAt,
+        data: query.state.data,
+      }
+      void storage
+        .setItemAsync(PREFIX + query.queryHash, JSON.stringify(value))
+        .catch(() => undefined)
+    }, 300),
+  )
 })
 
 // React Native has no window focus: tell TanStack Query when the app comes back to the
@@ -35,91 +112,32 @@ if (Platform.OS !== 'web') {
 }
 
 /**
- * The cache is also stored on the phone (AsyncStorage), so the last loaded timetable and deadlines
- * show with no connection, or on UPT Wi-Fi, whose firewall blocks our API. Only answers the student
- * could see anyway are stored, never a token. The stored copy expires after a week and is dropped
- * when the app version changes; signing out removes it (`forgetStoredCache`).
+ * Online state from Android's network callbacks (expo-network), so queries pause offline and
+ * resume when the phone reconnects, and "offline" can be told apart from "our API unreachable".
+ * Loaded lazily: an app binary without the module (before 0.2.0) keeps TanStack's default.
  */
-const CACHE_SHAPE = 2
-const STORED_ROOTS = new Set(['me', 'semester', 'timetable', 'campusVirtual'])
+void import('expo-network')
+  .then((Network) => {
+    const apply = (state: { isConnected?: boolean | null; isInternetReachable?: boolean | null }) =>
+      onlineManager.setOnline(state.isConnected !== false && state.isInternetReachable !== false)
+    void Network.getNetworkStateAsync().then(apply, () => undefined)
+    Network.addNetworkStateListener(apply)
+  })
+  .catch(() => undefined)
 
-const persister = createAsyncStoragePersister({
-  storage: AsyncStorage,
-  key: 'campuspulse.queryCache',
-  throttleTime: 1000,
-  serialize: (client) => JSON.stringify(asStored(client)),
-  deserialize: (stored) => asRestored(JSON.parse(stored) as PersistedClient),
-})
-
-export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
-  persister,
-  maxAge: OFFLINE_FOR_MS,
-  // Bump CACHE_SHAPE when a stored query's data changes shape, so an old copy is never read.
-  buster: `${Constants.expoConfig?.version ?? ''}:${CACHE_SHAPE}`,
-  dehydrateOptions: {
-    shouldDehydrateQuery: worthStoring,
-    // Writes are never stored (#65), as on the web. A stored write comes back after a restart with
-    // no function to send it (only queries are rebuilt), so it could only fail later, unseen. And a
-    // write must not be replayed on its own: a Campus Virtual change runs only from a tap behind a
-    // confirmation, checked against a fresh read, and resending a deadline could add it twice. A
-    // write made with no connection fails at once and says so, and the student taps again.
-    shouldDehydrateMutation: () => false,
-  },
-}
-
-/**
- * Whether a query goes into the stored copy: while it has data, also after a refetch failed (being
- * offline is exactly when the copy is needed; checking `status === 'success'` dropped a query from
- * it after one failed refetch, #58), and only for a week after it was last loaded, so storing it
- * again and again can't keep old data alive. Same rule as the web app (web #65). `asStored` then
- * stores it as the success its data was.
- */
-export function worthStoring(query: Query): boolean {
-  return (
-    query.state.data !== undefined &&
-    Date.now() - query.state.dataUpdatedAt < OFFLINE_FOR_MS &&
-    STORED_ROOTS.has(String(query.queryKey[0]))
-  )
-}
-
-/** Removes the stored copy of the cache (on sign-out, with `queryClient.clear()`). */
+/** Removes every stored answer (on sign-out, with `queryClient.clear()`). */
 export async function forgetStoredCache(): Promise<void> {
-  await persister.removeClient()
+  for (const timer of pending.values()) clearTimeout(timer)
+  pending.clear()
+  await storage.clearAsync()
 }
 
 /**
- * A query stored after a failed refetch is stored as the success its data came from: no error, no
- * failure count. Restored with `status: 'error'` and an error that JSON turned into a plain object,
- * it would show "couldn't refresh" on a launch where nothing failed, miss every `instanceof` check
- * (an expired Campus Virtual connection read as a plain failure), and fail `isSuccess` checks that
- * have data to show. It also keeps error bodies out of the stored copy.
+ * Drops expired or out-of-date rows (another app version), once per launch, off the startup path;
+ * and the single-entry AsyncStorage copy versions before 0.2.0 kept.
  */
-function asStored(client: PersistedClient): PersistedClient {
-  const queries = client.clientState.queries.map((query) =>
-    query.state.status === 'error'
-      ? {
-          ...query,
-          state: {
-            ...query.state,
-            status: 'success' as const,
-            error: null,
-            fetchFailureCount: 0,
-            fetchFailureReason: null,
-          },
-        }
-      : query,
-  )
-  return { ...client, clientState: { ...client.clientState, queries } }
-}
-
-/**
- * `maxAge` only looks at when the whole copy was saved: a query is also dropped when its own data
- * is more than a week old, so a copy saved late in a query's week doesn't stretch it to two.
- */
-function asRestored(client: PersistedClient): PersistedClient {
-  const queries = client.clientState.queries.filter(
-    (query) => Date.now() - query.state.dataUpdatedAt < OFFLINE_FOR_MS,
-  )
-  // A copy saved before #65 may still hold a write: never restored, it could only fail unseen.
-  return { ...client, clientState: { ...client.clientState, queries, mutations: [] } }
+export async function tidyStoredCache(): Promise<void> {
+  await AsyncStorage.removeItem('campuspulse.queryCache').catch(() => undefined)
+  const keys = await storage.getAllKeysAsync().catch(() => [] as string[])
+  for (const key of keys) if (key.startsWith(PREFIX)) await read(key.slice(PREFIX.length))
 }

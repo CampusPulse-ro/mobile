@@ -8,7 +8,7 @@ import { waitMinutes } from '@/auth/CodeFlow'
 import { EmailSignIn } from '@/auth/EmailSignIn'
 import { UptReconnect } from '@/auth/UptReconnect'
 import { Button, Muted, Screen } from '@/components/ui'
-import { color, space } from '@/theme'
+import { color, space } from '@/design/legacy'
 
 /**
  * Welcome: what the app does, "Continue with UPT" (the main way: deadlines and Campus Virtual come

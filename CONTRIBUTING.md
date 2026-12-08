@@ -44,14 +44,14 @@ One issue = one PR = one thing. If it grows past roughly 300 changed lines, spli
 
 ## Where things go
 
-| Path              | What goes there                                                                                                                        |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`        | Screens. expo-router turns each file into a route; `(tabs)/` holds the tab screens                                                     |
-| `src/components/` | Pieces used by more than one screen. `ui.tsx` has the basics (`Screen`, `Title`, `Muted`, `Placeholder`)                               |
-| `src/theme.ts`    | Colors, spacing and corner radius, generated from the web repo's `design/tokens.json` ([docs/design-system.md](docs/design-system.md)) |
-| `src/i18n/`       | Every user-facing text, in `en.json` and `ro.json`; dates and times via `useDateTimeFormat()` in `format.ts`                           |
-| `src/api/`        | The API client (`client.ts`), generated types (`schema.d.ts`, never edit by hand) and one hook per kind of data                        |
-| `modules/`        | Native code (Kotlin/Swift). Sebastian's area                                                                                           |
+| Path              | What goes there                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`        | Screens. expo-router turns each file into a route; `(app)/(tabs)/` holds the tab screens                                              |
+| `src/components/` | Pieces used by more than one screen: D's component kit ([docs/design-system.md](docs/design-system.md))                               |
+| `src/theme.ts`    | Design tokens (Material 3 roles), generated from the web repo's `design/tokens.json` ([docs/design-system.md](docs/design-system.md)) |
+| `src/i18n/`       | Every user-facing text, in `en.json` and `ro.json`; dates and times via `useDateTimeFormat()` in `format.ts`                          |
+| `src/api/`        | The API client (`client.ts`), generated types (`schema.d.ts`, never edit by hand) and one hook per kind of data                       |
+| `modules/`        | Native code (Kotlin/Swift). Sebastian's area                                                                                          |
 
 A new top-level folder (for example `src/hooks/`): ask first, so the structure stays
 the same for everyone.
@@ -67,7 +67,7 @@ the same for everyone.
   Romanian: ș ț with a comma below, never ş ţ (CI checks). Language names (`language.*`) stay in
   their own language in both files. English is the default; students switch on Profile. Dates and
   times: `useDateTimeFormat()` from `src/i18n/format.ts`.
-- **Styling uses the tokens in `src/theme.ts`** (`color.page`, `space.md`, `radius.lg`...), never a
+- **Styling uses the tokens in `src/theme.ts`** (`color.surface`, `space.md`, `radius.lg`...), never a
   hex color written in a screen. That keeps a later light theme (or any palette change) a
   one-file change. The tokens are generated from the web repo's `design/tokens.json`: see
   [docs/design-system.md](docs/design-system.md) for how to change one and what components are called.
@@ -130,6 +130,13 @@ in a path or a wrong field is a type error, not a bug on a phone.
 with an error" and "never reached the server" (no connection, a timeout after 15 s; 45 s for handing over the Campus Virtual token) can show
 different messages. Which API a build talks to is in `src/config.ts`. Data refreshes when the app
 comes back to the foreground.
+
+**Against a local API** (one you run yourself, for example on the Campus Virtual test lab): build
+with `EXPO_PUBLIC_API_BASE=http://127.0.0.1:<port>`, plug the phone in and run
+`adb reverse tcp:<port> tcp:<port>`, so the phone's 127.0.0.1 is your machine. Release builds refuse
+plain HTTP; such a local build allows it to 127.0.0.1 and localhost only (`modules/device/app.plugin.js`)
+and shows the tester screens like a preview build. Profile → Native check's upload goes to
+`http://127.0.0.1:8099/upload`: run `bun scripts/upload-sink.mjs` and `adb reverse tcp:8099 tcp:8099`.
 
 **When the API changes:**
 

@@ -20,25 +20,27 @@ plain words. Keep each change small enough to read and test in a few minutes.
 
 ## Structure
 
-| Path                    | What                                                                                                                                                              |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`              | Screens. Each file is a route (expo-router). `(tabs)/` = Today, Timetable, Profile                                                                                |
-| `src/app/_layout.tsx`   | Root layout: navigation theme and stack                                                                                                                           |
-| `src/components/ui.tsx` | Shared building blocks: `Screen`, `Title`, `Muted`, `Placeholder`                                                                                                 |
-| `src/theme.ts`          | Design tokens: `color`, `space`, `radius`, generated from the web repo's `design/tokens.json` (`bun run design:tokens`; never edit)                               |
-| `src/design/`           | `tokens.json` (copy of web's) and the generated `tokens.ts`. Never edit                                                                                           |
-| `src/i18n/`             | Translations: `en.json`, `ro.json` (same keys), `index.ts` (setup), `format.ts` (`useDateTimeFormat`)                                                             |
-| `src/api/`              | API client (`client.ts`, `unwrap`, `ApiError`), generated types `schema.d.ts` (never edit), one TanStack Query hook per kind of data (`health.ts` is the example) |
-| `modules/`              | Native Kotlin/Swift modules                                                                                                                                       |
-| `app.json`, `eas.json`  | App identity and build profiles                                                                                                                                   |
+| Path                   | What                                                                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`             | Screens. Each file is a route (expo-router). `(app)/(tabs)/` = Today, Week, Deadlines (our nav bar); `(app)/profile` opens from the avatar                        |
+| `src/app/_layout.tsx`  | Root layout: providers, who sees what (sign-in, setup, the app), the Flight layer                                                                                 |
+| `src/components/`      | D's component kit (`Button`, `ListItem`, `Sheet`, `TopAppBar`…, see docs/design-system.md); `ui.tsx` and `States.tsx` are the older basics                        |
+| `src/theme.ts`         | Design tokens (Material 3 roles: `color.surface`, `color.onSurfaceVariant`…; `space`, `radius`, `type`, `shadow`), generated from web's `design/tokens.json`      |
+| `src/design/`          | `tokens.json` (copy of web's) and the generated `tokens.ts` (never edit), `motion.ts` (springs), `haptics.ts`, `mix.ts`; `legacy.ts` only for old screens         |
+| `src/shared/`          | Pure TypeScript copied from the web repo (`bun run shared:sync`). Never edit here                                                                                 |
+| `src/i18n/`            | Translations: `en.json`, `ro.json` (same keys), `index.ts` (setup), `format.ts` (`useDateTimeFormat`)                                                             |
+| `src/api/`             | API client (`client.ts`, `unwrap`, `ApiError`), generated types `schema.d.ts` (never edit), one TanStack Query hook per kind of data (`health.ts` is the example) |
+| `modules/`             | Native Kotlin/Swift modules                                                                                                                                       |
+| `app.json`, `eas.json` | App identity and build profiles                                                                                                                                   |
 
 ## Rules for your answers
 
 1. **Follow the existing patterns.** Before writing a new screen or component, look at (or ask for)
    the closest existing one and match it.
-2. **Style only with the tokens from `src/theme.ts`.** No hex colors or magic numbers in screens.
-   They're generated (never edit `src/theme.ts` or `src/design/`); component names and variants come
-   from `docs/design-system.md`.
+2. **Style only with the tokens from `@/theme`** (Material 3 role names) **and the components in
+   `src/components/`.** No hex colors or magic numbers in screens. They're generated (never edit
+   `src/design/tokens.ts`); component names and variants come from `docs/design-system.md`. Never
+   import `@/design/legacy` in new code. Reanimated shared values: `.get()` / `.set()`, not `.value`.
 3. **Screens that load data handle four states:** loading, error with retry, empty, and data.
 4. **No user-facing text written directly in components,** and that includes props such as
    `accessibilityLabel` and `placeholder` (oxlint's `react/jsx-no-literals` only catches text

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { ApiError } from '@/api/client'
 import { useApiReadiness } from '@/api/health'
-import { color, space } from '@/theme'
+import { color, space } from '@/design/legacy'
 
 /** One line saying whether the CampusPulse API answers: loading, error (with retry) or data. */
 export function ApiStatus() {

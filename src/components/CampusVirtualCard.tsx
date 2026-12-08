@@ -6,7 +6,7 @@ import { useMe } from '@/auth/account'
 import type { ServerOutcome } from '@/campusVirtual/serverApi'
 import type { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
 import { Button, Heading, Muted } from '@/components/ui'
-import { color, radius, space } from '@/theme'
+import { color, radius, space } from '@/design/legacy'
 
 /**
  * Profile's Campus Virtual section: connect, see who is connected, open the assignments,

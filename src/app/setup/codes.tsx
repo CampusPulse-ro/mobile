@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet } from 'react-native'
 import { meKey, useMe } from '@/auth/account'
 import { ChangeEmailFlow } from '@/auth/ChangeEmail'
 import { Button, Screen } from '@/components/ui'
-import { space } from '@/theme'
+import { space } from '@/design/legacy'
 
 /**
  * The optional setup step after a first "Continue with UPT" (api #76): where sign-in codes should

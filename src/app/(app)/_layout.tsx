@@ -1,0 +1,27 @@
+import { Stack } from 'expo-router'
+
+import { color } from '@/theme'
+
+/** A link straight to a pushed screen (Profile after Campus Virtual) still has the tabs beneath. */
+export const unstable_settings = { initialRouteName: '(tabs)' }
+
+/**
+ * Signed in, with a group: the tabs, and the screens pushed over them (Profile, assignments,
+ * deadlines, email changes). Pushed screens arrive with no animation of their own: a flight from
+ * what was tapped brings them in (the Flight layer), or a shared-axis push when there is none.
+ */
+export default function AppLayout() {
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: color.surface },
+        animation: 'fade_from_bottom',
+      }}
+    >
+      <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
+      <Stack.Screen name="profile/index" options={{ animation: 'none' }} />
+      <Stack.Screen name="profile/native" options={{ animation: 'slide_from_right' }} />
+    </Stack>
+  )
+}

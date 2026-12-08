@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet } from 'react-native'
 
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
 import { Screen } from '@/components/ui'
-import { space } from '@/theme'
+import { space } from '@/design/legacy'
 import { useProgrammes, useSettings } from '@/timetable'
 import { ChoiceList, ChoiceRow } from '@/timetable/Choice'
 import { takePersonalEmailOffer } from '@/auth/personalEmail'

@@ -11,7 +11,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { color, radius, space } from '@/theme'
+import { color, radius, space } from '@/design/legacy'
 
 /** A full screen on the page colour, inset from the notch and the status bar. */
 export function Screen({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {

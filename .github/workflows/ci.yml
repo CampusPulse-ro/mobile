@@ -54,6 +54,18 @@ jobs:
           bun scripts/design-tokens.mjs --offline
           git diff --exit-code -- src/design/tokens.ts
 
+      # src/shared/ is a copy of pure TypeScript from the web repo (scripts/shared-sync.mjs): changed
+      # on the web first, then synced. A copy edited here, or synced without its record, fails.
+      - name: Shared code matches its web copy
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun scripts/shared-sync.mjs --check
+
+      # An EAS Update reaches only apps of the same version, so native code must not change without
+      # a version bump and a new APK (scripts/native-fingerprint.mjs, native-fingerprint.json).
+      - name: Native layer matches the app version
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun scripts/native-fingerprint.mjs --check
+
       # `bun run api:types` writes src/api/schema.d.ts from the contract on the API's main, which
       # moves on its own, so this can't diff against the committed file. It checks the generator still
       # runs: TypeScript 7 removed the compiler API openapi-typescript uses (#19).

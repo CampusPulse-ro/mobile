@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native'
 import { ApiError, isUnreachable, problemType } from '@/api/client'
 import type { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
 import { Button, Heading, Muted } from '@/components/ui'
-import { color, radius, space, type } from '@/theme'
+import { color, radius, space, type } from '@/design/legacy'
 
 import { uptIdentity, useLinkUpt, useMe, useUnlinkUpt } from './account'
 import { waitMinutes } from './CodeFlow'
