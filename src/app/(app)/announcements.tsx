@@ -54,7 +54,8 @@ export default function AnnouncementsScreen() {
   const now = useNow().getTime()
   const params = useLocalSearchParams<{ course?: string }>()
   const only = Number(params.course) > 0 ? Number(params.course) : null
-  const [course, setCourse] = useState<number | null>(only)
+  const [picked, setPicked] = useState<number | null>(null)
+  const course = only ?? picked
   const { connected, status } = useConnected()
   const feed = useAnnouncements(course, { enabled: connected })
   // The chips come from the whole feed, whichever course is shown.
@@ -164,7 +165,7 @@ export default function AnnouncementsScreen() {
               kind="filter"
               label={t('news.all')}
               selected={course === null}
-              onPress={() => setCourse(null)}
+              onPress={() => setPicked(null)}
             />
             {chips.map((c) => (
               <Chip
@@ -178,7 +179,7 @@ export default function AnnouncementsScreen() {
                   .filter(Boolean)
                   .join(', ')}
                 selected={course === c.courseId}
-                onPress={() => setCourse(c.courseId)}
+                onPress={() => setPicked(c.courseId)}
               />
             ))}
           </ScrollView>
