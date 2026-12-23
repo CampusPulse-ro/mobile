@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { View, type LayoutChangeEvent } from 'react-native'
 import Animated, {
   Easing,
@@ -9,6 +9,10 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import Svg, { Circle, Line, Path } from 'react-native-svg'
+
+import { useLoop } from '@/design/useLoop'
+
+const wave = () => withRepeat(withTiming(1, { duration: 1600, easing: Easing.linear }), -1, false)
 
 const AnimatedPath = Animated.createAnimatedComponent(Path)
 
@@ -38,13 +42,7 @@ export function WavyProgress({
   const reduced = useReducedMotion()
   const [w, setW] = useState(0)
   const phase = useSharedValue(0)
-  useEffect(() => {
-    if (reduced) {
-      phase.set(0)
-      return
-    }
-    phase.set(withRepeat(withTiming(1, { duration: 1600, easing: Easing.linear }), -1, false))
-  }, [reduced, phase])
+  useLoop(phase, 0, wave, !reduced)
   const done = Math.max(0, Math.min(1, value)) * w
   const props = useAnimatedProps(() => {
     let d = ''
