@@ -37,6 +37,7 @@ import { forgetSeenGrades } from '@/activity/assign/Feedback'
 import { forgetRemindOff } from '@/quiz/RemindSwitch'
 import { color } from '@/theme'
 import { useSettings } from '@/timetable'
+import { forgetShown } from '@/campusVirtual/kept'
 import { keepWidgetCurrent } from '@/widget/keep'
 import { updateNextClassWidget } from '@/widget/task'
 
@@ -63,6 +64,7 @@ async function forgetData() {
   clearAllFiles()
   forgetRemindOff()
   forgetSeenGrades()
+  forgetShown()
   await forgetStoredCache().catch(() => undefined)
   // The widget too: it reads the stored timetable.
   await updateNextClassWidget()

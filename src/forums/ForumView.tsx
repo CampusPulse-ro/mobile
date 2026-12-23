@@ -111,7 +111,7 @@ function Rules({ forum }: { forum: Forum }) {
     : ''
   const rules = [
     forum.kind === 'news' ? t('forum.teachersOnly') : null,
-    need || null,
+    need ? `${t('forum.toComplete')} ${need}` : null,
     forum.kind === 'qAndA' ? t('forum.qanda') : null,
     forum.kind !== 'news' && !forum.canStartDiscussion && !forum.canReply
       ? t('forum.closed')

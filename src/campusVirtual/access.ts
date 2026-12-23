@@ -6,25 +6,9 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
 import { useOnline } from '@/api/online'
-import { showStored } from '@/api/queryClient'
 
 import { useCampusVirtualStatus } from './api'
-
-/** Whether what the phone saved is back in memory: queries that may not ask don't look for it. */
-let shown = false
-let showing = false
-const listeners = new Set<() => void>()
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
-async function showKept() {
-  if (showing) return
-  showing = true
-  await showStored('campusVirtual').catch(() => undefined)
-  shown = true
-  listeners.forEach((listener) => listener())
-}
+import { forgetShown, isShown, showKept, subscribe } from './kept'
 
 export interface AccessEnd {
   /** When it ended (ms), if that is known. */
@@ -37,10 +21,13 @@ export interface AccessEnd {
 export function useAccessEnd({ enabled = true }: { enabled?: boolean } = {}): AccessEnd | null {
   const status = useCampusVirtualStatus({ enabled }).data
   const ended = enabled && status?.status === 'reconnect'
-  const ready = useSyncExternalStore(subscribe, () => shown)
+  const ready = useSyncExternalStore(subscribe, isShown)
+  const connected = status?.connected
+  const refusedAt = status?.refusedAt ?? ''
   useEffect(() => {
-    if (ended) void showKept()
-  }, [ended])
+    if (ended) void showKept(refusedAt)
+    else if (connected) forgetShown()
+  }, [ended, connected, refusedAt])
   return ended ? { at: status.refusedAt ? Date.parse(status.refusedAt) : null, ready } : null
 }
 

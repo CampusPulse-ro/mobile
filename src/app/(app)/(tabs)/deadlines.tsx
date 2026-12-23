@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
@@ -21,7 +21,7 @@ import { BAR, LargeTitle, TopAppBar } from '@/components/TopAppBar'
 import { Waiting } from '@/components/Waiting'
 import { CampusVirtualLine } from '@/deadlines/DueSoon'
 import { DeadlineSheet, type Editing } from '@/deadlines/DeadlineSheet'
-import { bucketOf, buckets, isOpen, type Bucket, type DueItem } from '@/deadlines/items'
+import { bucketOf, buckets, isOpen, lateFirst, type Bucket, type DueItem } from '@/deadlines/items'
 import { useSetDeadlineDone, type ManualDeadline } from '@/deadlines/manual'
 import { CvDueRow, OwnDueRow } from '@/deadlines/rows'
 import { useDueItems } from '@/deadlines/useDueItems'
@@ -47,6 +47,9 @@ export default function DeadlinesScreen() {
   const { items, ended, own, cv, now, copy } = useDueItems({ past: true })
   const setDone = useSetDeadlineDone()
   const [refreshing, setRefreshing] = useState(false)
+  /** Every late one, not only the newest; closed again the next time the screen is made. */
+  const [allLate, setAllLate] = useState(false)
+  const page = useRef<Animated.ScrollView>(null)
   const [titleBottom, setTitleBottom] = useState(0)
   const [layout, move] = useMoving()
 
@@ -109,6 +112,8 @@ export default function DeadlinesScreen() {
     const bucket = bucketOf(item.dueAt, now)
     grouped.set(bucket, [...(grouped.get(bucket) ?? []), item])
   }
+
+  const late = lateFirst(grouped.get('overdue') ?? [], allLate)
 
   const row = (item: DueItem) =>
     item.source === 'cv' ? (
@@ -178,7 +183,26 @@ export default function DeadlinesScreen() {
                 count={group.length}
                 danger={bucket === 'overdue'}
               />
-              <List>{group.map(row)}</List>
+              <List>{(bucket === 'overdue' ? late.shown : group).map(row)}</List>
+              {bucket === 'overdue' && late.more > 0 ? (
+                <View style={styles.start}>
+                  <Button
+                    label={
+                      allLate
+                        ? t('deadlines.showFewerLate')
+                        : t('deadlines.showAllLate', { count: group.length })
+                    }
+                    icon={allLate ? 'keyboardArrowUp' : 'keyboardArrowDown'}
+                    variant="text"
+                    onPress={() => {
+                      move()
+                      setAllLate(!allLate)
+                      // They were the page above it: back to where the late ones start.
+                      if (allLate) page.current?.scrollTo({ y: 0, animated: true })
+                    }}
+                  />
+                </View>
+              ) : null}
             </Animated.View>
           )
         })}
@@ -205,6 +229,7 @@ export default function DeadlinesScreen() {
   return (
     <View style={styles.screen}>
       <Animated.ScrollView
+        ref={page}
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + BAR }]}
@@ -360,6 +385,7 @@ const styles = StyleSheet.create({
   },
   groupText: { fontFamily: 'RobotoFlex-SemiBold' },
   count: { opacity: 0.8, fontVariant: ['tabular-nums'] },
+  start: { alignItems: 'flex-start' },
   collapsed: { marginTop: space.xl, gap: 2 },
   fold: {
     flexDirection: 'row',

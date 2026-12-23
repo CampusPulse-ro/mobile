@@ -81,12 +81,12 @@
         "minFree_one": "min free",
         "minFree_few": "min free",
         "minFree_other": "min free",
-        "minHours": "h {{minutes}}",
-        "minLeftHours": "h {{minutes}} left",
-        "minFreeHours": "h {{minutes}} free",
-        "minHoursOnly": "h",
-        "minLeftHoursOnly": "h left",
-        "minFreeHoursOnly": "h free"
+        "minHours": "{{minutes}} min",
+        "minLeftHours": "{{minutes}} min left",
+        "minFreeHours": "{{minutes}} min free",
+        "minLeftHoursOnly": "left",
+        "minFreeHoursOnly": "free",
+        "hour": "h"
       },
       "allOver_one": "Your one class is over",
       "allOver_few": "All {{count}} classes are over",
@@ -100,7 +100,8 @@
     "moreAnnouncements_one": "{{count}} more new",
     "moreAnnouncements_few": "{{count}} more new",
     "moreAnnouncements_other": "{{count}} more new",
-    "allAnnouncements": "All announcements"
+    "allAnnouncements": "All announcements",
+    "late": "Late"
   },
   "timetable": {
     "title": "Timetable",
@@ -389,7 +390,9 @@
     "openHint": "Opens it to change or delete it",
     "goToProfile": "Profile",
     "showMore": "Show {{count}} more",
-    "missing": "You're offline, and Campus Virtual's deadlines aren't on your phone yet: there may be more than you see here."
+    "missing": "You're offline, and Campus Virtual's deadlines aren't on your phone yet: there may be more than you see here.",
+    "showAllLate": "Show all {{count}}",
+    "showFewerLate": "Show fewer"
   },
   "assignments": {
     "back": "Back",
@@ -894,7 +897,7 @@
     }
   },
   "nudge": {
-    "text": "Link your UPT account to get your deadlines automatically",
+    "text": "Link your UPT account to see your Campus Virtual deadlines, courses, grades and messages here.",
     "link": "Link",
     "linkHint": "Opens Profile, where you link your UPT account",
     "dismiss": "Hide this suggestion"
@@ -1630,15 +1633,15 @@
     },
     "byEmail": "Campus Virtual also emails the posts.",
     "teachersOnly": "Only the teaching staff post here.",
-    "needDiscussions_one": "Start {{count}} discussion",
-    "needDiscussions_few": "Start {{count}} discussions",
-    "needDiscussions_other": "Start {{count}} discussions",
-    "needReplies_one": "Write {{count}} reply",
-    "needReplies_few": "Write {{count}} replies",
-    "needReplies_other": "Write {{count}} replies",
-    "needPosts_one": "Post once",
-    "needPosts_few": "Post {{count}} times",
-    "needPosts_other": "Post {{count}} times",
+    "needDiscussions_one": "start {{count}} discussion",
+    "needDiscussions_few": "start {{count}} discussions",
+    "needDiscussions_other": "start {{count}} discussions",
+    "needReplies_one": "write {{count}} reply",
+    "needReplies_few": "write {{count}} replies",
+    "needReplies_other": "write {{count}} replies",
+    "needPosts_one": "post once",
+    "needPosts_few": "post {{count}} times",
+    "needPosts_other": "post {{count}} times",
     "qanda": "Questions and answers: you see the others' replies after you post.",
     "closed": "You can't post here now.",
     "newDiscussion": "New discussion",
@@ -1725,7 +1728,8 @@
     "landedBefore": "Your first try was posted after all, as you wrote it then. Your text is still here: post it only if you want to add it.",
     "formattedTitle": "This post has formatting",
     "formattedBody": "The phone can't edit bold text, links, lists or pictures yet, and would lose them. On Campus Virtual you can edit the post and keep them.",
-    "tooMany": "Not sent: too many at once. Try again after {{time}}."
+    "tooMany": "Not sent: too many at once. Try again after {{time}}.",
+    "toComplete": "To complete it on Campus Virtual:"
   },
   "news": {
     "title": "Announcements",
