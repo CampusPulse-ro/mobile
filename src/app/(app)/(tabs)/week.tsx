@@ -86,17 +86,16 @@ export default function WeekScreen() {
   const monday = asked ?? thisWeek
   const span = semester.data ? semesterSpan(semester.data) : null
   const offset = Math.round((Date.parse(monday) - Date.parse(thisWeek)) / (7 * 86_400_000))
-  const minOffset = span
-    ? Math.round((Date.parse(mondayOf(span.from)) - Date.parse(thisWeek)) / (7 * 86_400_000))
-    : -52
+  // This week always has its place: between two semesters (the exams) it is in neither.
+  const weeksTo = (date: string) =>
+    Math.round((Date.parse(mondayOf(date)) - Date.parse(thisWeek)) / (7 * 86_400_000))
+  const minOffset = span ? Math.min(0, weeksTo(span.from)) : -52
   // On into the coming semester once its timetable is there: what was picked for it shows.
   const coming = settings.data?.nextSemester ?? null
   const lastDay = [span?.to ?? '', coming ? addDays(coming.startsOn, SEMESTER_DAYS) : '']
     .sort()
     .at(-1)!
-  const maxOffset = span
-    ? Math.round((Date.parse(mondayOf(lastDay)) - Date.parse(thisWeek)) / (7 * 86_400_000))
-    : 52
+  const maxOffset = span ? Math.max(0, weeksTo(lastDay)) : 52
   const view = params.view === 'agenda' ? 'agenda' : 'grid'
   const mondayAt = (i: number) => addDays(thisWeek, i * 7)
 
@@ -222,15 +221,19 @@ export default function WeekScreen() {
   const weekNumber = weekOf(semester.data, monday)
   const off = dayOffOf(semester.data, monday)
   const days = daysOf(monday)
-  const title = weekNumber
+  const range = text.dateRange(days[0], days[days.length - 1])
+  // Neither teaching nor a break it knows: "This week", or the week's own days.
+  const named = weekNumber
     ? t('week.title', { week: weekNumber })
     : off?.name
       ? text.calendarName(off.name)
       : coming && addDays(monday, 6) >= coming.startsOn
         ? t('setup.semester', { number: coming.number })
-        : t('week.thisWeek')
-  const range = text.dateRange(days[0], days[days.length - 1])
-  const subtitle = offset === 0 ? t('week.rangeThisWeek', { range }) : range
+        : offset === 0
+          ? t('week.thisWeek')
+          : null
+  const title = named ?? range
+  const subtitle = offset === 0 ? t('week.rangeThisWeek', { range }) : named ? range : undefined
 
   const [refreshing, setRefreshing] = useState(false)
   const refresh = async () => {

@@ -5,7 +5,8 @@ mock.module('@/config', () => ({ campusVirtualUrl: 'https://cv.upt.ro' }))
 mock.module('expo-router', () => ({ useRouter: () => null }))
 mock.module('@/files/open', () => ({ useOpenFile: () => () => undefined }))
 mock.module('@/components/openLink', () => ({ openLink: () => undefined }))
-mock.module('react-native', () => ({ Linking: {} }))
+// `AppState` for the files after this one: they get the names the first stand-in has.
+mock.module('react-native', () => ({ Linking: {}, AppState: {} }))
 /** What the app read before, and what the API says now. */
 let known: object | undefined
 let now: object | undefined
