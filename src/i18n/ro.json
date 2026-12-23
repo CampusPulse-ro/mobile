@@ -807,7 +807,23 @@
       "unlinkBody": "De acum te vei conecta cu {{email}}. Termenele și setările rămân.",
       "unlinkBodyCampusVirtual": "De acum te vei conecta cu {{email}}. Termenele și setările rămân. Se deconectează și Campus Virtual: se conectează prin contul tău UPT.",
       "cancel": "Anulează",
-      "unlinkConfirm": "Elimină asocierea"
+      "unlinkConfirm": "Elimină asocierea",
+      "codeFirst": "Adresa de email a contului s-a schimbat de curând. Trimitem un cod la {{email}}, adresa pe care o avea înainte, ca să știm că ești tu.",
+      "tooSoon": "Adresa de email a contului s-a schimbat de curând, așa că asocierea cu UPT nu se poate elimina încă.",
+      "tooSoonUntil": "Adresa de email a contului s-a schimbat de curând. Poți elimina asocierea cu UPT din {{date}}."
+    },
+    "devices": {
+      "title": "Deconectează celelalte dispozitive",
+      "why": "Ai rămas conectat pe un calculator din laborator? Deconectează-te de peste tot, mai puțin de aici.",
+      "confirmTitle": "Deconectezi celelalte dispozitive?",
+      "confirmBody": "Toate celelalte telefoane, calculatoare și browsere conectate la contul tău se deconectează. Aici rămâi conectat.",
+      "confirm": "Deconectează-le",
+      "done_one": "{{count}} alt dispozitiv deconectat",
+      "done_few": "{{count}} alte dispozitive deconectate",
+      "done_other": "{{count}} de alte dispozitive deconectate",
+      "none": "Nu erai conectat în altă parte",
+      "failed": "Nu s-au putut deconecta. Încearcă din nou.",
+      "onEmailChange": "Când o schimbi, celelalte dispozitive se deconectează."
     }
   },
   "nudge": {

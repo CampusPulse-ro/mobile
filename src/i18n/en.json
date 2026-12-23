@@ -807,7 +807,23 @@
       "unlinkBody": "You'll sign in with {{email}} from now on. Your deadlines and settings stay.",
       "unlinkBodyCampusVirtual": "You'll sign in with {{email}} from now on. Your deadlines and settings stay. Campus Virtual is disconnected too: it connects through your UPT account.",
       "cancel": "Cancel",
-      "unlinkConfirm": "Unlink"
+      "unlinkConfirm": "Unlink",
+      "codeFirst": "Your account's email changed a short while ago. We'll send a code to {{email}}, the address it had before, to check it's you.",
+      "tooSoon": "Your account's email changed a short while ago, so UPT can't be unlinked yet.",
+      "tooSoonUntil": "Your account's email changed a short while ago. You can unlink UPT from {{date}}."
+    },
+    "devices": {
+      "title": "Sign out other devices",
+      "why": "Still signed in on a lab computer? Sign out everywhere but here.",
+      "confirmTitle": "Sign out your other devices?",
+      "confirmBody": "Every other phone, computer and browser signed in to your account is signed out. You stay signed in here.",
+      "confirm": "Sign them out",
+      "done_one": "{{count}} other device signed out",
+      "done_few": "{{count}} other devices signed out",
+      "done_other": "{{count}} other devices signed out",
+      "none": "You weren't signed in anywhere else",
+      "failed": "Couldn't sign them out. Try again.",
+      "onEmailChange": "Changing it signs out your other devices."
     }
   },
   "nudge": {

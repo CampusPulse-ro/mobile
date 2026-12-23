@@ -6,6 +6,8 @@ import { StyleSheet, View } from 'react-native'
 import { ApiError, isUnreachable, problemType } from '@/api/client'
 import { uptIdentity, useLinkUpt, useMe, useUnlinkUpt } from '@/auth/account'
 import { waitMinutes } from '@/auth/CodeFlow'
+import { signOutOthers } from '@/auth/devices'
+import { unlinkRefusal } from '@/auth/refusals'
 import type { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
 import { Avatar } from '@/components/Avatar'
 import { Banner } from '@/components/Banner'
@@ -13,6 +15,7 @@ import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { List, ListItem, SectionTitle } from '@/components/List'
 import { Skeleton } from '@/components/Skeleton'
+import { useSnackbar } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { useDateTimeFormat } from '@/i18n/format'
 import { color, radius, space, type } from '@/theme'
@@ -70,18 +73,26 @@ export function AccountSection({
     setMessage(null)
     unlink.mutate(undefined, {
       onSuccess: () => setMessage({ ok: true, text: t('account.upt.unlinked') }),
-      onError: (error) =>
+      onError: (error) => {
+        const { emailHint, availableAt } = unlinkRefusal(error)
+        if (problemType(error) === 'unlink-code-required')
+          return router.push({ pathname: '/unlink-upt', params: { to: emailHint } })
         setMessage({
           ok: false,
           text:
             problemType(error) === 'last-sign-in-method'
               ? t('account.upt.lastMethod')
-              : error instanceof ApiError && error.status === 429
-                ? t('account.wait', { minutes: waitMinutes(error) })
-                : isUnreachable(error)
-                  ? t('api.unreachable')
-                  : t('account.upt.unlinkFailed'),
-        }),
+              : problemType(error) === 'unlink-too-soon'
+                ? availableAt === null
+                  ? t('account.upt.tooSoon')
+                  : t('account.upt.tooSoonUntil', { date: format.dateTime(availableAt) })
+                : error instanceof ApiError && error.status === 429
+                  ? t('account.wait', { minutes: waitMinutes(error) })
+                  : isUnreachable(error)
+                    ? t('api.unreachable')
+                    : t('account.upt.unlinkFailed'),
+        })
+      },
     })
   }
 
@@ -193,6 +204,7 @@ export function AccountSection({
           }
         />
       </List>
+      <OtherDevices />
       {upt && !email ? (
         <Text style={[type.bodyS, styles.muted, styles.note]}>{t('account.uptOnly')}</Text>
       ) : null}
@@ -227,6 +239,63 @@ export function AccountSection({
   )
 }
 
+/** "Sign out other devices", behind a confirmation. */
+function OtherDevices() {
+  const { t } = useTranslation()
+  const snackbar = useSnackbar()
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const signOutAll = async () => {
+    setBusy(true)
+    try {
+      const count = await signOutOthers()
+      snackbar(count > 0 ? t('account.devices.done', { count }) : t('account.devices.none'))
+    } catch {
+      snackbar(t('account.devices.failed'))
+    } finally {
+      setBusy(false)
+      setAsking(false)
+    }
+  }
+  return (
+    <>
+      <List style={styles.devices}>
+        <ListItem
+          icon="logout"
+          headline={t('account.devices.title')}
+          supporting={t('account.devices.why')}
+          onPress={() => setAsking(true)}
+        />
+      </List>
+      <Dialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        busy={busy}
+        icon="logout"
+        title={t('account.devices.confirmTitle')}
+        actions={
+          <>
+            <Button
+              label={t('account.upt.cancel')}
+              variant="text"
+              disabled={busy}
+              onPress={() => setAsking(false)}
+            />
+            <Button
+              label={t('account.devices.confirm')}
+              variant="text"
+              loading={busy}
+              onPress={() => void signOutAll()}
+            />
+          </>
+        }
+      >
+        {t('account.devices.confirmBody')}
+      </Dialog>
+    </>
+  )
+}
+
 /**
  * An email address on one line: Android wraps text at a `.`, which broke addresses in the middle
  * ("sebastian / .boghiu@…"). One too long is shortened in the middle; TalkBack still reads it
@@ -252,4 +321,5 @@ const styles = StyleSheet.create({
   ink: { color: color.onSurface },
   muted: { color: color.onSurfaceVariant },
   note: { marginTop: space.sm, paddingHorizontal: space.lg },
+  devices: { marginTop: space.sm },
 })

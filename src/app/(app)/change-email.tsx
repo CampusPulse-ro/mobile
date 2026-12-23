@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { problemType } from '@/api/client'
 import { meKey, useLinkUpt, useMe } from '@/auth/account'
+import { keepPush } from '@/auth/devices'
 import { ChangeEmailFlow } from '@/auth/ChangeEmail'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
@@ -36,10 +37,12 @@ export default function ChangeEmailScreen() {
       <>
         <ChangeEmailFlow
           title={t('account.change.title')}
-          about={t('account.change.about')}
+          about={`${t('account.change.about')} ${t('account.devices.onEmailChange')}`}
           current={me.data.email ?? ''}
           onChanged={(next) => {
             queryClient.setQueryData(meKey, next)
+            // It signed the other devices out, and may have taken this phone's push with them.
+            void keepPush()
             leave()
           }}
           onCancel={leave}
