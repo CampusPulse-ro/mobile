@@ -2341,6 +2341,12 @@
       "unknown": "Campus Virtual didn't answer, so we can't tell yet whether the entry was added. What you wrote is still here. If you add it again, we look first and don't add it twice."
     }
   },
+  "crashed": {
+    "title": "Something went wrong here",
+    "body": "Start again. What you haven't sent stays on this phone.",
+    "bodyAnew": "It happened again. Start again to load everything anew: until you're online, what was saved for offline won't be here. What you haven't sent stays on this phone.",
+    "again": "Start again"
+  },
   "saved": {
     "offline": "You're offline. What you see is from {{when}}.",
     "unreachable": "Couldn't refresh. What you see is from {{when}}.",

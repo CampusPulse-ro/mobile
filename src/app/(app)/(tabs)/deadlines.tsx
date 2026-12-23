@@ -225,7 +225,9 @@ export default function DeadlinesScreen() {
         />
         <View style={styles.list}>
           <SavedNotice query={copy} />
-          <CampusVirtualLine campusVirtual={cv} uptLinked={me.data?.uptLinked} />
+          {cv.line === 'missing' && !own.data ? null : (
+            <CampusVirtualLine campusVirtual={cv} uptLinked={me.data?.uptLinked} />
+          )}
           {body}
           <View style={styles.about}>
             <Icon name="info" size={16} color={color.onSurfaceVariant} />
