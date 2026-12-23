@@ -2173,6 +2173,7 @@
     "looking": "No answer from Campus Virtual yet. Looking whether it arrived…",
     "notSentKept": "These answers weren't sent. Check them and send again.",
     "end": "That was the last question for you.",
+    "endAbout": "Your answers are saved, but not sent yet.",
     "endChanged": "There are questions for you on the last page now, so nothing was sent."
   },
   "questionnaire": {

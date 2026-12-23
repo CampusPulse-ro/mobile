@@ -13,7 +13,7 @@ import { openLink } from '@/components/openLink'
 import { useKept } from '@/forms/kept'
 import { space } from '@/theme'
 
-import { answersKey, useDiffers, useQuestionnaire, type Differs } from './api'
+import { answersKey, setDiffers, useDiffers, useQuestionnaire, type Differs } from './api'
 import { NotSent } from './NotSent'
 
 /**
@@ -43,6 +43,8 @@ export function QuestionnaireView({
           {differs ? (
             <Banner
               tone="warning"
+              onDismiss={() => setDiffers(cmid, null)}
+              dismissLabel={t('forms.close')}
               action={
                 <Button
                   label={t('activity.openOnCv')}

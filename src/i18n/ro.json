@@ -2173,6 +2173,7 @@
     "looking": "Campus Virtual nu a răspuns încă. Verificăm dacă a ajuns…",
     "notSentKept": "Răspunsurile acestea nu s-au trimis. Verifică-le și trimite din nou.",
     "end": "Aceasta a fost ultima întrebare pentru tine.",
+    "endAbout": "Răspunsurile sunt salvate, dar încă netrimise.",
     "endChanged": "Pe ultima pagină sunt acum întrebări pentru tine, așa că nu s-a trimis nimic."
   },
   "questionnaire": {

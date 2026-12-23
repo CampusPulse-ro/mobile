@@ -374,8 +374,10 @@ function PageForm<P extends AnswerPage, D>({
             </View>
           ))}
         </View>
-        {(page.hasNext || page.hasPrevious) && !page.end ? (
-          <Text style={[type.bodyS, styles.muted]}>{t('forms.savedOnMove')}</Text>
+        {page.hasNext || page.hasPrevious ? (
+          <Text style={[page.end ? type.bodyM : type.bodyS, styles.muted]}>
+            {t(page.end ? 'forms.endAbout' : 'forms.savedOnMove')}
+          </Text>
         ) : null}
         <View style={styles.moves}>
           {page.hasPrevious ? (
