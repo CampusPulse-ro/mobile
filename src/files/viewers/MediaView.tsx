@@ -14,6 +14,7 @@ import { Text } from '@/components/Text'
 import { color, radius, space, type } from '@/theme'
 
 import { placeIn, rememberPlace } from '../store'
+import { mayRenew, movedTo, newStream } from './stream'
 
 /** "12:31", "1:02:05". */
 export function clock(seconds: number): string {
@@ -86,27 +87,26 @@ export function VideoFile({
     p.timeUpdateEventInterval = 1
   })
   const [resume, setResume] = useState(() => resumeAt(fileId))
-  const last = useRef({ time: 0, playing: false, renewals: 0 })
+  const last = useRef(newStream())
 
   useEffect(() => {
     const recover = async () => {
-      const state = last.current
-      if (!renew || state.renewals >= 3) {
+      const { time, playing } = last.current
+      if (!renew || !mayRenew(last.current)) {
         onFailed()
         return
       }
-      state.renewals += 1
       try {
         await player.replaceAsync({ uri: await renew() })
-        seek(player, state.time)
-        if (state.playing) player.play()
+        seek(player, time)
+        if (playing) player.play()
       } catch {
         onFailed()
       }
     }
     const subscriptions = [
       player.addListener('timeUpdate', ({ currentTime }) => {
-        last.current.time = currentTime
+        movedTo(last.current, currentTime)
         remember(fileId, currentTime, player.duration)
       }),
       player.addListener('playingChange', ({ isPlaying }) => {
@@ -173,7 +173,7 @@ export function AudioFile({
   const status = useAudioPlayerStatus(player)
   const [resume, setResume] = useState(() => resumeAt(fileId))
   const [speed, setSpeed] = useState(0)
-  const last = useRef({ time: 0, playing: false, renewals: 0 })
+  const last = useRef(newStream())
 
   useEffect(() => {
     void setAudioModeAsync({ shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(
@@ -193,7 +193,7 @@ export function AudioFile({
   // Where it is, kept for a recovery and for next time.
   useEffect(() => {
     if (!status.isLoaded) return
-    last.current.time = status.currentTime
+    movedTo(last.current, status.currentTime)
     last.current.playing = status.playing
     if (status.playing) remember(fileId, status.currentTime, status.duration)
     if (status.didJustFinish) rememberPlace(fileId, null)
@@ -202,17 +202,16 @@ export function AudioFile({
   const failed = status.error !== null && status.error !== undefined
   useEffect(() => {
     if (!failed) return
-    const state = last.current
-    if (!renew || state.renewals >= 3) {
+    const { time, playing } = last.current
+    if (!renew || !mayRenew(last.current)) {
       onFailed()
       return
     }
-    state.renewals += 1
     void (async () => {
       try {
         player.replace({ uri: await renew() })
-        await player.seekTo(state.time)
-        if (state.playing) player.play()
+        await player.seekTo(time)
+        if (playing) player.play()
       } catch {
         onFailed()
       }
