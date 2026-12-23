@@ -14,7 +14,7 @@ import {
 } from '@/activity/assign/handIns'
 import { useSaveJobs, type SaveJob } from '@/files/saveJobs'
 import { countdown, useLeftSpoken, useSeconds } from '@/quiz/attempt/clock'
-import { useRunningQuiz } from '@/quiz/attempt/kept'
+import { countsDown, useRunningQuiz } from '@/quiz/attempt/kept'
 import { color, space, type } from '@/theme'
 
 import { Icon } from './Icon'
@@ -45,7 +45,7 @@ export function LiveBar() {
   const saves = useSaveJobs()
   const running = useRunningQuiz()
   const quiz = running && pathname !== `/quiz/${running.cmid}/attempt` ? running : null
-  const now = useSeconds(0, quiz !== null && quiz.endsAt !== null)
+  const now = useSeconds(0, quiz !== null && quiz.endsAt !== null, quiz?.timed ? 1000 : 30_000)
   const spoken = useLeftSpoken()
   const snackbar = useSnackbar()
 
@@ -94,7 +94,7 @@ export function LiveBar() {
                 })
               : t(item.drafts ? 'assign.send.liveDraft' : 'assign.send.live', { name: item.name })
       : t('assign.send.liveSaving', { name: item.name, done: item.done, total: item.total })
-  const left = quiz?.endsAt == null ? null : Math.max(0, quiz.endsAt - now)
+  const left = quiz?.endsAt != null && countsDown(quiz, now) ? Math.max(0, quiz.endsAt - now) : null
   // Beside the name, never cut off with it: how long it still runs.
   const quizState = !quiz
     ? null
@@ -102,7 +102,9 @@ export function LiveBar() {
       ? t('quiz.running.inProgress')
       : left === 0
         ? t('quiz.running.timeUp')
-        : t('quiz.running.left', { time: countdown(left) })
+        : quiz.timed
+          ? t('quiz.running.left', { time: countdown(left) })
+          : spoken(left)
   const others = [hand, save].filter((job) => job !== undefined)
   const first = quiz ?? others[0] ?? null
   const second = others.find((job) => job !== first) ?? null

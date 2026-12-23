@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-/** Now, moved by `offset` (onto the server's clock), told every second while `ticking`. */
-export function useSeconds(offset: number, ticking: boolean) {
+/** Now, moved by `offset` (onto the server's clock), told every second (or `every` ms) while `ticking`. */
+export function useSeconds(offset: number, ticking: boolean, every = 1000) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!ticking) return
     const tick = () => setNow(Date.now())
     const first = setTimeout(tick, 0)
-    const timer = setInterval(tick, 1000)
+    const timer = setInterval(tick, every)
     return () => {
       clearTimeout(first)
       clearInterval(timer)
     }
-  }, [ticking])
+  }, [ticking, every])
   return now + offset
 }
 

@@ -4,7 +4,7 @@ import { AppState } from 'react-native'
 
 import { device } from '@/device'
 
-import { recallRunning, setRunning, useRunningQuiz } from './kept'
+import { countsDown, recallRunning, setRunning, useRunningQuiz } from './kept'
 import { sendKept } from './session'
 
 const ID = 'quiz'
@@ -33,7 +33,8 @@ export function QuizCountdown() {
 
   useEffect(() => {
     const tell = (active: boolean) => {
-      if (active || !running || running.endsAt === null || running.endsAt <= Date.now())
+      const now = Date.now()
+      if (active || !running?.endsAt || running.endsAt <= now || !countsDown(running, now))
         cancelCountdown()
       else
         device?.showCountdown({

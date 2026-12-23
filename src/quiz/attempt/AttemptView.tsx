@@ -35,6 +35,7 @@ import { num, STATE_LOOK } from '../text'
 import type { AttemptSummary, Finished } from './api'
 import { countdown, useLeftSpoken, useSeconds } from './clock'
 import { isAnswered } from './draft'
+import { countsDown } from './kept'
 import { QuizQuestion } from './QuizQuestion'
 import { closeSession, type AttemptSession, type AttemptState } from './session'
 
@@ -503,7 +504,8 @@ function useLeft(session: AttemptSession, state: AttemptState) {
   const now = useSeconds(state.offset, endsAt !== null)
   if (endsAt === null) return null
   const left = Math.max(0, endsAt - now)
-  return state.attempt.timed || left < 3_600_000 || state.attempt.state === 'overdue' ? left : null
+  const timed = state.attempt.timed || state.attempt.state === 'overdue'
+  return countsDown({ endsAt, timed }, now) ? left : null
 }
 
 function TimeLeft({ session, state }: { session: AttemptSession; state: AttemptState }) {

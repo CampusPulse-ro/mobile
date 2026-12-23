@@ -29,9 +29,16 @@ export interface RunningQuiz {
   name: string
   /** Where the student was in it: Campus Virtual doesn't know (it says the first page). */
   page: number
-  /** When it ends, on this phone's clock (null: no time limit). */
+  /** When it ends, on this phone's clock: its time limit, or the quiz's closing (null: neither). */
   endsAt: number | null
+  /** It has a time limit; else the quiz's closing can be days away. */
+  timed: boolean
 }
+
+const HOUR = 3_600_000
+/** Whether its time is worth counting down: it is timed, or ends within the hour. */
+export const countsDown = (quiz: { endsAt: number | null; timed: boolean }, now: number) =>
+  quiz.endsAt !== null && (quiz.timed || quiz.endsAt - now < HOUR)
 
 let running: RunningQuiz | null = null
 const listeners = new Set<() => void>()

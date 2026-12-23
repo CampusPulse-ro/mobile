@@ -241,6 +241,7 @@ export class AttemptSession {
       name: this.quiz.name,
       page: this.state.page,
       endsAt: this.endsAt === null ? null : this.endsAt - offset,
+      timed: attempt.timed || attempt.state === 'overdue',
     })
   }
 
