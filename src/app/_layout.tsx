@@ -31,6 +31,8 @@ import { useSettings } from '@/timetable'
 
 void SplashScreen.preventAutoHideAsync()
 
+export { Crashed as ErrorBoundary } from '@/components/Crashed'
+
 const theme = {
   ...DarkTheme,
   colors: {

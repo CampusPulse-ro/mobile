@@ -2246,5 +2246,10 @@
       "earlier": "The entry you added before has arrived after all. This one wasn't added: add it only if you want both.",
       "unknown": "Campus Virtual didn't answer, so we can't tell yet whether the entry was added. What you wrote is still here. If you add it again, we look first and don't add it twice."
     }
+  },
+  "crashed": {
+    "title": "Something went wrong here",
+    "body": "Start again: what was saved for offline is loaded anew, and what you haven't sent stays on this phone.",
+    "again": "Start again"
   }
 }
