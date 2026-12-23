@@ -27,6 +27,12 @@ const BLOCKS_CLOSING_P = new Set(
 /** An implied end never reaches past its own list or table. */
 const SCOPES = new Set(['ul', 'ol', 'dl', 'table', 'blockquote'])
 
+/**
+ * Deeper than this, an element's content goes into the one around it: nobody writes that, and a view
+ * for each level would be more than a phone can draw.
+ */
+const DEEPEST = 40
+
 const TOKEN = /<!--[\s\S]*?-->|<(\/?)([a-z][a-z0-9]*)((?:"[^"]*"|'[^']*'|[^'">])*)>|[^<]+|</gi
 const ATTRIBUTE = /([a-z][a-z0-9-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/gi
 
@@ -52,6 +58,7 @@ export function parseHtml(html: string): HtmlNode[] {
     }
     if (CLOSES[tag]) closeImplied(CLOSES[tag])
     else if (BLOCKS_CLOSING_P.has(tag)) closeImplied(['p'])
+    if (stack.length > DEEPEST && !VOID.has(tag)) continue
     const attrs: Record<string, string> = {}
     for (const [, key, double, single, bare] of rest.matchAll(ATTRIBUTE))
       attrs[key.toLowerCase()] = decodeEntities(double ?? single ?? bare ?? '')

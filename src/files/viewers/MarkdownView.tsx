@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View, type TextStyle } from 'react-native'
 
+import { isWebAddress } from '@/components/address'
 import { Button } from '@/components/Button'
 import { LoadingIndicator } from '@/components/Shape'
 import { openLink } from '@/components/openLink'
@@ -21,9 +22,6 @@ const HEADING: Record<number, TextStyle> = {
   5: type.labelL,
   6: type.labelL,
 }
-
-/** Only web links open; anything else (a relative path, `javascript:`) stays text. */
-const isWebLink = (href: string) => /^https?:\/\//i.test(href)
 
 /** Inline tokens as nested text runs. */
 function Inline({ tokens }: { tokens: Token[] | undefined }) {
@@ -58,7 +56,8 @@ function Inline({ tokens }: { tokens: Token[] | undefined }) {
             )
           case 'link': {
             const link = token as Tokens.Link
-            return isWebLink(link.href) ? (
+            // Only web pages open; a relative path stays text.
+            return isWebAddress(link.href) ? (
               <Text
                 key={i}
                 style={styles.link}

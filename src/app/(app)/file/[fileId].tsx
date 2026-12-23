@@ -20,9 +20,10 @@ import { BAR, TopAppBar } from '@/components/TopAppBar'
 import { fileTypeOf } from '@/courses/model'
 import { useFileActions } from '@/files/actions'
 import { officeSource, STREAMED, viewerOf } from '@/files/kinds'
+import { isFileId } from '@/files/ids'
 import type { FileParams } from '@/files/open'
 import { previewRefOf, usePreview } from '@/files/preview'
-import { unsave, useIsSaved, type FileRef } from '@/files/store'
+import { isOurFile, unsave, useIsSaved, type FileRef } from '@/files/store'
 import { useEntrySource } from '@/files/useEntrySource'
 import { saveFile, useFileSource } from '@/files/useFileSource'
 import { ArchiveView } from '@/files/viewers/ArchiveView'
@@ -48,12 +49,40 @@ const TOOLBAR_SPACE = 72
  * once and offline; a saved copy older than Campus Virtual's says so.
  */
 export default function FileScreen() {
+  const params = useLocalSearchParams<FileParams>()
+  // Any app or page can open this address: only a file's id, or a file of ours on this phone.
+  const isFile = params.src
+    ? (params.entry !== undefined || params.local === '1') && isOurFile(params.src)
+    : isFileId(params.fileId ?? '')
+  return isFile ? <FileView params={params} /> : <NoFile />
+}
+
+/** Nothing that this address names. */
+function NoFile() {
+  const { t } = useTranslation()
+  const router = useRouter()
+  return (
+    <View style={styles.screen}>
+      <Centered>
+        <EmptyState icon="search" title={t('file.goneTitle')}>
+          {t('file.gone')}
+        </EmptyState>
+      </Centered>
+      <TopAppBar
+        title={t('file.untitled')}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        backLabel={t('nav.back')}
+      />
+    </View>
+  )
+}
+
+function FileView({ params }: { params: Partial<FileParams> }) {
   const { t } = useTranslation()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const text = useAssignmentText()
   const format = useDateTimeFormat()
-  const params = useLocalSearchParams<FileParams>()
   const snackbar = useSnackbar()
   useSnackbarOffset(TOOLBAR_SPACE)
 
