@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router'
+import { StyleSheet, View } from 'react-native'
 
+import { LiveBar } from '@/components/LiveBar'
 import { color } from '@/theme'
 
 /** A link straight to a pushed screen (Profile after Campus Virtual) still has the tabs beneath. */
@@ -12,27 +14,33 @@ export const unstable_settings = { initialRouteName: '(tabs)' }
  */
 export default function AppLayout() {
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: color.surface },
-        animation: 'fade_from_bottom',
-      }}
-    >
-      <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
-      <Stack.Screen name="profile/index" options={{ animation: 'none' }} />
-      <Stack.Screen name="profile/native" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="profile/storage" options={{ animation: 'slide_from_right' }} />
-      {/* A row's flight brings it in (`flown`); a link or a notification slides it in. */}
-      <Stack.Screen
-        name="activity/[cmid]"
-        options={({ route }) => ({
-          animation: (route.params as { flown?: string } | undefined)?.flown
-            ? 'none'
-            : 'slide_from_right',
-        })}
-      />
-      <Stack.Screen name="file/[fileId]" options={{ animation: 'slide_from_right' }} />
-    </Stack>
+    <View style={styles.fill}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: color.surface },
+          animation: 'fade_from_bottom',
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
+        <Stack.Screen name="profile/index" options={{ animation: 'none' }} />
+        <Stack.Screen name="profile/native" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="profile/storage" options={{ animation: 'slide_from_right' }} />
+        {/* A row's flight brings it in (`flown`); a link or a notification slides it in. */}
+        <Stack.Screen
+          name="activity/[cmid]"
+          options={({ route }) => ({
+            animation: (route.params as { flown?: string } | undefined)?.flown
+              ? 'none'
+              : 'slide_from_right',
+          })}
+        />
+        <Stack.Screen name="file/[fileId]" options={{ animation: 'slide_from_right' }} />
+      </Stack>
+      {/* Over every screen of the signed-in app: it lives as long as what it shows. */}
+      <LiveBar />
+    </View>
   )
 }
+
+const styles = StyleSheet.create({ fill: { flex: 1 } })

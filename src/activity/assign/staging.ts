@@ -134,6 +134,13 @@ export function useStage(key: string): Stage {
   )
 }
 
+/** The stage's files by id, in that order; null when one isn't on the phone any more. */
+export function stagedFiles(key: string, ids: string[]): StagedFile[] | null {
+  const files = ids.map((id) => load(key).files.find((f) => f.id === id))
+  const here = files.filter((f): f is StagedFile => f !== undefined && new File(f.uri).exists)
+  return here.length === ids.length ? here : null
+}
+
 /** Every file of a row and the rows it was made from, for deleting. */
 function allFiles(file: StagedFile): StagedFile[] {
   return [file, ...(file.from ?? []).flatMap(allFiles)]

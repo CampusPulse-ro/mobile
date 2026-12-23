@@ -13,10 +13,12 @@ import { color, radius, shadow, type } from '@/theme'
 
 import { Icon, type IconName } from './Icon'
 import { usePress } from './press'
+import { useRaise } from './Snackbar'
 
 /**
  * M3's extended FAB (the web's `cp-fab`): `primaryContainer`, `elevation-3`; collapses to its icon
- * while the list scrolls down and extends on scroll up (`spatialFast` width).
+ * while the list scrolls down and extends on scroll up (`spatialFast` width). It rises above the
+ * live bar and a snackbar while they show (`spatialDefault`).
  */
 export function Fab({
   icon,
@@ -39,43 +41,51 @@ export function Fab({
         : withSpring(extended ? 1 : 0, springs.spatialFast),
     )
   }, [extended, reduced, e])
+  const raise = useRaise()
+  const up = useSharedValue(raise)
+  useEffect(() => {
+    up.set(reduced ? withTiming(raise, fade) : withSpring(raise, springs.spatialDefault))
+  }, [raise, reduced, up])
+  const lifted = useAnimatedStyle(() => ({ transform: [{ translateY: -up.get() }] }))
   const press = usePress({ radius: radius.lg, pressedRadius: radius.md })
   const box = useAnimatedStyle(() => ({ width: full ? 56 + (full - 56) * e.get() : undefined }))
   const text = useAnimatedStyle(() => ({ opacity: e.get() }))
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      {...press.handlers}
-    >
-      <Animated.View style={[styles.fab, box, press.shape]}>
-        <Animated.View
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: color.onPrimaryContainer },
-            press.layer,
-          ]}
-        />
-        <Icon name={icon} color={color.onPrimaryContainer} />
-        <Animated.View style={text}>
-          <Text style={[styles.label]} numberOfLines={1}>
-            {label}
-          </Text>
-        </Animated.View>
-      </Animated.View>
-      {/* Measures the extended width once, off screen. */}
-      <View
-        style={styles.measure}
-        pointerEvents="none"
-        onLayout={(ev) => setFull(ev.nativeEvent.layout.width)}
+    <Animated.View style={lifted}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={onPress}
+        {...press.handlers}
       >
-        <View style={styles.fabShape}>
-          <Icon name={icon} color="transparent" />
-          <Text style={styles.label}>{label}</Text>
+        <Animated.View style={[styles.fab, box, press.shape]}>
+          <Animated.View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: color.onPrimaryContainer },
+              press.layer,
+            ]}
+          />
+          <Icon name={icon} color={color.onPrimaryContainer} />
+          <Animated.View style={text}>
+            <Text style={[styles.label]} numberOfLines={1}>
+              {label}
+            </Text>
+          </Animated.View>
+        </Animated.View>
+        {/* Measures the extended width once, off screen. */}
+        <View
+          style={styles.measure}
+          pointerEvents="none"
+          onLayout={(ev) => setFull(ev.nativeEvent.layout.width)}
+        >
+          <View style={styles.fabShape}>
+            <Icon name={icon} color="transparent" />
+            <Text style={styles.label}>{label}</Text>
+          </View>
         </View>
-      </View>
-    </Pressable>
+      </Pressable>
+    </Animated.View>
   )
 }
 

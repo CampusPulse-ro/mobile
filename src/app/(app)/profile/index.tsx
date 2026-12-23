@@ -1,11 +1,14 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { isRunning, useHandIns } from '@/activity/assign/handIns'
 import { signOut } from '@/auth'
 import { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
 import { Button } from '@/components/Button'
+import { Dialog } from '@/components/Dialog'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { SectionTitle } from '@/components/List'
 import { Text } from '@/components/Text'
@@ -37,6 +40,9 @@ export default function ProfileScreen() {
   const flight = useFlightScreen('account', color.primaryFixedDim)
   const body = useLandingFade()
   const bar = useAppBarScroll()
+  // Signing out cancels a hand-in under way: that is asked first.
+  const sending = [...useHandIns().values()].filter((job) => isRunning(job.step))
+  const [asking, setAsking] = useState(false)
   return (
     <View style={styles.screen}>
       <Animated.View style={[styles.screen, body]}>
@@ -64,7 +70,7 @@ export default function ProfileScreen() {
               variant="tonal"
               size="lg"
               icon="logout"
-              onPress={() => void signOutHere()}
+              onPress={() => (sending.length > 0 ? setAsking(true) : void signOutHere())}
             />
             <Text style={[type.bodyS, styles.muted]}>{t('profile.signOutAbout')}</Text>
           </View>
@@ -77,6 +83,33 @@ export default function ProfileScreen() {
         onBack={() => void flight.close()}
         backLabel={t('nav.back')}
       />
+      <Dialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        icon="warning"
+        title={t('assign.send.signOutTitle')}
+        actions={
+          <>
+            <Button
+              label={t('assignments.cancel')}
+              variant="text"
+              onPress={() => setAsking(false)}
+            />
+            <Button
+              label={t('auth.signOut')}
+              variant="text"
+              onPress={() => {
+                setAsking(false)
+                void signOutHere()
+              }}
+            />
+          </>
+        }
+      >
+        {t('assign.send.signOutBody', {
+          names: sending.map((job) => t('assign.send.quoted', { name: job.name })).join(', '),
+        })}
+      </Dialog>
     </View>
   )
 }

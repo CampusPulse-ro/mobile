@@ -48,6 +48,10 @@ export type Where = 'kept' | 'saved' | 'scratch'
 // --- changes, for the screens that show what is on the phone ---
 
 let version = 0
+let account = 0
+
+/** Moves at every sign-out: a file read for the student before it isn't put in place after it. */
+export const filesAccount = () => account
 const listeners = new Set<() => void>()
 
 function changed() {
@@ -502,6 +506,7 @@ export function rememberPlace(fileId: string, place: number | null) {
 
 /** Removes every file of the account on this phone: at sign-out, and before a new sign-in. */
 export function clearAllFiles() {
+  account += 1
   try {
     index().execSync('DELETE FROM files; DELETE FROM places;')
   } catch {

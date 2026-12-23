@@ -185,7 +185,21 @@ export function freshAssignment(courseId: number, assignmentId: number) {
     queryKey: assignmentKey(courseId, assignmentId),
     queryFn: ({ signal }) => readAssignment(courseId, assignmentId, signal),
     staleTime: 30_000,
+    // Never the copy kept on the phone, which a cold start answers from.
+    persister: undefined,
   })
+}
+
+/**
+ * The assignment after a write: a request of its own, always. The query cache would answer with
+ * the copy kept on the phone (after a restart) or join a read that started before the write, and
+ * either says the student's work isn't there. A read under way is dropped, so it can't put the
+ * older state back.
+ */
+export async function assignmentAfterWrite(courseId: number, assignmentId: number) {
+  const next = await readAssignment(courseId, assignmentId)
+  await queryClient.cancelQueries({ queryKey: assignmentKey(courseId, assignmentId) })
+  return next
 }
 
 /** Any activity by its course module id: its kind, dates, description and Campus Virtual link. */
