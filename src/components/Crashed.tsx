@@ -10,14 +10,20 @@ import { color, space, type } from '@/theme'
 import { Button } from './Button'
 import { Text } from './Text'
 
+/** Broken again this soon after starting again: it isn't by chance. */
+const SOON = 30_000
+let startedAgainAt = 0
+
 /**
- * An error while a screen was drawn (expo-router's error boundary). A saved copy can be what breaks
- * it, and would again at every start until it expires: starting again drops what can be loaded
- * anew. What the student hasn't sent stays.
+ * An error while a screen was drawn (expo-router's error boundary). Starting again keeps the saved
+ * copies: the student may be offline, and they are all there is then. When it breaks again at once,
+ * one of them is probably what breaks it, and would at every start until it expires: then they are
+ * dropped and loaded anew. What the student hasn't sent stays, always.
  */
 export function Crashed({ error, retry }: ErrorBoundaryProps) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
+  const [atOnce] = useState(() => Date.now() - startedAgainAt < SOON)
   useEffect(() => {
     // It may have happened before the first screen.
     void SplashScreen.hideAsync().catch(() => undefined)
@@ -25,8 +31,11 @@ export function Crashed({ error, retry }: ErrorBoundaryProps) {
   }, [error])
   const startAgain = async () => {
     setBusy(true)
-    await forgetStoredCache().catch(() => undefined)
-    queryClient.clear()
+    if (atOnce) {
+      queryClient.clear()
+      await forgetStoredCache().catch(() => undefined)
+    }
+    startedAgainAt = Date.now()
     setBusy(false)
     await retry()
   }
@@ -35,7 +44,9 @@ export function Crashed({ error, retry }: ErrorBoundaryProps) {
       <Text accessibilityRole="header" style={[type.headlineS, styles.ink]}>
         {t('crashed.title')}
       </Text>
-      <Text style={[type.bodyL, styles.muted]}>{t('crashed.body')}</Text>
+      <Text style={[type.bodyL, styles.muted]}>
+        {t(atOnce ? 'crashed.bodyAnew' : 'crashed.body')}
+      </Text>
       <Button
         label={t('crashed.again')}
         icon="refresh"

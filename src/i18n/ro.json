@@ -2340,7 +2340,8 @@
   },
   "crashed": {
     "title": "Ceva nu a mers aici",
-    "body": "Pornește din nou: ce era salvat pentru offline se încarcă iar, iar ce nu ai trimis rămâne pe telefon.",
+    "body": "Pornește din nou. Ce nu ai trimis rămâne pe telefon.",
+    "bodyAnew": "S-a întâmplat din nou. Pornește din nou ca să se încarce totul de la zero: până revii online, ce era salvat pentru offline nu va fi aici. Ce nu ai trimis rămâne pe telefon.",
     "again": "Pornește din nou"
   },
   "saved": {

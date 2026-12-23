@@ -2340,7 +2340,8 @@
   },
   "crashed": {
     "title": "Something went wrong here",
-    "body": "Start again: what was saved for offline is loaded anew, and what you haven't sent stays on this phone.",
+    "body": "Start again. What you haven't sent stays on this phone.",
+    "bodyAnew": "It happened again. Start again to load everything anew: until you're online, what was saved for offline won't be here. What you haven't sent stays on this phone.",
     "again": "Start again"
   },
   "saved": {
