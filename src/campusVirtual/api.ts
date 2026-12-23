@@ -325,11 +325,13 @@ export async function submitForGrading(
   assignmentId: number,
   { acceptStatement, modifiedAt }: { acceptStatement: boolean; modifiedAt: string | null },
 ): Promise<CvAssignmentDetail> {
+  // `confirm`: it can't be taken back, and the student confirmed it twice (required by the API soon).
+  const body = { acceptStatement, modifiedAt, confirm: true }
   return read(async () =>
     unwrap(
       await api.POST(
         '/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/submission/submit-for-grading',
-        { params: { path: { courseId, assignmentId } }, body: { acceptStatement, modifiedAt } },
+        { params: { path: { courseId, assignmentId } }, body },
       ),
     ),
   )
