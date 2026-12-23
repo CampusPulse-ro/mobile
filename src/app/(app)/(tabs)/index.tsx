@@ -194,7 +194,9 @@ export default function TodayScreen() {
         />
         <View style={styles.body}>
           {isToday ? <UptNudge /> : null}
-          {settings.data?.studyGroup ? <SetupPrompt settings={settings.data} /> : null}
+          {settings.data?.studyGroup ? (
+            <SetupPrompt settings={settings.data} from={day} to={day} />
+          ) : null}
           <DayPages
             index={index}
             onIndexChange={(i) => go(dayAt(now.date, i))}
@@ -345,7 +347,8 @@ function DayBody({
     )
   }
   if (loading) return skeleton ? <DaySkeleton /> : <View style={styles.placeholder} />
-  if (settings && !settings.studyGroup) return <SetupPrompt settings={settings} />
+  if (settings && !settings.studyGroup)
+    return <SetupPrompt settings={settings} from={day} to={day} />
   if (semester === null) return <NoSemester />
 
   const isToday = day === now.date
@@ -532,7 +535,7 @@ function OtherDaySummary({
       ? t('today.offNoClasses', { name: text.calendarName(off.name) })
       : isWeekend(day)
         ? t('today.weekendNoClasses')
-        : t('timetable.noClasses')
+        : `${t('timetable.noClasses')}.`
     line = next
       ? t('today.offNext', {
           why,

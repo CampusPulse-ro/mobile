@@ -45,18 +45,21 @@ import { tabTransition, useTabTransition } from '@/tabs/transition'
 import { color, radius, space } from '@/theme'
 import { useMyTimetable, useSemester, useSettings } from '@/timetable'
 import { ClassSheet } from '@/timetable/ClassSheet'
+import { SetupPrompt } from '@/timetable/SetupPrompt'
 import { WeekAgenda } from '@/timetable/WeekAgenda'
 import { useCampusNow, useClassLabel, useSubjectLooks, useTimetableText } from '@/timetable/hooks'
 import { HOUR, WeekGrid, type GridText } from '@/timetable/WeekGrid'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const TALKBACK_AGENDA = 'campuspulse.week.talkbackAgenda'
+/** A semester with its breaks and exams: how far the coming one's weeks go. */
+const SEMESTER_DAYS = 20 * 7
 
 /**
  * The week (prototype D, on a phone): a calendar or an agenda. Agenda sits to the right, so Week →
  * Agenda brings it in from the right (Sebastian's note 3); never a swipe, because a horizontal
- * swipe always means another week. ‹ › and a swipe step the weeks within the semester; "This week"
- * comes back. A cell or row opens the class sheet. With TalkBack on, the first visit opens in
+ * swipe always means another week. ‹ › and a swipe step the weeks within the semester, and on into
+ * the coming one once its timetable is there; "This week" comes back. A cell or row opens the class sheet. With TalkBack on, the first visit opens in
  * Agenda, the readable path, and says so once.
  */
 export default function WeekScreen() {
@@ -83,12 +86,16 @@ export default function WeekScreen() {
   const monday = asked ?? thisWeek
   const span = semester.data ? semesterSpan(semester.data) : null
   const offset = Math.round((Date.parse(monday) - Date.parse(thisWeek)) / (7 * 86_400_000))
-  const minOffset = span
-    ? Math.round((Date.parse(mondayOf(span.from)) - Date.parse(thisWeek)) / (7 * 86_400_000))
-    : -52
-  const maxOffset = span
-    ? Math.round((Date.parse(mondayOf(span.to)) - Date.parse(thisWeek)) / (7 * 86_400_000))
-    : 52
+  // This week always has its place: between two semesters (the exams) it is in neither.
+  const weeksTo = (date: string) =>
+    Math.round((Date.parse(mondayOf(date)) - Date.parse(thisWeek)) / (7 * 86_400_000))
+  const minOffset = span ? Math.min(0, weeksTo(span.from)) : -52
+  // On into the coming semester once its timetable is there: what was picked for it shows.
+  const coming = settings.data?.nextSemester ?? null
+  const lastDay = [span?.to ?? '', coming ? addDays(coming.startsOn, SEMESTER_DAYS) : '']
+    .sort()
+    .at(-1)!
+  const maxOffset = span ? Math.max(0, weeksTo(lastDay)) : 52
   const view = params.view === 'agenda' ? 'agenda' : 'grid'
   const mondayAt = (i: number) => addDays(thisWeek, i * 7)
 
@@ -214,13 +221,19 @@ export default function WeekScreen() {
   const weekNumber = weekOf(semester.data, monday)
   const off = dayOffOf(semester.data, monday)
   const days = daysOf(monday)
-  const title = weekNumber
+  const range = text.dateRange(days[0], days[days.length - 1])
+  // Neither teaching nor a break it knows: "This week", or the week's own days.
+  const named = weekNumber
     ? t('week.title', { week: weekNumber })
     : off?.name
       ? text.calendarName(off.name)
-      : t('week.thisWeek')
-  const range = text.dateRange(days[0], days[days.length - 1])
-  const subtitle = offset === 0 ? t('week.rangeThisWeek', { range }) : range
+      : coming && addDays(monday, 6) >= coming.startsOn
+        ? t('setup.semester', { number: coming.number })
+        : offset === 0
+          ? t('week.thisWeek')
+          : null
+  const title = named ?? range
+  const subtitle = offset === 0 ? t('week.rangeThisWeek', { range }) : named ? range : undefined
 
   const [refreshing, setRefreshing] = useState(false)
   const refresh = async () => {
@@ -235,6 +248,18 @@ export default function WeekScreen() {
 
   const loading = !settings.data || (group !== null && timetable.isPending && !timetable.data)
   const skeleton = useSkeletonGate(loading && !settings.isError)
+
+  // In a break (at its end, for a week that begins with classes): when they start again.
+  const pause = dayOffOf(semester.data, days[days.length - 1])
+  const resumes = group && pause?.kind === 'break' ? pause.resumesOn : null
+  const backOn = resumes
+    ? {
+        date: resumes,
+        weeks: Math.round(
+          (Date.parse(mondayOf(resumes)) - Date.parse(thisWeek)) / (7 * 86_400_000),
+        ),
+      }
+    : null
 
   let body
   if ((settings.isError && !settings.data) || (timetable.isError && !timetable.data)) {
@@ -383,6 +408,20 @@ export default function WeekScreen() {
               {t('week.talkbackAgenda')}
             </Banner>
           ) : null}
+          {backOn !== null && offset < backOn.weeks ? (
+            <Banner
+              icon="weekend"
+              action={
+                <Button
+                  variant="text"
+                  label={t('week.goThere')}
+                  onPress={() => goWeek(backOn.weeks)}
+                />
+              }
+            >
+              {t('today.breakAbout', { date: text.longDate(backOn.date) })}
+            </Banner>
+          ) : null}
           {group ? (
             <Animated.View style={controlStyle}>
               <Segmented
@@ -395,6 +434,9 @@ export default function WeekScreen() {
                 ]}
               />
             </Animated.View>
+          ) : null}
+          {group && settings.data ? (
+            <SetupPrompt settings={settings.data} from={monday} to={addDays(monday, 6)} />
           ) : null}
           {body}
         </View>

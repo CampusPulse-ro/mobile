@@ -59,7 +59,7 @@ export default function MessagesScreen() {
   const { scrollY, onScroll, extended } = useFabScroll()
   const now = useNow().getTime()
   const { status, connected } = useConnected()
-  const connect = useConnectNotice(t('msg.connectAbout'))
+  const connect = useConnectNotice({ link: t('msg.linkAbout'), about: t('msg.connectAbout') })
   const nameOf = useConversationName()
   const [filter, setFilter] = useState<ConversationFilter>('all')
   const pages = useConversations(filter, { enabled: connected })

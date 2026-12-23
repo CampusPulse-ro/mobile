@@ -4,14 +4,15 @@
  * after a change (or on sign-out) refreshes all of it.
  */
 import {
+  queryOptions,
   useMutation,
   useQueries,
   useQuery,
-  useQueryClient,
   type UseQueryResult,
 } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
+import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { addDays, BLOCK_DAYS, blocksCovering } from '@/shared/timetable/dates'
 
@@ -27,14 +28,22 @@ export type Semester = Schemas['SemesterResponse']
 export type StudentSettings = Schemas['StudentSettingsResponse']
 export type StudyGroup = Schemas['StudyGroupResponse']
 
-/** The student's study group (`GET /me/settings`). The root layout reads it to decide on setup. */
-export function useSettings({ enabled = true }: { enabled?: boolean } = {}) {
-  return useQuery({
-    queryKey: ['me', 'settings'],
-    queryFn: async ({ signal }) => unwrap(await api.GET('/me/settings', { signal })),
-    enabled,
-  })
-}
+const settingsQuery = queryOptions({
+  queryKey: ['me', 'settings'],
+  queryFn: async ({ signal }) => unwrap(await api.GET('/me/settings', { signal })),
+})
+
+/**
+ * The student's study group (`GET /me/settings`), whether it still applies, and what the semesters
+ * need. The root layout reads it to decide on setup.
+ */
+export const useSettings = ({ enabled = true }: { enabled?: boolean } = {}) =>
+  useQuery({ ...settingsQuery, enabled })
+
+/** The settings as the app last read them. */
+export const knownSettings = () => queryClient.getQueryData(settingsQuery.queryKey)
+/** The settings as they are now, for something that may be newer than the ones read. */
+export const fetchSettings = () => queryClient.fetchQuery({ ...settingsQuery, staleTime: 0 })
 
 const HOUR = 60 * 60_000
 
@@ -63,12 +72,18 @@ export function useSemester() {
   return askAgainWhenNone(query, noSemester)
 }
 
-/** Programmes → years → study groups, to pick a group from. Empty when there's no semester. */
-export function useProgrammes() {
+/**
+ * Programmes → years → study groups, to pick a group from: this semester's, or `semesterId`'s. Empty
+ * when there's no semester.
+ */
+export function useProgrammes(semesterId?: string) {
   const query = useQuery({
-    queryKey: ['timetable', 'programmes'],
+    queryKey: ['timetable', 'programmes', ...(semesterId ? [semesterId] : [])],
     queryFn: async ({ signal }) => {
-      const result = await api.GET('/timetable/programmes', { signal })
+      const result = await api.GET('/timetable/programmes', {
+        params: { query: { semesterId } },
+        signal,
+      })
       return result.response.status === 404 ? [] : unwrap(result)
     },
     staleTime: ({ state }) => (state.data?.length ? HOUR : 0),
@@ -77,17 +92,17 @@ export function useProgrammes() {
 }
 
 /** The subjects a group's students choose (`optional` / `pickSlot`), with their offered slots. */
-export function useGroupChoices(groupId: string) {
+export function useGroupChoices(groupId: string | undefined) {
   return useQuery({
     queryKey: ['timetable', 'groups', groupId, 'choices'],
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET('/timetable/groups/{id}/choices', {
-          params: { path: { id: groupId } },
+          params: { path: { id: groupId ?? '' } },
           signal,
         }),
       ),
-    enabled: groupId !== '',
+    enabled: Boolean(groupId),
   })
 }
 
@@ -144,22 +159,26 @@ export type SubjectPick = { subjectId: string; offeredSlotId: string | null }
 
 /**
  * Saves the setup: the group first (subjects are checked against it), then each picked subject,
- * then drops the ones turned off. Afterwards everything under `['me']` is refetched, which is
- * what tells the root layout that setup is done.
+ * then drops the ones turned off, and last that the semester's subjects are answered, also with none
+ * chosen: until then the app asks. Afterwards everything under `['me']` is refetched, which is what
+ * tells the root layout that setup is done; also when it stopped halfway.
  */
 export function useSaveSetup() {
-  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({
       groupId,
       picks,
       drops,
+      answers,
     }: {
-      groupId: string
+      /** Null: it stays. A coming semester's group is kept for that semester alone. */
+      groupId: string | null
       picks: SubjectPick[]
       drops: string[]
+      /** The semester whose subjects step this was; null: it was skipped. */
+      answers: string | null
     }) => {
-      unwrap(await api.PUT('/me/settings', { body: { studyGroupId: groupId } }))
+      if (groupId) unwrap(await api.PUT('/me/settings', { body: { studyGroupId: groupId } }))
       for (const { subjectId, offeredSlotId } of picks) {
         unwrap(
           await api.PUT('/me/subjects/{subjectId}', {
@@ -171,7 +190,13 @@ export function useSaveSetup() {
       for (const subjectId of drops) {
         unwrap(await api.DELETE('/me/subjects/{subjectId}', { params: { path: { subjectId } } }))
       }
-      await queryClient.invalidateQueries({ queryKey: ['me'] })
+      if (answers)
+        unwrap(
+          await api.PUT('/me/semesters/{semesterId}/subjects-answered', {
+            params: { path: { semesterId: answers } },
+          }),
+        )
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
   })
 }

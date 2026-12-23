@@ -14,6 +14,7 @@ import { fade, springs } from '@/design/motion'
 import { loadingSequence, shapePath, type ShapeName } from '@/shared/shapes'
 import { color } from '@/theme'
 
+import { badgeText } from './badgeText'
 import { Text } from './Text'
 
 const AnimatedPath = Animated.createAnimatedComponent(Path)
@@ -107,9 +108,9 @@ export function ShapeBadge({
   )
 }
 
-/** A subject's identity: its colour and its own shape, with the short name inside. */
+/** A subject's identity: its colour and its own shape, with the short name inside (`badgeText`). */
 export function SubjectAvatar({
-  short,
+  short: name,
   tone,
   shape,
   size = 40,
@@ -122,6 +123,7 @@ export function SubjectAvatar({
   size?: number
   past?: boolean
 }) {
+  const short = badgeText(name)
   const fill = past ? color.surfaceContainerHighest : subjectColor(tone, 'container')
   const ink = past ? color.onSurfaceVariant : subjectColor(tone, 'onContainer')
   return (
