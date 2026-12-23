@@ -523,7 +523,7 @@ function OtherDaySummary({
     line = t('today.otherDay', {
       count: dayClasses.length,
       time: hhmm(first.start),
-      room: first.o.room ?? '—',
+      place: text.place(first.o.room),
     })
   } else {
     const next = nextClassFrom(classes, addDays(day, 1), 0)
@@ -538,7 +538,7 @@ function OtherDaySummary({
           when: text.relativeDay(next.date, now.date),
           time: hhmm(next.start),
           short: shortOf(next.o),
-          room: next.o.room ?? '—',
+          place: text.place(next.o.room),
         })
       : why
   }

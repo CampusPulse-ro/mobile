@@ -22,7 +22,7 @@ import {
 } from '@/shared/timetable/model'
 import { color, radius, type } from '@/theme'
 
-import { useTimetableText } from './hooks'
+import { isOnline, useTimetableText } from './hooks'
 import { openDirections, useLocationText } from './location'
 import { NumberRoll } from './NumberRoll'
 
@@ -136,7 +136,9 @@ export function DayCard({
     return (
       <Trans
         t={t}
-        i18nKey="today.card.nextLine"
+        i18nKey={
+          c.o.room && isOnline(c.o.room) ? 'today.card.nextLineOnline' : 'today.card.nextLine'
+        }
         values={{ lead, when, time: hhmm(c.start), short: shortOf(c.o), room: c.o.room ?? '—' }}
         components={{ b: <Text style={styles.bold} /> }}
       />
@@ -155,9 +157,7 @@ export function DayCard({
           {capitalise(`${text.relativeDay(next.date, now.date)} ${hhmm(next.start)}`)}
         </Text>
         <Text style={[type.titleL, styles.ink, styles.mt2]}>
-          {next.o.room
-            ? t('today.card.shortInRoom', { short: shortOf(next.o), room: next.o.room })
-            : shortOf(next.o)}
+          {shortOf(next.o) + text.place(next.o.room)}
         </Text>
         <Text style={[type.bodyL, styles.muted]}>
           {t('today.card.subjectUntil', {
@@ -209,7 +209,7 @@ export function DayCard({
       badge = number(state.until, 'min')
       announce = t('today.card.announceAt', {
         short: shortOf(c.o),
-        room: c.o.room ?? '',
+        place: text.place(c.o.room),
         time: hhmm(c.start),
       })
       main = roomBlock(c)
@@ -229,7 +229,7 @@ export function DayCard({
       badge = number(state.left, 'minLeft')
       announce = t('today.card.announceUntil', {
         short: shortOf(c.o),
-        room: c.o.room ?? '',
+        place: text.place(c.o.room),
         time: hhmm(c.end),
       })
       main = (
@@ -263,7 +263,7 @@ export function DayCard({
       badge = number(state.until, 'minFree')
       announce = t('today.card.announceAt', {
         short: shortOf(c.o),
-        room: c.o.room ?? '',
+        place: text.place(c.o.room),
         time: hhmm(c.start),
       })
       main = (

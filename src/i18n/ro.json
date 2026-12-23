@@ -34,7 +34,7 @@
     "free": "{{duration}} liber",
     "offNoClasses": "{{name}}: fără ore.",
     "weekendNoClasses": "Weekend: fără ore.",
-    "offNext": "{{why}} Următoarea: {{when}} la {{time}}, {{short}} în {{room}}.",
+    "offNext": "{{why}} Următoarea: {{when}} la {{time}}, {{short}}{{place}}.",
     "pickDay": "Alege o zi ca s-o vezi în stânga",
     "updated": "Din orarul oficial. Actualizat la {{time}}.",
     "refresh": "Reîmprospătează",
@@ -61,16 +61,16 @@
       "onlyToday": "Singura ta oră de azi",
       "lastToday": "Ultima ta oră de azi",
       "nextLine": "{{lead}} {{when}}<b>{{time}}</b> {{short}} în <b>{{room}}</b>",
+      "nextLineOnline": "{{lead}} {{when}}<b>{{time}}</b> {{short}}, <b>online</b>",
       "nothingAhead": "Nicio altă oră în următoarele săptămâni.",
-      "shortInRoom": "{{short}} în {{room}}",
       "subjectUntil": "{{subject}}, {{kind}} până la {{time}}",
       "kindTime": "{{kind}}, {{time}}",
       "kindTimeTeacher": "{{kind}}, {{time}}, cu {{teacher}}",
       "holidayIs": "{{day}} e {{name}}, fără ore",
       "progress": "Cât a trecut din oră",
       "leftSpoken": "mai sunt {{left}}",
-      "announceAt": "{{short}} în {{room}} la {{time}}",
-      "announceUntil": "{{short}} în {{room}} până la {{time}}",
+      "announceAt": "{{short}}{{place}} la {{time}}",
+      "announceUntil": "{{short}}{{place}} până la {{time}}",
       "announceNext": "următoarea oră {{when}} la {{time}}",
       "details": "Detalii: {{subject}}, {{time}}, {{room}}",
       "units": {
@@ -89,9 +89,9 @@
       "allOver_other": "Toate cele {{count}} de ore s-au terminat",
       "opensClass": "Deschide ora"
     },
-    "otherDay_one": "O oră, la {{time}} în {{room}}.",
-    "otherDay_few": "{{count}} ore, prima la {{time}} în {{room}}.",
-    "otherDay_other": "{{count}} de ore, prima la {{time}} în {{room}}.",
+    "otherDay_one": "O oră, la {{time}}{{place}}.",
+    "otherDay_few": "{{count}} ore, prima la {{time}}{{place}}.",
+    "otherDay_other": "{{count}} de ore, prima la {{time}}{{place}}.",
     "newAnnouncement": "Anunț nou",
     "moreAnnouncements_one": "Încă {{count}} nou",
     "moreAnnouncements_few": "Încă {{count}} noi",
@@ -141,9 +141,7 @@
     "until": "până la {{time}}",
     "fromTo": "{{from}}–{{to}}",
     "inRoom": "sala {{room}}",
-    "kindInRoom": "{{kind}} în {{room}}",
     "noRoom": "Fără sală încă",
-    "cellHeader": "{{time}}, sala {{room}}",
     "dayToday": "{{day}}, azi",
     "break": "Vacanță",
     "offNoClasses": "{{name}}: fără ore",
@@ -153,7 +151,12 @@
     "loadFailed": "Orarul nu a putut fi încărcat.",
     "retry": "Încearcă din nou",
     "noSemesterTitle": "Încă nu există orar pentru acest semestru",
-    "noSemesterBody": "Orarul semestrului nu a fost încă încărcat. Revino mai târziu."
+    "noSemesterBody": "Orarul semestrului nu a fost încă încărcat. Revino mai târziu.",
+    "online": "online",
+    "place": {
+      "in": " în {{room}}",
+      "online": ", online"
+    }
   },
   "location": {
     "floor": "etajul {{n}}",
@@ -1204,10 +1207,8 @@
       "lastYearMaterial": "Ce găsești acum poate fi de anul trecut",
       "facultyPage": "Pagina facultății"
     },
-    "classLine": "{{day}} {{time}}, {{kind}} în {{room}}",
-    "classLineNoRoom": "{{day}} {{time}}, {{kind}}",
-    "classNow": "Acum, {{kind}} în {{room}}, până la {{end}}",
-    "classNowNoRoom": "Acum, {{kind}}, până la {{end}}",
+    "classLine": "{{day}} {{time}}, {{kind}}{{place}}",
+    "classNow": "Acum, {{kind}}{{place}}, până la {{end}}",
     "dueLine": "{{name}}, {{when}}",
     "dueLate": "{{name}}, {{late}}",
     "search": {
@@ -1274,7 +1275,6 @@
     "empty": "Profesorul încă nu a adăugat nimic la acest curs pe Campus Virtual.",
     "upNext": "Urmează",
     "nextClasses": "Următoarele ore",
-    "classIn": "{{kind}} în {{room}}",
     "new": "Nou",
     "thisWeek": "Săptămâna asta",
     "parts": {
@@ -2048,5 +2048,90 @@
     "attempt": "Încercarea {{number}}",
     "handedIn": "Predată pe {{date}}",
     "nothing": "Nimic predat"
+  },
+  "forms": {
+    "clear": "Șterge",
+    "choose": "Alege…",
+    "chooseDate": "Alege o dată…",
+    "close": "Închide",
+    "ok": "OK",
+    "cancel": "Anulează",
+    "continue": "Continuă",
+    "number": "{{number}}.",
+    "required": "Obligatoriu",
+    "page": "Pagina {{page}}",
+    "loading": "Se încarcă întrebările…",
+    "previous": "Pagina anterioară",
+    "next": "Pagina următoare",
+    "send": "Trimite răspunsurile",
+    "sent": "Răspunsurile au fost trimise.",
+    "savedOnMove": "Răspunsurile de pe această pagină se salvează pe Campus Virtual când treci la pagina următoare sau anterioară.",
+    "lastHere": "Aceasta e ultima pagină: Campus Virtual ți-ar trimite răspunsurile dacă treci mai departe, așa că trimite-le de aici când ești gata.",
+    "refusedNoWords": "Campus Virtual nu a primit această pagină (un răspuns obligatoriu sau unul în afara limitelor). Răspunsurile tale sunt încă aici.",
+    "sendFailed": "Nu s-au putut trimite. Răspunsurile tale sunt încă aici: încearcă din nou.",
+    "unsure": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
+    "unsupported": "Aici e o întrebare pe care CampusPulse nu o poate afișa încă. Răspunde pe Campus Virtual.",
+    "problem": {
+      "required": "Răspunde la această întrebare.",
+      "answer": "Verifică acest răspuns: întrebarea nu îl primește.",
+      "tooLong": "Răspunsul este prea lung.",
+      "rows": "Răspunde la fiecare rând."
+    },
+    "refused": "Campus Virtual nu a salvat această pagină: {{reason}}",
+    "saveFailed": "Pagina nu s-a putut salva. Răspunsurile tale sunt încă aici: încearcă din nou.",
+    "notAllowed": "Campus Virtual nu mai primește răspunsuri aici.",
+    "problems_one": "O întrebare are nevoie de atenția ta.",
+    "problems_few": "{{count}} întrebări au nevoie de atenția ta.",
+    "problems_other": "{{count}} de întrebări au nevoie de atenția ta.",
+    "sendStep": {
+      "title": "Trimiți răspunsurile?",
+      "body": "Ajung la profesorul tău pe Campus Virtual.",
+      "finalTitle": "Le trimiți definitiv?",
+      "final": "După trimitere, nu mai poți schimba aceste răspunsuri.",
+      "finalHidden": "Nu le mai poți schimba după, iar Campus Virtual nu ți le va mai arăta."
+    },
+    "leave": {
+      "title": "Părăsești pagina?",
+      "body": "Ce ai schimbat pe această pagină nu e salvat încă: se salvează când treci la pagina următoare sau anterioară.",
+      "stay": "Rămâi",
+      "leave": "Pleacă",
+      "bodyOnePage": "Ce ai răspuns aici se salvează doar când trimiți."
+    }
+  },
+  "questionnaire": {
+    "loading": "Se încarcă chestionarul…",
+    "answer": "Răspunde",
+    "continue": "Continuă",
+    "inProgress": "Ai început să răspunzi: continuă de unde ai rămas.",
+    "again": "Poți răspunde din nou.",
+    "closed": "Campus Virtual nu primește răspunsuri aici acum.",
+    "yourAnswers": "Răspunsurile tale",
+    "sentOn": "Trimis {{date}}",
+    "otherText": "Răspunsul tău pentru „{{option}}”",
+    "sliderValue": "Răspunsul tău: {{value}}",
+    "review": {
+      "loading": "Se încarcă răspunsurile…",
+      "none": "Fără răspuns"
+    }
+  },
+  "feedbackActivity": {
+    "loading": "Se încarcă feedbackul…",
+    "submittedOn": "L-ai trimis pe {{date}}.",
+    "submitted": "L-ai trimis.",
+    "hidden": "Campus Virtual nu arată răspunsurile trimise, nici măcar ție.",
+    "anonymous": "Răspunsurile tale sunt anonime.",
+    "reason": {
+      "notOpen": "Nu s-a deschis încă.",
+      "closed": "S-a închis.",
+      "submitted": "L-ai trimis deja.",
+      "locked": "Este blocat.",
+      "nothingToSubmit": "Nu e nimic de răspuns.",
+      "notAllowed": "Campus Virtual nu te lasă să răspunzi.",
+      "needsCampusVirtual": "Răspunde pe Campus Virtual."
+    },
+    "range": "Un număr de la {{min}} la {{max}}.",
+    "maxLength_one": "Cel mult {{count}} caracter.",
+    "maxLength_few": "Cel mult {{count}} caractere.",
+    "maxLength_other": "Cel mult {{count}} de caractere."
   }
 }

@@ -82,9 +82,7 @@ export const ClassRow = memo(function ClassRow({
           <View style={styles.kind}>
             <Icon name={KIND_ICON[classKind(c)]} size={16} color={color.onSurfaceVariant} />
             <Text numberOfLines={1} style={[type.bodyM, styles.muted]}>
-              {c.o.room
-                ? t('timetable.kindInRoom', { kind: text.kinds(c.o.kinds), room: c.o.room })
-                : text.kinds(c.o.kinds)}
+              {text.kinds(c.o.kinds) + text.place(c.o.room)}
             </Text>
           </View>
         </View>

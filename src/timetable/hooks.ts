@@ -72,6 +72,9 @@ export function useSubjectLooks(classes: Cls[]) {
 }
 
 /** The timetable's words and dates in the UI language. */
+/** UPT writes "Online" where a room would be. */
+export const isOnline = (room: string) => /^on-?line\b/i.test(room.trim())
+
 export function useTimetableText() {
   const { t, i18n } = useTranslation()
   const format = useDateTimeFormat()
@@ -122,6 +125,9 @@ export function useTimetableText() {
     /** "Lab" in a cell */
     kindShort: (kind: ActivityKind | undefined) => t(`classKindShort.${kind ?? 'course'}`),
     calendarName: (name: CalendarName) => name[language],
+    /** Where a class is, after its kind or subject: " in A204", ", online", nothing without a room. */
+    place: (room: string | null) =>
+      !room ? '' : isOnline(room) ? t('timetable.place.online') : t('timetable.place.in', { room }),
   }
 }
 
@@ -135,7 +141,11 @@ export function useClassLabel() {
       text.kinds(c.o.kinds),
       withDay ? text.longDate(c.date) : null,
       t('timetable.fromTo', { from: hhmm(c.start), to: hhmm(c.end) }),
-      c.o.room ? t('timetable.inRoom', { room: c.o.room }) : null,
+      !c.o.room
+        ? null
+        : isOnline(c.o.room)
+          ? t('timetable.online')
+          : t('timetable.inRoom', { room: c.o.room }),
       phaseOf(c, now) === 'now'
         ? t('timetable.now')
         : phaseOf(c, now) === 'past'

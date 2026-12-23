@@ -15,6 +15,8 @@ export const TextField = forwardRef<
   TextInput,
   Omit<TextInputProps, 'style'> & {
     label: string
+    /** The question above says it already: only TalkBack hears the label. */
+    labelHidden?: boolean
     hint?: string
     error?: string | null
     /** Inside a dialog or a sheet (already a container): the box takes the next tone up. */
@@ -24,6 +26,7 @@ export const TextField = forwardRef<
 >(function TextField(
   {
     label,
+    labelHidden = false,
     hint,
     error,
     raised = false,
@@ -39,9 +42,11 @@ export const TextField = forwardRef<
   const edge = error ? color.error : focused ? color.primary : 'transparent'
   return (
     <View style={styles.wrap}>
-      <Text style={[type.labelL, styles.label]} maxFontSizeMultiplier={1.5}>
-        {label}
-      </Text>
+      {labelHidden ? null : (
+        <Text style={[type.labelL, styles.label]} maxFontSizeMultiplier={1.5}>
+          {label}
+        </Text>
+      )}
       <TextInput
         ref={ref}
         accessibilityLabel={label}
