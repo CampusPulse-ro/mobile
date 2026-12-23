@@ -2068,8 +2068,6 @@
     "savedOnMove": "Your answers on this page are saved on Campus Virtual when you go to the next or previous page.",
     "lastHere": "This is the last page: Campus Virtual would send your answers if you moved on, so send them here when you are ready.",
     "refusedNoWords": "Campus Virtual didn't take this page (an answer it requires, or one outside its limits). Your answers are still here.",
-    "sendFailed": "Couldn't send them. Your answers are still here: try again.",
-    "unsure": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice.",
     "unsupported": "There is a question here that CampusPulse can't show yet. Answer it on Campus Virtual.",
     "problem": {
       "required": "Answer this question.",
@@ -2096,7 +2094,20 @@
       "stay": "Stay",
       "leave": "Leave",
       "bodyOnePage": "What you answered here is saved only when you send it."
-    }
+    },
+    "fieldProblem": {
+      "required": "Fill this in.",
+      "answer": "Check this value: it isn't one this field takes.",
+      "tooLong": "This is too long.",
+      "rows": "Fill this in."
+    },
+    "notSent": {
+      "missing": "Campus Virtual didn't answer, and your answers aren't there so far. They're still here. If you send them again, we look first and don't send them twice.",
+      "unread": "Couldn't reach Campus Virtual, so nothing was sent. Your answers are still here: try again.",
+      "earlier": "The answers you sent before have arrived after all. These weren't sent: send them only if you want to answer again.",
+      "unknown": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice."
+    },
+    "looking": "No answer from Campus Virtual yet. Looking whether it arrived…"
   },
   "questionnaire": {
     "loading": "Loading the questionnaire…",
@@ -2133,5 +2144,107 @@
     "maxLength_one": "At most {{count}} character.",
     "maxLength_few": "At most {{count}} characters.",
     "maxLength_other": "At most {{count}} characters."
+  },
+  "attendance": {
+    "loading": "Loading the attendance…",
+    "grade": "Attendance grade",
+    "noGrade": "Nothing recorded yet",
+    "openIntro": "See the sessions around now and mark your attendance where your teacher allows it.",
+    "open": "Show sessions",
+    "openConfirm": {
+      "title": "Show the sessions?",
+      "body": "This works as in the Moodle app: a session your teacher set to mark you when you open it will mark you present."
+    },
+    "unsupported": "This attendance has something CampusPulse can't show yet: see it on Campus Virtual.",
+    "openFailed": "Couldn't open the attendance. Try again.",
+    "recordedWhileOpening": "Campus Virtual marked you present for a session in progress.",
+    "sessions": "Sessions",
+    "window": "Only the sessions from 6 hours ago to 24 hours ahead: Campus Virtual shows apps no more. All of them are on Campus Virtual.",
+    "noSessions": "No sessions in that time.",
+    "summary": {
+      "soFar": "So far",
+      "taken": "Sessions taken",
+      "ofAll": "{{taken}} of {{all}}",
+      "points": "Points",
+      "atMost": "At most possible"
+    },
+    "notice": {
+      "passwordWrong": "The password isn't right.",
+      "statusUnavailable": "That status isn't offered now.",
+      "noStatus": "Choose a status.",
+      "sharedAddress": "One mark per network address here, and CampusPulse marks everyone from its own server: mark it on Campus Virtual.",
+      "network": "Only from the campus network: CampusPulse marks from its own server, so mark it on Campus Virtual from the campus network.",
+      "closed": "Marking has closed.",
+      "unexplained": "Campus Virtual said something CampusPulse can't read: see it on Campus Virtual."
+    },
+    "hiddenByTime": "Some statuses are offered only at certain times in the session.",
+    "password": "Session password",
+    "chooseStatus": "Choose a status.",
+    "needPassword": "Enter the session's password from your teacher.",
+    "mark": "Mark attendance",
+    "markConfirm": {
+      "title": "Mark yourself “{{status}}”?",
+      "body": "For the session on {{when}}. It's recorded on Campus Virtual."
+    },
+    "marked": "Marked: {{status}}.",
+    "refused": "Campus Virtual didn't record it.",
+    "notMarkable": "This session can't be marked now.",
+    "notHere": "This session can't be marked from CampusPulse: it may be closed, or limited to the campus network (CampusPulse marks from its own server). Mark it on Campus Virtual from the campus network.",
+    "unsure": "Campus Virtual didn't answer, so we can't tell whether it was recorded. Look at the sessions again.",
+    "lookAgain": "Look again",
+    "status": "Status"
+  },
+  "database": {
+    "loading": "Loading the database…",
+    "loadingEntries": "Loading the entries…",
+    "reason": {
+      "notOpen": "It doesn't take entries yet.",
+      "closed": "It has stopped taking entries.",
+      "submitted": "You have added all the entries it takes.",
+      "locked": "It is locked.",
+      "nothingToSubmit": "There is nothing to add.",
+      "notAllowed": "Campus Virtual doesn't let you add entries here.",
+      "needsCampusVirtual": "Each entry here needs a file, a picture or a location, which CampusPulse can't send: add it on Campus Virtual."
+    },
+    "yours_one": "You have added {{count}} entry of {{max}}.",
+    "yours_few": "You have added {{count}} entries of {{max}}.",
+    "yours_other": "You have added {{count}} entries of {{max}}.",
+    "yoursNoMax_one": "You have added {{count}} entry.",
+    "yoursNoMax_few": "You have added {{count}} entries.",
+    "yoursNoMax_other": "You have added {{count}} entries.",
+    "beforeViewing_one": "Add {{count}} more entry to see everyone else's.",
+    "beforeViewing_few": "Add {{count}} more entries to see everyone else's.",
+    "beforeViewing_other": "Add {{count}} more entries to see everyone else's.",
+    "needsApproval": "Your teacher approves new entries before others see them.",
+    "add": "Add entry",
+    "addEntry": "Add entry",
+    "newEntry": "New entry",
+    "leftOut": "Added on Campus Virtual only: {{fields}}.",
+    "notAllowed": "Campus Virtual doesn't let you add this entry.",
+    "confirm": {
+      "title": "Add this entry to {{name}}?",
+      "body": "Everyone in the course will see it.",
+      "bodyApproval": "Everyone in the course will see it once your teacher approves it.",
+      "finalTitle": "Add it for good?",
+      "final": "CampusPulse can't change or remove it after; Campus Virtual can, if the database allows it."
+    },
+    "added": "Entry added.",
+    "entries": "Entries",
+    "noEntries": "No entries yet.",
+    "mine": "Yours",
+    "awaitingApproval": "Awaiting approval",
+    "leave": {
+      "title": "Discard this entry?",
+      "body": "What you wrote isn't kept.",
+      "discard": "Discard"
+    },
+    "shown": "{{shown}} of {{total}}",
+    "more": "Show more",
+    "notAdded": {
+      "missing": "Campus Virtual didn't answer, and the entry isn't there so far. What you wrote is still here. If you add it again, we look first and don't add it twice.",
+      "unread": "Couldn't reach Campus Virtual, so nothing was added. What you wrote is still here: try again.",
+      "earlier": "The entry you added before has arrived after all. This one wasn't added: add it only if you want both.",
+      "unknown": "Campus Virtual didn't answer, so we can't tell yet whether the entry was added. What you wrote is still here. If you add it again, we look first and don't add it twice."
+    }
   }
 }

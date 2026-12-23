@@ -2068,8 +2068,6 @@
     "savedOnMove": "Răspunsurile de pe această pagină se salvează pe Campus Virtual când treci la pagina următoare sau anterioară.",
     "lastHere": "Aceasta e ultima pagină: Campus Virtual ți-ar trimite răspunsurile dacă treci mai departe, așa că trimite-le de aici când ești gata.",
     "refusedNoWords": "Campus Virtual nu a primit această pagină (un răspuns obligatoriu sau unul în afara limitelor). Răspunsurile tale sunt încă aici.",
-    "sendFailed": "Nu s-au putut trimite. Răspunsurile tale sunt încă aici: încearcă din nou.",
-    "unsure": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
     "unsupported": "Aici e o întrebare pe care CampusPulse nu o poate afișa încă. Răspunde pe Campus Virtual.",
     "problem": {
       "required": "Răspunde la această întrebare.",
@@ -2096,7 +2094,20 @@
       "stay": "Rămâi",
       "leave": "Pleacă",
       "bodyOnePage": "Ce ai răspuns aici se salvează doar când trimiți."
-    }
+    },
+    "fieldProblem": {
+      "required": "Completează acest câmp.",
+      "answer": "Verifică valoarea: câmpul nu o primește.",
+      "tooLong": "E prea lung.",
+      "rows": "Completează acest câmp."
+    },
+    "notSent": {
+      "missing": "Campus Virtual nu a răspuns, iar răspunsurile tale nu au ajuns deocamdată. Sunt încă aici. Dacă le trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
+      "unread": "Nu am ajuns la Campus Virtual, așa că nu s-a trimis nimic. Răspunsurile tale sunt încă aici: încearcă din nou.",
+      "earlier": "Răspunsurile trimise mai devreme au ajuns totuși. Acestea nu s-au trimis: trimite-le doar dacă vrei să răspunzi din nou.",
+      "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori."
+    },
+    "looking": "Campus Virtual nu a răspuns încă. Verificăm dacă a ajuns…"
   },
   "questionnaire": {
     "loading": "Se încarcă chestionarul…",
@@ -2133,5 +2144,107 @@
     "maxLength_one": "Cel mult {{count}} caracter.",
     "maxLength_few": "Cel mult {{count}} caractere.",
     "maxLength_other": "Cel mult {{count}} de caractere."
+  },
+  "attendance": {
+    "loading": "Se încarcă prezența…",
+    "grade": "Nota pentru prezență",
+    "noGrade": "Nimic înregistrat încă",
+    "openIntro": "Vezi sesiunile din jurul acestui moment și marchează-ți prezența unde profesorul permite.",
+    "open": "Arată sesiunile",
+    "openConfirm": {
+      "title": "Arăți sesiunile?",
+      "body": "Funcționează ca în aplicația Moodle: o sesiune pe care profesorul a setat-o să te marcheze când o deschizi te va marca prezent."
+    },
+    "unsupported": "Această prezență are ceva ce CampusPulse nu poate afișa încă: vezi-o pe Campus Virtual.",
+    "openFailed": "Prezența nu s-a putut deschide. Încearcă din nou.",
+    "recordedWhileOpening": "Campus Virtual te-a marcat prezent la o sesiune în desfășurare.",
+    "sessions": "Sesiuni",
+    "window": "Doar sesiunile de acum 6 ore până peste 24 de ore: Campus Virtual nu arată mai mult aplicațiilor. Toate sunt pe Campus Virtual.",
+    "noSessions": "Nicio sesiune în acest interval.",
+    "summary": {
+      "soFar": "Până acum",
+      "taken": "Sesiuni consemnate",
+      "ofAll": "{{taken}} din {{all}}",
+      "points": "Puncte",
+      "atMost": "Maximum posibil"
+    },
+    "notice": {
+      "passwordWrong": "Parola nu este corectă.",
+      "statusUnavailable": "Statusul acela nu este oferit acum.",
+      "noStatus": "Alege un status.",
+      "sharedAddress": "Aici se primește o singură marcare de la aceeași adresă de rețea, iar CampusPulse marchează pe toată lumea de pe serverul său: marchează pe Campus Virtual.",
+      "network": "Doar din rețeaua campusului: CampusPulse marchează de pe serverul său, așa că marchează pe Campus Virtual din rețeaua campusului.",
+      "closed": "Marcarea s-a închis.",
+      "unexplained": "Campus Virtual a spus ceva ce CampusPulse nu poate citi: vezi pe Campus Virtual."
+    },
+    "hiddenByTime": "Unele statusuri apar doar în anumite momente ale sesiunii.",
+    "password": "Parola sesiunii",
+    "chooseStatus": "Alege un status.",
+    "needPassword": "Introdu parola sesiunii primită de la profesor.",
+    "mark": "Marchează prezența",
+    "markConfirm": {
+      "title": "Te marchezi „{{status}}”?",
+      "body": "Pentru sesiunea din {{when}}. Se înregistrează pe Campus Virtual."
+    },
+    "marked": "Marcat: {{status}}.",
+    "refused": "Campus Virtual nu a înregistrat marcarea.",
+    "notMarkable": "Această sesiune nu se mai poate marca acum.",
+    "notHere": "Această sesiune nu se poate marca din CampusPulse: poate e închisă sau limitată la rețeaua campusului (CampusPulse marchează de pe serverul său). Marchează pe Campus Virtual din rețeaua campusului.",
+    "unsure": "Campus Virtual nu a răspuns, așa că nu știm dacă s-a înregistrat. Uită-te din nou la sesiuni.",
+    "lookAgain": "Verifică din nou",
+    "status": "Status"
+  },
+  "database": {
+    "loading": "Se încarcă baza de date…",
+    "loadingEntries": "Se încarcă intrările…",
+    "reason": {
+      "notOpen": "Nu primește încă intrări.",
+      "closed": "Nu mai primește intrări.",
+      "submitted": "Ai adăugat toate intrările pe care le primește.",
+      "locked": "Este blocată.",
+      "nothingToSubmit": "Nu e nimic de adăugat.",
+      "notAllowed": "Campus Virtual nu te lasă să adaugi intrări aici.",
+      "needsCampusVirtual": "Fiecare intrare de aici are nevoie de un fișier, o imagine sau o locație, pe care CampusPulse nu le poate trimite: adaug-o pe Campus Virtual."
+    },
+    "yours_one": "Ai adăugat {{count}} intrare din {{max}}.",
+    "yours_few": "Ai adăugat {{count}} intrări din {{max}}.",
+    "yours_other": "Ai adăugat {{count}} de intrări din {{max}}.",
+    "yoursNoMax_one": "Ai adăugat {{count}} intrare.",
+    "yoursNoMax_few": "Ai adăugat {{count}} intrări.",
+    "yoursNoMax_other": "Ai adăugat {{count}} de intrări.",
+    "beforeViewing_one": "Mai adaugă {{count}} intrare ca să le vezi pe ale celorlalți.",
+    "beforeViewing_few": "Mai adaugă {{count}} intrări ca să le vezi pe ale celorlalți.",
+    "beforeViewing_other": "Mai adaugă {{count}} de intrări ca să le vezi pe ale celorlalți.",
+    "needsApproval": "Profesorul aprobă intrările noi înainte să le vadă ceilalți.",
+    "add": "Adaugă o intrare",
+    "addEntry": "Adaugă intrarea",
+    "newEntry": "Intrare nouă",
+    "leftOut": "Se adaugă doar pe Campus Virtual: {{fields}}.",
+    "notAllowed": "Campus Virtual nu te lasă să adaugi această intrare.",
+    "confirm": {
+      "title": "Adaugi intrarea în {{name}}?",
+      "body": "O vor vedea toți cei din curs.",
+      "bodyApproval": "O vor vedea toți cei din curs după ce o aprobă profesorul.",
+      "finalTitle": "O adaugi definitiv?",
+      "final": "CampusPulse nu o mai poate schimba sau șterge după; Campus Virtual poate, dacă baza de date permite."
+    },
+    "added": "Intrarea a fost adăugată.",
+    "entries": "Intrări",
+    "noEntries": "Nicio intrare încă.",
+    "mine": "A ta",
+    "awaitingApproval": "Așteaptă aprobarea",
+    "leave": {
+      "title": "Renunți la intrare?",
+      "body": "Ce ai scris nu se păstrează.",
+      "discard": "Renunță"
+    },
+    "shown": "{{shown}} din {{total}}",
+    "more": "Arată mai multe",
+    "notAdded": {
+      "missing": "Campus Virtual nu a răspuns, iar intrarea nu a ajuns deocamdată. Ce ai scris e încă aici. Dacă o adaugi din nou, verificăm întâi și nu o adăugăm de două ori.",
+      "unread": "Nu am ajuns la Campus Virtual, așa că nu s-a adăugat nimic. Ce ai scris e încă aici: încearcă din nou.",
+      "earlier": "Intrarea adăugată mai devreme a ajuns totuși. Aceasta nu s-a adăugat: adaug-o doar dacă le vrei pe amândouă.",
+      "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă intrarea s-a adăugat. Ce ai scris e încă aici. Dacă o adaugi din nou, verificăm întâi și nu o adăugăm de două ori."
+    }
   }
 }

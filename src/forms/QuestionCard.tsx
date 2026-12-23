@@ -26,6 +26,7 @@ export function QuestionCard({
   required,
   hint,
   problem,
+  field = false,
   courseId,
   children,
 }: {
@@ -35,6 +36,8 @@ export function QuestionCard({
   required: boolean
   hint?: string | null
   problem: Problem | null
+  /** A field to fill in, not a question: what's wrong is said so. */
+  field?: boolean
   courseId?: number | null
   children: ReactNode
 }) {
@@ -61,7 +64,7 @@ export function QuestionCard({
         <View style={styles.problem}>
           <Icon name="error" size={18} color={color.error} />
           <Text style={[type.bodyM, styles.error, styles.flex]}>
-            {t(`forms.problem.${problem}`)}
+            {t(field ? `forms.fieldProblem.${problem}` : `forms.problem.${problem}`)}
           </Text>
         </View>
       ) : null}
