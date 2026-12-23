@@ -127,11 +127,7 @@ export function useTimetableText() {
     calendarName: (name: CalendarName) => name[language],
     /** Where a class is, after its kind or subject: " in A204", ", online", nothing without a room. */
     place: (room: string | null) =>
-      !room
-        ? ''
-        : isOnline(room)
-          ? t('timetable.place.online')
-          : t('timetable.place.in', { room }),
+      !room ? '' : isOnline(room) ? t('timetable.place.online') : t('timetable.place.in', { room }),
   }
 }
 

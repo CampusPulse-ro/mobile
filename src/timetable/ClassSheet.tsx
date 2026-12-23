@@ -122,9 +122,7 @@ function ClassDetail({
         />
         <ListItem
           icon="locationOn"
-          headline={
-            room
-          }
+          headline={room}
           supporting={
             where && building ? (
               <View style={styles.where}>
@@ -142,12 +140,7 @@ function ClassDetail({
               </View>
             ) : undefined
           }
-          accessibilityLabel={[
-            room,
-            where,
-          ]
-            .filter(Boolean)
-            .join(', ')}
+          accessibilityLabel={[room, where].filter(Boolean).join(', ')}
         />
         <ListItem
           icon="person"
