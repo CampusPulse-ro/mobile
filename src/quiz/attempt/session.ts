@@ -4,7 +4,6 @@ import { AppState } from 'react-native'
 
 import { ApiError, mayHaveHappened } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
-import type { PickedFile } from '@/campusVirtual/api'
 
 import { quizKey, takenHere, type Quiz, type QuizAttempt } from '../api'
 import {
@@ -27,6 +26,7 @@ import {
   type AttemptSummary,
   type AttemptUpdate,
   type Finished,
+  type PickedFile,
   type Question,
 } from './api'
 import { answerOf, draftOf, isAnswered, saidIn, sameAnswer, type Draft } from './draft'
@@ -291,6 +291,9 @@ export class AttemptSession {
   get left() {
     return this.endsAt === null ? Infinity : this.endsAt - this.clock.now()
   }
+
+  /** The same as told at a tick of the screen's clock. */
+  leftAt = (_tick: number) => Math.max(0, this.left)
 
   /** Its time ran out, and it can only be handed in as it is. */
   private get inGrace() {

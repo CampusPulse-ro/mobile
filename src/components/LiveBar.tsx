@@ -47,7 +47,7 @@ export function LiveBar() {
   const inAttempt = /^\/quiz\/\d+\/attempt$/.test(pathname)
   const quiz = useRunningQuizzes().at(0) ?? null
   const ticking = quiz !== null && quiz.endsAt !== null && !inAttempt
-  const now = useSeconds(0, ticking, quiz?.timed ? 1000 : 30_000)
+  const now = useSeconds(ticking, quiz?.timed ? 1000 : 30_000)
   const spoken = useLeftSpoken()
   const snackbar = useSnackbar()
 

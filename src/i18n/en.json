@@ -2223,8 +2223,14 @@
       "about": "They weren't on Campus Virtual before the attempt ended or moved on. They stay on this phone until you remove them, so you can show them to your teacher.",
       "blank": "(left blank)",
       "someQuestion": "A question",
-      "remove": "Remove"
-    }
+      "remove": "Remove",
+      "files_one": "File that didn't get in: {{names}}",
+      "files_few": "Files that didn't get in: {{names}}",
+      "files_other": "Files that didn't get in: {{names}}"
+    },
+    "closing": "The time is almost up: everything you've answered is submitted by itself.",
+    "closingGrace": "Submit it now: the time for that is almost up.",
+    "goesAtEnd": "Your last answers go in when the time is up."
   },
   "remind": {
     "quiz": "Remind me 10 min before and when it opens",

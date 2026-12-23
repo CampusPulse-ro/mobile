@@ -12,7 +12,6 @@ import { queryClient } from '@/api/queryClient'
 import { htmlToText, sameWords } from '@/activity/html'
 import type { components } from '@/api/schema'
 import type { StagedFile } from '@/activity/assign/staging'
-import { textToHtml } from '@/html/plain'
 import { appendFiles, coursesKey, read, retryOnce } from '@/campusVirtual/api'
 import { textToHtml } from '@/html/plain'
 

@@ -2223,8 +2223,14 @@
       "about": "Nu erau pe Campus Virtual înainte ca încercarea să se încheie sau să treacă mai departe. Rămân pe acest telefon până le ștergi, ca să i le poți arăta profesorului.",
       "blank": "(lăsat gol)",
       "someQuestion": "O întrebare",
-      "remove": "Șterge"
-    }
+      "remove": "Șterge",
+      "files_one": "Fișier care nu a ajuns: {{names}}",
+      "files_few": "Fișiere care nu au ajuns: {{names}}",
+      "files_other": "Fișiere care nu au ajuns: {{names}}"
+    },
+    "closing": "Timpul e aproape gata: tot ce ai răspuns se trimite singur.",
+    "closingGrace": "Trimite-o acum: timpul pentru asta e aproape gata.",
+    "goesAtEnd": "Ultimele răspunsuri se trimit când se termină timpul."
   },
   "remind": {
     "quiz": "Amintește-mi cu 10 minute înainte și când se deschide",

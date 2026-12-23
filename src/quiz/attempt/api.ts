@@ -1,11 +1,18 @@
 import { ApiError, api, unwrap } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
-import { appendFiles, completionKey, read, type PickedFile } from '@/campusVirtual/api'
+import { appendFiles, completionKey, read } from '@/campusVirtual/api'
 
 import { quizKey, type Quiz } from '../api'
 
 type Schemas = components['schemas']
+/** A file from the phone, for an essay. */
+export interface PickedFile {
+  uri: string
+  name: string
+  mimeType: string
+  size: number | null
+}
 export type AttemptPage = Schemas['CampusVirtualQuizAttemptPage']
 export type AttemptInfo = Schemas['CampusVirtualQuizAttemptInfo']
 export type Question = Schemas['CampusVirtualQuizQuestion']
@@ -185,7 +192,8 @@ export function problemOf(error: unknown) {
     filesKept?: boolean
   }
   return {
-    type: known?.type ?? null,
+    // The contract doesn't list `campus-virtual-quiz-hand-in` yet (CampusPulse-ro/api#146).
+    type: (known?.type ?? null) as string | null,
     refusal: body.refusal ?? null,
     /** The questions it names. */
     slots:

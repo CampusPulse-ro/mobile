@@ -43,7 +43,8 @@ export function timeoutFor(request: Pick<Request, 'method' | 'url'>): number {
   const path = request.url.split(/[?#]/)[0].replace(/\/+$/, '')
   const method = request.method.toUpperCase()
   if (method === 'GET') return TIMEOUT_MS
-  if (/\/(submission|discussions|replies|attachments\/\d+)$/.test(path)) return SUBMISSION_TIMEOUT_MS
+  if (/\/(submission|discussions|replies|attachments\/\d+)$/.test(path))
+    return SUBMISSION_TIMEOUT_MS
   return path.includes('/me/campus-virtual') ? CAMPUS_VIRTUAL_TIMEOUT_MS : TIMEOUT_MS
 }
 

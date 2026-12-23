@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-/** Now, moved by `offset` (onto the server's clock), told every second (or `every` ms) while `ticking`. */
-export function useSeconds(offset: number, ticking: boolean, every = 1000) {
+/** This phone's time, told every second (or `every` ms) while `ticking`. */
+export function useSeconds(ticking: boolean, every = 1000) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!ticking) return
@@ -14,7 +14,7 @@ export function useSeconds(offset: number, ticking: boolean, every = 1000) {
       clearInterval(timer)
     }
   }, [ticking, every])
-  return now + offset
+  return now
 }
 
 const two = (n: number) => String(n).padStart(2, '0')

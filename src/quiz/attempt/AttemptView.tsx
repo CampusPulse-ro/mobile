@@ -37,7 +37,7 @@ import { countdown, useLeftSpoken, useSeconds } from './clock'
 import { isAnswered } from './draft'
 import { countsDown, type SaidAnswer } from './kept'
 import { QuizQuestion } from './QuizQuestion'
-import { closeSession, type AttemptSession, type AttemptState } from './session'
+import { closeSession, Closing, type AttemptSession, type AttemptState } from './session'
 import { UnsavedCard } from './UnsavedCard'
 
 /**
@@ -85,7 +85,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
   useEffect(
     () => () => {
       if (session.state.ended) closeSession(session)
-      else void session.flush(true)
+      else void session.flush()
     },
     [session],
   )
@@ -102,14 +102,20 @@ export function AttemptView({ session }: { session: AttemptSession }) {
   }
   useBack(back)
 
+  const closing = t(attempt.state === 'overdue' ? 'quiz.closingGrace' : 'quiz.closing')
+  /** What went wrong; or nothing did, and it is the end that comes: the answers go with it. */
+  const tell = (error: unknown, failed: string) => {
+    if (error instanceof Closing) return snackbar(closing)
+    haptic('reject')
+    snackbar(failed)
+  }
   /** Runs something that takes a moment; what went wrong is said below. */
   const run = async (what: NonNullable<typeof busy>, job: () => Promise<void>, failed: string) => {
     setBusy(what)
     try {
       await job()
-    } catch {
-      haptic('reject')
-      snackbar(failed)
+    } catch (error) {
+      tell(error, failed)
     }
     setBusy(null)
   }
@@ -160,7 +166,10 @@ export function AttemptView({ session }: { session: AttemptSession }) {
     void run(
       'summary',
       async () => {
-        setSummary(await session.summary())
+        const read = await session.summary()
+        // The end is seconds away: it can be submitted, or left to go in by itself.
+        if (!read) snackbar(closing)
+        setSummary(read)
         setView('summary')
         scroll.current?.scrollTo({ y: 0, animated: false })
       },
@@ -172,7 +181,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
     // What the map shows of the other pages; without it, only this page's questions are known.
     void session
       .summary()
-      .then(setSummary)
+      .then((read) => read && setSummary(read))
       .catch(() => undefined)
   }
   const submit = () =>
@@ -180,18 +189,21 @@ export function AttemptView({ session }: { session: AttemptSession }) {
       'submit',
       async () => {
         const result = await session.finish()
+        // A second tap: the first one is on its way, or the question has only just come up.
+        if (result === 'notYet') return
         if (result === 'done') haptic('success')
         // Changed elsewhere: the banner says so, over the answers.
         else if (result === 'changed') setView('questions')
+        else snackbar(t('quiz.essay.stillUploading'))
+        setSubmitting(0)
       },
       t('quiz.submitFailed'),
-    ).then(() => setSubmitting(0))
+    )
   const about = async (job: () => Promise<unknown>) => {
     try {
       await job()
-    } catch {
-      haptic('reject')
-      snackbar(t('quiz.actionFailed'))
+    } catch (error) {
+      tell(error, t('quiz.actionFailed'))
     }
   }
   const check = async (slot: number, job: () => Promise<unknown>) => {
@@ -244,11 +256,15 @@ export function AttemptView({ session }: { session: AttemptSession }) {
               unsaved={state.unsaved}
               onLeave={leave}
             />
-          ) : view === 'summary' && summary ? (
-            <Summary
-              summary={summary}
-              open={attempt.sequential || attempt.state === 'overdue' ? null : go}
-            />
+          ) : view === 'summary' ? (
+            summary ? (
+              <Summary
+                summary={summary}
+                open={attempt.sequential || attempt.state === 'overdue' ? null : go}
+              />
+            ) : (
+              <Text style={[type.bodyL, styles.ink]}>{closing}</Text>
+            )
           ) : (
             <>
               {secure ? (
@@ -543,11 +559,11 @@ const LAST_MINUTE = 60_000
 /** What is left of its time, in the bar: only when it is timed, or ends within the hour. */
 function useLeft(session: AttemptSession, state: AttemptState) {
   const { endsAt } = session
-  const now = useSeconds(state.offset, endsAt !== null)
+  const told = useSeconds(endsAt !== null)
   if (endsAt === null) return null
-  const left = Math.max(0, endsAt - now)
+  const left = session.leftAt(told)
   const timed = state.attempt.timed || state.attempt.state === 'overdue'
-  return countsDown({ endsAt, timed }, now) ? left : null
+  return countsDown({ endsAt: left, timed }, 0) ? left : null
 }
 
 function TimeLeft({ session, state }: { session: AttemptSession; state: AttemptState }) {
@@ -612,7 +628,7 @@ function Status({
       : save.kind === 'failed'
         ? t('quiz.saveFailed')
         : waiting > 0
-          ? t('quiz.notSavedYet')
+          ? t(session.closing ? 'quiz.goesAtEnd' : 'quiz.notSavedYet')
           : refused.size > 0
             ? t('quiz.refused.count', { count: refused.size })
             : save.kind === 'saved' && save.at !== null

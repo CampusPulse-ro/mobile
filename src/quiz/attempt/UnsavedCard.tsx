@@ -39,9 +39,16 @@ export function UnsavedCard({
               ? t('quiz.question', { number: one.number })
               : t('quiz.unsaved.someQuestion')}
           </Text>
-          <Text style={[type.bodyM, styles.ink]} selectable={!secure}>
-            {one.text || t('quiz.unsaved.blank')}
-          </Text>
+          {one.text === null ? null : (
+            <Text style={[type.bodyM, styles.ink]} selectable={!secure}>
+              {one.text || t('quiz.unsaved.blank')}
+            </Text>
+          )}
+          {one.files ? (
+            <Text style={[type.bodyM, styles.ink]}>
+              {t('quiz.unsaved.files', { count: one.files.length, names: one.files.join(', ') })}
+            </Text>
+          ) : null}
         </View>
       ))}
       {onRemove ? (

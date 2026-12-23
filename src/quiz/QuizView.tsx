@@ -17,7 +17,7 @@ import { useRelativeDue } from '@/i18n/due'
 import { useDateTimeFormat } from '@/i18n/format'
 import { color, radius, space, type } from '@/theme'
 
-import { useQuiz, watchOpening, type Quiz, type QuizAttempt } from './api'
+import { takenHere, useQuiz, watchOpening, type Quiz, type QuizAttempt } from './api'
 import { keepUnsaved, useUnsaved } from './attempt/kept'
 import { foundOver } from './attempt/session'
 import { StartDialog } from './attempt/StartDialog'
@@ -38,15 +38,10 @@ export function QuizView({ cmid, enabled, now }: { cmid: number; enabled: boolea
   const query = useQuiz(cmid, { enabled })
   const unsaved = useUnsaved(cmid)
   const quiz = query.data
-  // Read just now, and no attempt runs: there is none to lead back to.
-  const over =
-    quiz !== undefined &&
-    !query.isFetching &&
-    !query.isError &&
-    !quiz.attempts.some((a) => a.state === 'inProgress' || a.state === 'overdue')
+  // An attempt that ended meanwhile is none to lead back to.
   useEffect(() => {
-    if (over) void foundOver(cmid)
-  }, [over, cmid])
+    if (quiz) void foundOver(quiz)
+  }, [quiz])
   if (!quiz)
     return query.isError ? (
       <Banner
@@ -166,7 +161,7 @@ function AttemptCard({ quiz, now, onOpened }: { quiz: Quiz; now: number; onOpene
   const opens = quiz.opensAt ? Date.parse(quiz.opensAt) : null
   const closes = quiz.closesAt ? Date.parse(quiz.closesAt) : null
   const running = quiz.attempts.find((a) => a.state === 'inProgress' || a.state === 'overdue')
-  const inApp = quiz.attemptMode === 'inApp'
+  const inApp = takenHere(quiz)
   const router = useRouter()
   const online = useOnline()
   const [starting, setStarting] = useState(false)

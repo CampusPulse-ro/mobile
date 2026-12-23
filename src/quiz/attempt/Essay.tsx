@@ -8,7 +8,6 @@ import { addFiles, clearStage } from '@/activity/assign/staging'
 import { FileRow } from '@/activity/FileRow'
 import { htmlToText } from '@/activity/html'
 import { useAssignmentText } from '@/activity/text'
-import type { PickedFile } from '@/campusVirtual/api'
 import { Button, IconButton } from '@/components/Button'
 import { List } from '@/components/List'
 import { Text } from '@/components/Text'
@@ -18,7 +17,7 @@ import { HtmlContent } from '@/html/HtmlContent'
 import { isPlainHtml, textToHtml } from '@/html/plain'
 import { color, radius, space, type } from '@/theme'
 
-import type { Input } from './api'
+import type { Input, PickedFile } from './api'
 import { wordCount } from './draft'
 
 /**
