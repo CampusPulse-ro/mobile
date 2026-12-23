@@ -5,7 +5,13 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, FadeOut, SlideInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { isRunning, onHandInEnd, useHandIns, type HandIn } from '@/activity/assign/handIns'
+import {
+  isRunning,
+  onHandInEnd,
+  resumeHandIns,
+  useHandIns,
+  type HandIn,
+} from '@/activity/assign/handIns'
 import { useSaveJobs, type SaveJob } from '@/files/saveJobs'
 import { color, space, type } from '@/theme'
 
@@ -36,6 +42,9 @@ export function LiveBar() {
   const saves = useSaveJobs()
   const snackbar = useSnackbar()
 
+  // Signed in, at start: a hand-in the app was closed on goes on here, before its screen opens.
+  useEffect(() => resumeHandIns(), [])
+
   useEffect(
     () =>
       onHandInEnd((job) => {
@@ -43,7 +52,12 @@ export function LiveBar() {
         snackbar(
           job.step === 'done'
             ? t(job.drafts ? 'assign.send.endedDraft' : 'assign.send.endedDone', { name: job.name })
-            : t('assign.send.endedFailed', { name: job.name }),
+            : t(
+                job.failure?.kind === 'unknown'
+                  ? 'assign.send.endedUnknown'
+                  : 'assign.send.endedFailed',
+                { name: job.name },
+              ),
           {
             label: t('assign.send.view'),
             onPress: () =>
@@ -64,12 +78,14 @@ export function LiveBar() {
         ? t('assign.send.liveChecking', { name: item.name })
         : item.step === 'stopping'
           ? t('assign.send.liveStopping', { name: item.name })
-          : item.total > 0
-            ? t(item.drafts ? 'assign.send.livePercentDraft' : 'assign.send.livePercent', {
-                name: item.name,
-                percent: Math.min(100, Math.round((item.sent / item.total) * 100)),
-              })
-            : t(item.drafts ? 'assign.send.liveDraft' : 'assign.send.live', { name: item.name })
+          : item.waiting
+            ? t('assign.send.liveWaiting', { name: item.name })
+            : item.total > 0
+              ? t(item.drafts ? 'assign.send.livePercentDraft' : 'assign.send.livePercent', {
+                  name: item.name,
+                  percent: Math.min(100, Math.round((item.sent / item.total) * 100)),
+                })
+              : t(item.drafts ? 'assign.send.liveDraft' : 'assign.send.live', { name: item.name })
       : t('assign.send.liveSaving', { name: item.name, done: item.done, total: item.total })
   const first = hand ?? save ?? null
   const second = hand && save ? save : null
@@ -87,44 +103,48 @@ export function LiveBar() {
   const inTabs = segments.includes('(tabs)')
   const line = lineOf(first)
   return (
-    <Animated.View
-      entering={SlideInDown.springify().damping(30).stiffness(400)}
-      exiting={FadeOut.duration(150)}
-      style={[styles.bar, { bottom: (inTabs ? NAV_BAR : 0) + insets.bottom, minHeight: height }]}
+    // Its place is the plain view's: a view that came in with a layout animation keeps the place
+    // it came in at.
+    <View
+      style={[styles.place, { bottom: (inTabs ? NAV_BAR : 0) + insets.bottom }]}
+      pointerEvents="box-none"
     >
-      <Pressable
-        style={styles.press}
-        onPress={open}
-        accessibilityRole="button"
-        accessibilityLabel={t('assign.send.liveReturn', {
-          what: second ? `${line}. ${lineOf(second)}` : line,
-        })}
+      <Animated.View
+        entering={SlideInDown.springify().damping(30).stiffness(400)}
+        exiting={FadeOut.duration(150)}
+        style={[styles.bar, { minHeight: height }]}
       >
-        <LoadingIndicator size={28} contained={false} tint={color.primary} />
-        <View style={styles.flex}>
-          <Text style={[type.labelL, styles.ink]} numberOfLines={1}>
-            {line}
-          </Text>
-          {second ? (
-            <Animated.View entering={FadeIn}>
-              <Text style={[type.bodyS, styles.muted]} numberOfLines={1}>
-                {lineOf(second)}
-              </Text>
-            </Animated.View>
-          ) : null}
-        </View>
-        <Icon name="chevronRight" color={color.onSurfaceVariant} />
-      </Pressable>
-    </Animated.View>
+        <Pressable
+          style={styles.press}
+          onPress={open}
+          accessibilityRole="button"
+          accessibilityLabel={t('assign.send.liveReturn', {
+            what: second ? `${line}. ${lineOf(second)}` : line,
+          })}
+        >
+          <LoadingIndicator size={28} contained={false} tint={color.primary} />
+          <View style={styles.flex}>
+            <Text style={[type.labelL, styles.ink]} numberOfLines={1}>
+              {line}
+            </Text>
+            {second ? (
+              <Animated.View entering={FadeIn}>
+                <Text style={[type.bodyS, styles.muted]} numberOfLines={1}>
+                  {lineOf(second)}
+                </Text>
+              </Animated.View>
+            ) : null}
+          </View>
+          <Icon name="chevronRight" color={color.onSurfaceVariant} />
+        </Pressable>
+      </Animated.View>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
+  place: { position: 'absolute', left: 0, right: 0, zIndex: 20 },
   bar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    zIndex: 20,
     justifyContent: 'center',
     backgroundColor: color.surfaceContainerHigh,
     borderTopWidth: StyleSheet.hairlineWidth,

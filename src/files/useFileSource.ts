@@ -8,6 +8,7 @@ import { fileLink } from '@/campusVirtual/api'
 
 import {
   dropScratch,
+  filesAccount,
   isCurrent,
   keepFilesOn,
   keptCopy,
@@ -83,6 +84,7 @@ export async function fetchFile(
     link?: () => Promise<string>
   } = {},
 ): Promise<File> {
+  const account = filesAccount()
   for (let attempt = 0; ; attempt++) {
     const url = await link()
     const temp = tempFor(ref)
@@ -95,6 +97,8 @@ export async function fetchFile(
           onProgress?.(total > 0 ? Math.min(1, bytesWritten / total) : null)
         },
       })
+      // Stopped, or signed out, as the last bytes came: nothing is kept.
+      if (signal?.aborted || filesAccount() !== account) throw new Error('aborted')
       return place(ref, temp, where, courseId)
     } catch (error) {
       if (temp.exists) temp.delete()

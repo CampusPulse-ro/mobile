@@ -77,15 +77,17 @@ export function HandInSteps({ job, onStop }: { job: HandIn; onStop: () => void }
   const at = order.indexOf(job.step)
   const percent = job.total > 0 ? Math.min(100, Math.round((job.sent / job.total) * 100)) : null
   const labelOf = (step: HandInStep) =>
-    step === 'uploading'
-      ? percent !== null && job.step === 'uploading'
-        ? t('assign.send.uploadingPercent', { percent })
-        : t('assign.send.uploading')
-      : step === 'handingIn'
-        ? job.drafts
-          ? t('assign.send.savingDraft')
-          : t('assign.send.handingIn')
-        : t('assign.send.checking')
+    step === 'uploading' && job.waiting
+      ? t('assign.send.waiting')
+      : step === 'uploading'
+        ? percent !== null && job.step === 'uploading'
+          ? t('assign.send.uploadingPercent', { percent })
+          : t('assign.send.uploading')
+        : step === 'handingIn'
+          ? job.drafts
+            ? t('assign.send.savingDraft')
+            : t('assign.send.handingIn')
+          : t('assign.send.checking')
   const labels = order.map(labelOf)
   return (
     <Animated.View entering={FadeIn.duration(150)} style={styles.steps}>

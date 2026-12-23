@@ -599,7 +599,15 @@
       "endedDone": "{{name}}: handed in",
       "endedDraft": "{{name}}: draft saved",
       "endedFailed": "{{name}}: not handed in",
-      "view": "View"
+      "view": "View",
+      "waiting": "Waiting for a connection: it goes out by itself",
+      "unknown": "Campus Virtual can't be reached right now, so it isn't known yet whether it has this. The app checks again when it can. Your files are still here.",
+      "filesGone": "It didn't go out, and a file you added isn't on this phone any more. Add it again and hand in.",
+      "liveWaiting": "{{name}} waits for a connection",
+      "endedUnknown": "{{name}}: not known yet whether it was handed in",
+      "signOutTitle": "Still handing in",
+      "signOutBody": "{{names}} is still being sent. Signing out stops it, and it may not be handed in.",
+      "quoted": "“{{name}}”"
     }
   },
   "language": {

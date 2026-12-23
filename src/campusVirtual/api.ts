@@ -177,16 +177,29 @@ function readAssignment(courseId: number, assignmentId: number, signal?: AbortSi
 }
 
 /**
- * The assignment as Campus Virtual has it now (read again when the copy is older than `maxAge` ms,
- * 30 s by default): what a confirmation is built from, so it describes what is there. After a
- * write, pass 0: the copy from before it is no answer.
+ * The assignment as Campus Virtual has it now (read again when the copy is older than 30 s): what
+ * a confirmation is built from, so it describes what is there.
  */
-export function freshAssignment(courseId: number, assignmentId: number, maxAge = 30_000) {
+export function freshAssignment(courseId: number, assignmentId: number) {
   return queryClient.fetchQuery({
     queryKey: assignmentKey(courseId, assignmentId),
     queryFn: ({ signal }) => readAssignment(courseId, assignmentId, signal),
-    staleTime: maxAge,
+    staleTime: 30_000,
+    // Never the copy kept on the phone, which a cold start answers from.
+    persister: undefined,
   })
+}
+
+/**
+ * The assignment after a write: a request of its own, always. The query cache would answer with
+ * the copy kept on the phone (after a restart) or join a read that started before the write, and
+ * either says the student's work isn't there. A read under way is dropped, so it can't put the
+ * older state back.
+ */
+export async function assignmentAfterWrite(courseId: number, assignmentId: number) {
+  const next = await readAssignment(courseId, assignmentId)
+  await queryClient.cancelQueries({ queryKey: assignmentKey(courseId, assignmentId) })
+  return next
 }
 
 /** Any activity by its course module id: its kind, dates, description and Campus Virtual link. */

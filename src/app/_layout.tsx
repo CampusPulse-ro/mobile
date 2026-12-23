@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated'
 
+import { abandonHandIns } from '@/activity/assign/handIns'
 import { clearAllStages } from '@/activity/assign/staging'
 import { ApiError } from '@/api/client'
 import { forgetStoredCache, queryClient, tidyStoredCache } from '@/api/queryClient'
@@ -98,6 +99,7 @@ function Routes() {
       queryClient.clear()
       void forgetStoredCache().catch(() => undefined)
       stopAllSaving()
+      abandonHandIns()
       clearAllFiles()
       clearAllStages()
     }

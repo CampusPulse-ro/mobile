@@ -237,11 +237,15 @@ export function Actions({
       : job?.step === 'failed' && job.failure
         ? job.failure.kind === 'dropped'
           ? t('assign.send.dropped')
-          : job.failure.kind === 'notRecorded'
-            ? t('assignments.outcome.notRecorded')
-            : job.failure.kind === 'filesDiffer'
-              ? t('assignments.outcome.filesDiffer')
-              : text.failure(job.failure.error).text
+          : job.failure.kind === 'unknown'
+            ? t('assign.send.unknown')
+            : job.failure.kind === 'filesGone'
+              ? t('assign.send.filesGone')
+              : job.failure.kind === 'notRecorded'
+                ? t('assignments.outcome.notRecorded')
+                : job.failure.kind === 'filesDiffer'
+                  ? t('assignments.outcome.filesDiffer')
+                  : text.failure(job.failure.error).text
         : null
 
   const prepareGrading = async () => {
@@ -354,10 +358,13 @@ export function Actions({
     .filter((p) => p.kind !== 'nothing' && p.kind !== 'tooManyWords' && p.kind !== 'statement')
     .map(text.setProblem)
 
+  const receipt =
+    job?.step === 'done' ? <ReceiptCard job={job} onDone={() => dismissHandIn(key)} /> : null
+
   return (
     <View style={styles.section}>
       {outcomeBanner}
-      {job?.step === 'done' ? <ReceiptCard job={job} onDone={() => dismissHandIn(key)} /> : null}
+      {actions.edit ? null : receipt}
       {actions.edit ? (
         <View style={styles.section}>
           <SectionTitle>{t('assignments.edit.heading')}</SectionTitle>
@@ -421,7 +428,7 @@ export function Actions({
                   />
                 )
               })}
-              {stage.restored ? (
+              {stage.restored && !job ? (
                 <Text style={[type.bodyM, styles.muted]}>{t('assign.restored')}</Text>
               ) : null}
               {offers.map((o) => (
@@ -517,9 +524,11 @@ export function Actions({
               {jobFailure}
             </Banner>
           ) : null}
+          {/* In the steps' place, where the student is looking: the form above starts over. */}
+          {receipt}
           {sending && job ? (
             <HandInSteps job={job} onStop={() => stopHandIn(key)} />
-          ) : (
+          ) : receipt && !changed ? null : (
             <Button
               label={
                 jobFailure
@@ -542,7 +551,9 @@ export function Actions({
               </Text>
             )
           ) : !changed ? (
-            <Text style={[type.bodyS, styles.muted]}>{t('assignments.edit.noChanges')}</Text>
+            receipt ? null : (
+              <Text style={[type.bodyS, styles.muted]}>{t('assignments.edit.noChanges')}</Text>
+            )
           ) : needsStatement && !accepted ? (
             <Text style={[type.bodyS, styles.muted]}>{t('assignments.edit.acceptStatement')}</Text>
           ) : null}

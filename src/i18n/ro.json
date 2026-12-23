@@ -599,7 +599,15 @@
       "endedDone": "{{name}}: predat",
       "endedDraft": "{{name}}: ciornă salvată",
       "endedFailed": "{{name}}: nepredat",
-      "view": "Vezi"
+      "view": "Vezi",
+      "waiting": "Se așteaptă conexiunea: pleacă singură",
+      "unknown": "Campus Virtual nu răspunde acum, așa că încă nu se știe dacă a ajuns acolo. Aplicația verifică din nou când se poate. Fișierele tale sunt tot aici.",
+      "filesGone": "Nu a plecat, iar un fișier adăugat nu mai e pe acest telefon. Adaugă-l din nou și predă.",
+      "liveWaiting": "{{name}} așteaptă conexiunea",
+      "endedUnknown": "{{name}}: încă nu se știe dacă s-a predat",
+      "signOutTitle": "Încă se predă",
+      "signOutBody": "{{names}} încă se trimite. Dacă te deconectezi, se oprește și s-ar putea să nu fie predată.",
+      "quoted": "„{{name}}”"
     }
   },
   "language": {
