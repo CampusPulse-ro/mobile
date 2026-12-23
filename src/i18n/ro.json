@@ -2068,8 +2068,6 @@
     "savedOnMove": "Răspunsurile de pe această pagină se salvează pe Campus Virtual când treci la pagina următoare sau anterioară.",
     "lastHere": "Aceasta e ultima pagină: Campus Virtual ți-ar trimite răspunsurile dacă treci mai departe, așa că trimite-le de aici când ești gata.",
     "refusedNoWords": "Campus Virtual nu a primit această pagină (un răspuns obligatoriu sau unul în afara limitelor). Răspunsurile tale sunt încă aici.",
-    "sendFailed": "Nu s-au putut trimite. Răspunsurile tale sunt încă aici: încearcă din nou.",
-    "unsure": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
     "unsupported": "Aici e o întrebare pe care CampusPulse nu o poate afișa încă. Răspunde pe Campus Virtual.",
     "problem": {
       "required": "Răspunde la această întrebare.",
@@ -2102,7 +2100,14 @@
       "answer": "Verifică valoarea: câmpul nu o primește.",
       "tooLong": "E prea lung.",
       "rows": "Completează acest câmp."
-    }
+    },
+    "notSent": {
+      "missing": "Campus Virtual nu a răspuns, iar răspunsurile tale nu au ajuns deocamdată. Sunt încă aici. Dacă le trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
+      "unread": "Nu am ajuns la Campus Virtual, așa că nu s-a trimis nimic. Răspunsurile tale sunt încă aici: încearcă din nou.",
+      "earlier": "Răspunsurile trimise mai devreme au ajuns totuși. Acestea nu s-au trimis: trimite-le doar dacă vrei să răspunzi din nou.",
+      "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori."
+    },
+    "looking": "Campus Virtual nu a răspuns încă. Verificăm dacă a ajuns…"
   },
   "questionnaire": {
     "loading": "Se încarcă chestionarul…",
@@ -2216,7 +2221,6 @@
     "newEntry": "Intrare nouă",
     "leftOut": "Se adaugă doar pe Campus Virtual: {{fields}}.",
     "notAllowed": "Campus Virtual nu te lasă să adaugi această intrare.",
-    "addFailed": "Intrarea nu s-a putut adăuga. Ce ai scris e încă aici: încearcă din nou.",
     "confirm": {
       "title": "Adaugi intrarea în {{name}}?",
       "body": "O vor vedea toți cei din curs.",
@@ -2229,13 +2233,18 @@
     "noEntries": "Nicio intrare încă.",
     "mine": "A ta",
     "awaitingApproval": "Așteaptă aprobarea",
-    "unsure": "Campus Virtual nu a răspuns, așa că nu știm încă dacă intrarea s-a adăugat. Ce ai scris e încă aici. Dacă o adaugi din nou, verificăm întâi și nu o adăugăm de două ori.",
     "leave": {
       "title": "Renunți la intrare?",
       "body": "Ce ai scris nu se păstrează.",
       "discard": "Renunță"
     },
     "shown": "{{shown}} din {{total}}",
-    "more": "Arată mai multe"
+    "more": "Arată mai multe",
+    "notAdded": {
+      "missing": "Campus Virtual nu a răspuns, iar intrarea nu a ajuns deocamdată. Ce ai scris e încă aici. Dacă o adaugi din nou, verificăm întâi și nu o adăugăm de două ori.",
+      "unread": "Nu am ajuns la Campus Virtual, așa că nu s-a adăugat nimic. Ce ai scris e încă aici: încearcă din nou.",
+      "earlier": "Intrarea adăugată mai devreme a ajuns totuși. Aceasta nu s-a adăugat: adaug-o doar dacă le vrei pe amândouă.",
+      "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă intrarea s-a adăugat. Ce ai scris e încă aici. Dacă o adaugi din nou, verificăm întâi și nu o adăugăm de două ori."
+    }
   }
 }

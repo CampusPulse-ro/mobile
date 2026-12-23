@@ -8,7 +8,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { moodleText } from '@/activity/html'
-import { ApiError, mayHaveHappened } from '@/api/client'
+import { ApiError, campusVirtualRefused } from '@/api/client'
+import { sendOnce } from '@/api/once'
 import { useOnline } from '@/api/online'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
@@ -40,9 +41,11 @@ export interface Answerable<P extends AnswerPage, D> {
   /** Saves the page and moves: the page moved to. */
   save: (page: P, drafts: Drafts<D>, move: Move) => Promise<P>
   /** Saves the last page and sends it all, for good. */
-  send: (page: P, drafts: Drafts<D>) => Promise<void>
-  /** Whether it was sent, read again after no answer came. */
-  wasSent: () => Promise<boolean>
+  send: (page: P, drafts: Drafts<D>) => Promise<unknown>
+  /** What it is, and how many of the student's Campus Virtual has now: one more after a send without
+   * an answer means that it arrived (`sendOnce`). */
+  key: string
+  count: () => Promise<number>
   /** Campus Virtual shows them to the student afterwards. */
   readable: boolean
   questions: (page: P) => number[]
@@ -126,9 +129,9 @@ function PageForm<P extends AnswerPage, D>({
   const [lastHere, setLastHere] = useState(false)
   const [busy, setBusy] = useState<Move | 'send' | null>(null)
   const [step, setStep] = useState<0 | 1 | 2>(0)
+  /** Sent, no answer, and being looked for. */
+  const [looking, setLooking] = useState(false)
   const [leaving, setLeaving] = useState(false)
-  /** Sent without knowing whether it arrived: looked up before it is sent again. */
-  const [unsure, setUnsure] = useState(false)
   const scroll = useRef<KeyboardAwareScrollViewRef>(null)
   const listY = useRef(0)
   const places = useRef(new Map<number, number>())
@@ -171,7 +174,10 @@ function PageForm<P extends AnswerPage, D>({
   }
 
   const refused = (error: unknown, doing: Move | 'send') => {
-    const known = error instanceof ApiError && error.status < 500 ? error : null
+    const known =
+      error instanceof ApiError && (error.status < 500 || campusVirtualRefused(error))
+        ? error
+        : null
     const body = (known?.body ?? {}) as {
       inputProblems?: { kind?: string; questionId?: number | null }[]
       reasons?: string[]
@@ -215,22 +221,22 @@ function PageForm<P extends AnswerPage, D>({
   const send = async () => {
     setBusy('send')
     try {
-      if (!(unsure && (await kind.wasSent()))) await kind.send(page, drafts)
-      setStep(0)
-      return onSent()
-    } catch (error) {
-      if (!mayHaveHappened(error)) refused(error, 'send')
-      else {
-        // No answer: it may be sent all the same.
-        const sent = await kind.wasSent().catch(() => null)
-        if (sent) {
-          setStep(0)
-          return onSent()
-        }
-        setUnsure(sent === null)
-        fail(t(sent === null ? 'forms.unsure' : 'forms.sendFailed'))
+      const sent = await sendOnce(
+        kind.key,
+        JSON.stringify(drafts),
+        kind.count,
+        () => kind.send(page, drafts),
+        () => setLooking(true),
+      )
+      if (sent === 'done') {
+        setStep(0)
+        return onSent()
       }
+      fail(t(`forms.notSent.${sent}`))
+    } catch (error) {
+      refused(error, 'send')
     }
+    setLooking(false)
     setBusy(null)
     setStep(0)
   }
@@ -349,9 +355,11 @@ function PageForm<P extends AnswerPage, D>({
           </>
         }
       >
-        {step === 2
-          ? t(kind.readable ? 'forms.sendStep.final' : 'forms.sendStep.finalHidden')
-          : t('forms.sendStep.body')}
+        {looking
+          ? t('forms.looking')
+          : step === 2
+            ? t(kind.readable ? 'forms.sendStep.final' : 'forms.sendStep.finalHidden')
+            : t('forms.sendStep.body')}
       </Dialog>
       <Dialog
         open={leaving}

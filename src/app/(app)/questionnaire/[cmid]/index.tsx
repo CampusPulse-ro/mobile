@@ -1,5 +1,4 @@
 import { useLocalSearchParams } from 'expo-router'
-import { useRef } from 'react'
 
 import { campusVirtualUrl } from '@/config'
 import { useConnected } from '@/courses/api'
@@ -29,8 +28,6 @@ export default function QuestionnaireScreen() {
   const { connected } = useConnected()
   const questionnaire = useQuestionnaire(cmid, { enabled: connected && cmid > 0 })
   const { data } = questionnaire
-  /** How many were sent before this one: one more means that this one arrived. */
-  const before = useRef<number | null>(null)
 
   const kind: Answerable<QuestionnairePage, Draft> = {
     readable: true,
@@ -42,16 +39,12 @@ export default function QuestionnaireScreen() {
       ),
     save: (page, drafts, move) =>
       savePage(cmid, page.page, answersOf(page.questions, drafts), move),
-    send: (page, drafts) => {
-      before.current ??= data?.submissions.length ?? null
-      return submitQuestionnaire(cmid, page.page, answersOf(page.questions, drafts))
-    },
-    wasSent: async () => {
+    send: (page, drafts) => submitQuestionnaire(cmid, page.page, answersOf(page.questions, drafts)),
+    key: `questionnaire-${cmid}`,
+    count: async () => {
       const now = await readQuestionnaire(cmid)
-      if (before.current === null) throw new Error('nothing to compare with')
-      const sent = now.submissions.length > before.current
-      if (sent) keep(now)
-      return sent
+      keep(now)
+      return now.submissions.length
     },
     notice: (page) => page.notice,
     numbered: (page, number) =>

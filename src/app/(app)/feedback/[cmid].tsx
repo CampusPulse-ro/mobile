@@ -1,5 +1,4 @@
 import { useLocalSearchParams } from 'expo-router'
-import { useRef } from 'react'
 
 import { campusVirtualUrl } from '@/config'
 import { useConnected } from '@/courses/api'
@@ -26,8 +25,6 @@ export default function FeedbackScreen() {
   const { connected } = useConnected()
   const feedback = useFeedback(cmid, { enabled: connected && cmid > 0 })
   const { data } = feedback
-  /** When it was last submitted before this time ("" = never): a later one means it arrived. */
-  const before = useRef<string | null>(null)
 
   const kind: Answerable<FeedbackPage, Draft> = {
     readable: false,
@@ -38,17 +35,13 @@ export default function FeedbackScreen() {
         .filter((item) => item.required && !isAnswered(item, drafts[item.id]))
         .map((item) => item.id),
     save: (page, drafts, move) => savePage(cmid, page.page, answersOf(page.items, drafts), move),
-    send: (page, drafts) => {
-      if (data) before.current ??= data.submitted ? (data.submittedAt ?? 'before') : ''
-      return submitFeedback(cmid, page.page, answersOf(page.items, drafts))
-    },
-    wasSent: async () => {
+    send: (page, drafts) => submitFeedback(cmid, page.page, answersOf(page.items, drafts)),
+    key: `feedback-${cmid}`,
+    // Campus Virtual says only when it was last submitted: a later time is one more.
+    count: async () => {
       const now = await readFeedback(cmid)
-      if (before.current === null) throw new Error('nothing to compare with')
-      const sent =
-        now.submitted && (before.current === '' || (now.submittedAt ?? '') > before.current)
-      if (sent) keep(now)
-      return sent
+      keep(now)
+      return now.submitted ? Math.max(1, Date.parse(now.submittedAt ?? '') || 1) : 0
     },
     render: (page, id, field) => (
       <FeedbackQuestion

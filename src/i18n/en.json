@@ -2068,8 +2068,6 @@
     "savedOnMove": "Your answers on this page are saved on Campus Virtual when you go to the next or previous page.",
     "lastHere": "This is the last page: Campus Virtual would send your answers if you moved on, so send them here when you are ready.",
     "refusedNoWords": "Campus Virtual didn't take this page (an answer it requires, or one outside its limits). Your answers are still here.",
-    "sendFailed": "Couldn't send them. Your answers are still here: try again.",
-    "unsure": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice.",
     "unsupported": "There is a question here that CampusPulse can't show yet. Answer it on Campus Virtual.",
     "problem": {
       "required": "Answer this question.",
@@ -2102,7 +2100,14 @@
       "answer": "Check this value: it isn't one this field takes.",
       "tooLong": "This is too long.",
       "rows": "Fill this in."
-    }
+    },
+    "notSent": {
+      "missing": "Campus Virtual didn't answer, and your answers aren't there so far. They're still here. If you send them again, we look first and don't send them twice.",
+      "unread": "Couldn't reach Campus Virtual, so nothing was sent. Your answers are still here: try again.",
+      "earlier": "The answers you sent before have arrived after all. These weren't sent: send them only if you want to answer again.",
+      "unknown": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice."
+    },
+    "looking": "No answer from Campus Virtual yet. Looking whether it arrived…"
   },
   "questionnaire": {
     "loading": "Loading the questionnaire…",
@@ -2216,7 +2221,6 @@
     "newEntry": "New entry",
     "leftOut": "Added on Campus Virtual only: {{fields}}.",
     "notAllowed": "Campus Virtual doesn't let you add this entry.",
-    "addFailed": "Couldn't add the entry. What you wrote is still here: try again.",
     "confirm": {
       "title": "Add this entry to {{name}}?",
       "body": "Everyone in the course will see it.",
@@ -2229,13 +2233,18 @@
     "noEntries": "No entries yet.",
     "mine": "Yours",
     "awaitingApproval": "Awaiting approval",
-    "unsure": "Campus Virtual didn't answer, so we can't tell yet whether the entry was added. What you wrote is still here. If you add it again, we look first and don't add it twice.",
     "leave": {
       "title": "Discard this entry?",
       "body": "What you wrote isn't kept.",
       "discard": "Discard"
     },
     "shown": "{{shown}} of {{total}}",
-    "more": "Show more"
+    "more": "Show more",
+    "notAdded": {
+      "missing": "Campus Virtual didn't answer, and the entry isn't there so far. What you wrote is still here. If you add it again, we look first and don't add it twice.",
+      "unread": "Couldn't reach Campus Virtual, so nothing was added. What you wrote is still here: try again.",
+      "earlier": "The entry you added before has arrived after all. This one wasn't added: add it only if you want both.",
+      "unknown": "Campus Virtual didn't answer, so we can't tell yet whether the entry was added. What you wrote is still here. If you add it again, we look first and don't add it twice."
+    }
   }
 }

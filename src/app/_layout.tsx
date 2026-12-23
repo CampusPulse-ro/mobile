@@ -10,6 +10,7 @@ import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated'
 
 import { abandonHandIns } from '@/activity/assign/handIns'
 import { clearAllStages } from '@/activity/assign/staging'
+import { forgetSends } from '@/api/once'
 import { ApiError } from '@/api/client'
 import { forgetStoredCache, queryClient, tidyStoredCache } from '@/api/queryClient'
 import { loadSession, signOut, useSession } from '@/auth'
@@ -107,6 +108,7 @@ function Routes() {
       clearAllFiles()
       clearAllStages()
       forgetPosting()
+      forgetSends()
       forgetOutbox()
       forgetRemindOff()
       forgetSeenGrades()

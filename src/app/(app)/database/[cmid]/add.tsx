@@ -9,7 +9,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { moodleText } from '@/activity/html'
-import { ApiError, mayHaveHappened } from '@/api/client'
+import { ApiError } from '@/api/client'
+import { sendOnce } from '@/api/once'
 import { useOnline } from '@/api/online'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
@@ -63,11 +64,9 @@ export default function AddEntryScreen() {
   const [failure, setFailure] = useState<string | null>(null)
   const [step, setStep] = useState<0 | 1 | 2>(0)
   const [busy, setBusy] = useState(false)
+  /** Sent, no answer, and being looked for. */
+  const [looking, setLooking] = useState(false)
   const [leaving, setLeaving] = useState(false)
-  /** Sent without knowing whether it arrived: looked up before it is sent again. */
-  const [unsure, setUnsure] = useState(false)
-  /** How many the student had before this one: one more means that this one arrived. */
-  const before = useRef<number | null>(null)
   const scroll = useRef<KeyboardAwareScrollViewRef>(null)
   const places = useRef(new Map<number, number>())
   const listY = useRef(0)
@@ -134,15 +133,8 @@ export default function AddEntryScreen() {
     )
   }
 
-  /** Whether the entry is there, read again after no answer came. */
-  const arrived = async () => {
-    const now = await readDatabase(cmid)
-    if (before.current === null) throw new Error('nothing to compare with')
-    return now.myEntries > before.current
-  }
   const add = async () => {
     if (!data) return
-    before.current ??= data.myEntries
     const values = fields.flatMap((field): ValueInput[] => {
       const draft = drafts[field.id]
       if (!draft || !isFilled(draft)) return []
@@ -153,24 +145,26 @@ export default function AddEntryScreen() {
       ]
     })
     setBusy(true)
-    const done = () => {
-      haptic('success')
-      snackbar(t('database.added'))
-      added(data)
-      router.back()
-    }
     try {
-      if (!(unsure && (await arrived()))) await addEntry(cmid, values)
-      return done()
-    } catch (error) {
-      if (!mayHaveHappened(error)) refused(error)
-      else {
-        const there = await arrived().catch(() => null)
-        if (there) return done()
-        setUnsure(there === null)
-        fail(t(there === null ? 'database.unsure' : 'database.addFailed'))
+      const sent = await sendOnce(
+        `database-${cmid}`,
+        JSON.stringify(values),
+        async () => (await readDatabase(cmid)).myEntries,
+        () => addEntry(cmid, values),
+        () => setLooking(true),
+      )
+      // Also when it is an earlier one that arrived: the list has it now.
+      if (sent === 'done' || sent === 'earlier') added(data)
+      if (sent === 'done') {
+        haptic('success')
+        snackbar(t('database.added'))
+        return router.back()
       }
+      fail(t(`database.notAdded.${sent}`))
+    } catch (error) {
+      refused(error)
     }
+    setLooking(false)
     setBusy(false)
     setStep(0)
   }
@@ -271,9 +265,11 @@ export default function AddEntryScreen() {
           </>
         }
       >
-        {step === 2
-          ? t('database.confirm.final')
-          : t(data?.needsApproval ? 'database.confirm.bodyApproval' : 'database.confirm.body')}
+        {looking
+          ? t('forms.looking')
+          : step === 2
+            ? t('database.confirm.final')
+            : t(data?.needsApproval ? 'database.confirm.bodyApproval' : 'database.confirm.body')}
       </Dialog>
       <Dialog
         open={leaving}

@@ -13,6 +13,7 @@ import {
 import { pickFrom, type Source } from '@/activity/assign/sources'
 import { useAssignmentText } from '@/activity/text'
 import { ApiError, campusVirtualRefused, mayHaveHappened } from '@/api/client'
+import { LOOK_AFTER, wait } from '@/api/once'
 import { useOnline } from '@/api/online'
 import { haptic } from '@/design/haptics'
 
@@ -30,10 +31,6 @@ function refusalOf(error: unknown): string | null {
   if (body.inputProblems?.length) return body.inputProblems.map((p) => p.name ?? p.kind).join(', ')
   return body.detail ?? null
 }
-
-/** When to look for a post that had no answer (ms, each after the look before it). */
-const LOOK_AFTER = [1500, 4000, 8000]
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /** Posts sent without an answer and not found yet, by what they answer; outlives the screen. */
 const unanswered = new Map<string, { draft: Draft; look: () => Promise<unknown> }>()
