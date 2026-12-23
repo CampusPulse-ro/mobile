@@ -586,9 +586,6 @@
       "cvHas_one": "Campus Virtual has {{count}} file",
       "cvHas_few": "Campus Virtual has {{count}} files",
       "cvHas_other": "Campus Virtual has {{count}} files",
-      "cvHasText_one": "Campus Virtual has your text, {{count}} word",
-      "cvHasText_few": "Campus Virtual has your text, {{count}} words",
-      "cvHasText_other": "Campus Virtual has your text, {{count}} words",
       "receiptTitle": "CampusPulse receipt",
       "receiptAssignment": "Assignment: {{name}}",
       "receiptText_one": "and your text, {{count}} word",
@@ -618,9 +615,9 @@
       "filesGone": "It didn't go out, and a file you added isn't on this phone any more. Add it again and hand in.",
       "liveWaiting": "{{name}} waits for a connection",
       "endedUnknown": "{{name}}: not known yet whether it was handed in",
-      "signOutTitle": "Still handing in",
-      "signOutBody": "{{names}} is still being sent. Signing out stops it, and it may not be handed in.",
-      "quoted": "“{{name}}”",
+      "cvHasText_one": "Campus Virtual has your text, {{count}} word",
+      "cvHasText_few": "Campus Virtual has your text, {{count}} words",
+      "cvHasText_other": "Campus Virtual has your text, {{count}} words",
       "leftover": "What you added or changed after it went out isn't in it. It's still here: send it again to hand that in too.",
       "differs": "The connection dropped, and Campus Virtual has something else than what you sent. The page shows what's there now, and what you added is still here."
     },
@@ -673,7 +670,7 @@
     "unofficial": "CampusPulse is a student project, not an official UPT app.",
     "notice": {
       "accountGone": "Your account was deleted, so you've been signed out.",
-      "expired": "Your session expired. Sign in again.",
+      "expired": "Your session has expired. Sign in again: anything you hadn't sent is still here.",
       "uptUnlinked": "Your UPT account was unlinked from your CampusPulse account. Continue with UPT to reconnect it, or sign in with your email."
     },
     "account": "Account",
@@ -738,7 +735,20 @@
     "continueWithEmail": "Continue with email",
     "emailWhy": "With email you get your timetable and your own deadlines; you can link UPT any time.",
     "uptWaiting": "Finish signing in in the Microsoft window. Closed it? Select Continue with UPT again.",
-    "privacy": "Privacy policy"
+    "privacy": "Privacy policy",
+    "leaving": {
+      "title": "Sign out and lose this?",
+      "body": "It isn't on Campus Virtual yet, and signing out removes it from this device.",
+      "handIn": "Your work for “{{name}}”, not handed in yet",
+      "handInUnnamed": "Your work for an assignment, not handed in yet",
+      "messages_one": "{{count}} message not sent yet",
+      "messages_few": "{{count}} messages not sent yet",
+      "messages_other": "{{count}} messages not sent yet",
+      "drafts_one": "{{count}} message or post you started",
+      "drafts_few": "{{count}} messages or posts you started",
+      "drafts_other": "{{count}} messages or posts you started",
+      "stay": "Stay"
+    }
   },
   "account": {
     "loading": "Loading your account…",

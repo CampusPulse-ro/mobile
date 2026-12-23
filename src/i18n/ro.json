@@ -586,9 +586,6 @@
       "cvHas_one": "Campus Virtual are {{count}} fișier",
       "cvHas_few": "Campus Virtual are {{count}} fișiere",
       "cvHas_other": "Campus Virtual are {{count}} de fișiere",
-      "cvHasText_one": "Campus Virtual are textul tău, {{count}} cuvânt",
-      "cvHasText_few": "Campus Virtual are textul tău, {{count}} cuvinte",
-      "cvHasText_other": "Campus Virtual are textul tău, {{count}} de cuvinte",
       "receiptTitle": "Confirmare CampusPulse",
       "receiptAssignment": "Temă: {{name}}",
       "receiptText_one": "și textul tău, {{count}} cuvânt",
@@ -618,9 +615,9 @@
       "filesGone": "Nu a plecat, iar un fișier adăugat nu mai e pe acest telefon. Adaugă-l din nou și predă.",
       "liveWaiting": "{{name}} așteaptă conexiunea",
       "endedUnknown": "{{name}}: încă nu se știe dacă s-a predat",
-      "signOutTitle": "Încă se predă",
-      "signOutBody": "{{names}} încă se trimite. Dacă te deconectezi, se oprește și s-ar putea să nu fie predată.",
-      "quoted": "„{{name}}”",
+      "cvHasText_one": "Campus Virtual are textul tău, {{count}} cuvânt",
+      "cvHasText_few": "Campus Virtual are textul tău, {{count}} cuvinte",
+      "cvHasText_other": "Campus Virtual are textul tău, {{count}} de cuvinte",
       "leftover": "Ce ai adăugat sau ai schimbat după ce a plecat nu e inclus. E încă aici: trimite din nou ca să predai și asta.",
       "differs": "Conexiunea s-a întrerupt, iar pe Campus Virtual e altceva decât ai trimis. Pagina arată ce e acolo acum, iar ce ai adăugat e tot aici."
     },
@@ -673,7 +670,7 @@
     "unofficial": "CampusPulse este un proiect studențesc, nu o aplicație oficială UPT.",
     "notice": {
       "accountGone": "Contul tău a fost șters, așa că ai fost deconectat.",
-      "expired": "Sesiunea a expirat. Conectează-te din nou.",
+      "expired": "Sesiunea a expirat. Conectează-te din nou: ce nu ai trimis încă e tot aici.",
       "uptUnlinked": "Contul tău UPT a fost dezasociat de contul CampusPulse. Continuă cu UPT ca să-l reconectezi sau conectează-te cu emailul."
     },
     "account": "Cont",
@@ -738,7 +735,20 @@
     "continueWithEmail": "Continuă cu emailul",
     "emailWhy": "Cu emailul ai orarul și termenele tale; poți asocia contul UPT oricând.",
     "uptWaiting": "Termină conectarea în fereastra Microsoft. Ai închis-o? Apasă din nou Continuă cu UPT.",
-    "privacy": "Politica de confidențialitate"
+    "privacy": "Politica de confidențialitate",
+    "leaving": {
+      "title": "Te deconectezi și pierzi asta?",
+      "body": "Nu a ajuns încă pe Campus Virtual, iar deconectarea șterge totul de pe acest dispozitiv.",
+      "handIn": "Ce ai pregătit pentru „{{name}}”, încă nepredat",
+      "handInUnnamed": "Ce ai pregătit pentru o temă, încă nepredat",
+      "messages_one": "{{count}} mesaj netrimis încă",
+      "messages_few": "{{count}} mesaje netrimise încă",
+      "messages_other": "{{count}} de mesaje netrimise încă",
+      "drafts_one": "{{count}} mesaj sau postare pe care ai început-o",
+      "drafts_few": "{{count}} mesaje sau postări pe care le-ai început",
+      "drafts_other": "{{count}} de mesaje sau postări pe care le-ai început",
+      "stay": "Rămân"
+    }
   },
   "account": {
     "loading": "Se încarcă contul…",
