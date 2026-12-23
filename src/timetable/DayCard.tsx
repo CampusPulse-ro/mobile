@@ -70,7 +70,8 @@ export function DayCard({
   const press = usePress()
 
   const amount = (minutes: number, unit: Unit) => {
-    if (minutes < 100) return { big: minutes, unit: t(`today.card.units.${unit}`) }
+    if (minutes < 100)
+      return { big: minutes, unit: t(`today.card.units.${unit}`, { count: minutes }) }
     const rest = minutes % 60
     return {
       big: Math.floor(minutes / 60),
