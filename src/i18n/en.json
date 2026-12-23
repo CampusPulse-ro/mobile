@@ -648,7 +648,11 @@
       "byYou": "You've submitted it.",
       "waiting_one": "It waits for {{count}} more member of the group to submit it.",
       "waiting_few": "It waits for {{count}} more members of the group to submit it.",
-      "waiting_other": "It waits for {{count}} more members of the group to submit it."
+      "waiting_other": "It waits for {{count}} more members of the group to submit it.",
+      "waitingYou": "It only waits for you to submit it.",
+      "waitingYouAnd_one": "It waits for you and {{count}} more member of the group to submit it.",
+      "waitingYouAnd_few": "It waits for you and {{count}} more members of the group to submit it.",
+      "waitingYouAnd_other": "It waits for you and {{count}} more members of the group to submit it."
     }
   },
   "language": {

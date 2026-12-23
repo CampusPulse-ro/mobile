@@ -648,7 +648,11 @@
       "byYou": "Tu ai trimis-o.",
       "waiting_one": "Mai trebuie să o trimită {{count}} membru al grupului.",
       "waiting_few": "Mai trebuie să o trimită {{count}} membri ai grupului.",
-      "waiting_other": "Mai trebuie să o trimită {{count}} de membri ai grupului."
+      "waiting_other": "Mai trebuie să o trimită {{count}} de membri ai grupului.",
+      "waitingYou": "Mai trebuie să o trimiți doar tu.",
+      "waitingYouAnd_one": "Mai trebuie să o trimiți tu și încă {{count}} membru al grupului.",
+      "waitingYouAnd_few": "Mai trebuie să o trimiți tu și încă {{count}} membri ai grupului.",
+      "waitingYouAnd_other": "Mai trebuie să o trimiți tu și încă {{count}} de membri ai grupului."
     }
   },
   "language": {

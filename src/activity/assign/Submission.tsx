@@ -51,7 +51,11 @@ export function Submission({ detail, now }: { detail: CvAssignmentDetail; now: n
         ) : null}
         {group && group.waitingFor > 0 ? (
           <Text style={[type.bodyM, styles.ink]}>
-            {t('assign.group.waiting', { count: group.waitingFor })}
+            {group.submittedByYou
+              ? t('assign.group.waiting', { count: group.waitingFor })
+              : group.waitingFor === 1
+                ? t('assign.group.waitingYou')
+                : t('assign.group.waitingYouAnd', { count: group.waitingFor - 1 })}
           </Text>
         ) : null}
         {started && modifiedAt !== null ? (
