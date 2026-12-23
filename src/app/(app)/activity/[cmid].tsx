@@ -34,6 +34,7 @@ import { campusVirtualUrl } from '@/config'
 import { useLandingFade } from '@/flight/FlightHost'
 import { useFlightScreen } from '@/flight/useFlightScreen'
 import { ForumView } from '@/forums/ForumView'
+import { QuizView } from '@/quiz/QuizView'
 import { color, space, type } from '@/theme'
 import { useNow } from '@/timetable/classes'
 
@@ -166,6 +167,8 @@ export default function ActivityScreen() {
           <AssignmentView info={info} cvUrl={cvUrl} now={now} />
         ) : modName === 'forum' && cmid !== null ? (
           <ForumView cmid={cmid} enabled={info.connected} now={now} />
+        ) : modName === 'quiz' && cmid !== null ? (
+          <QuizView cmid={cmid} enabled={info.connected} now={now} />
         ) : activity.data || deadline ? (
           <CvOnlyCard modName={modName} cvUrl={cvUrl} />
         ) : null}

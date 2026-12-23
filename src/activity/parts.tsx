@@ -145,14 +145,16 @@ export function DueLine({
   const text = useAssignmentText()
   // Not on the timeline (further than it reaches, or done): the activity's own dates.
   const own = mainDate(activity?.dates ?? [], now)
-  const due = ms(assignment?.assignment.dueAt) ?? deadline?.dueAt ?? own?.at ?? null
+  // What hasn't opened says when it does, whatever the timeline has for it (when it closes).
+  const opening = !assignment && own?.word === 'open' && own.at > now ? own : null
+  const due = ms(assignment?.assignment.dueAt) ?? opening?.at ?? deadline?.dueAt ?? own?.at ?? null
   if (due === null || Number.isNaN(due)) return null
   const extension = ms(assignment?.submission.extensionDueAt)
   const extended = extension !== null && extension > due
   const dueAt = extended ? extension : due
   const word: EventWord = assignment
     ? 'due'
-    : deadline
+    : deadline && !opening
       ? eventWordOf(deadline.eventType)
       : (own?.word ?? 'due')
   const past = dueAt < now

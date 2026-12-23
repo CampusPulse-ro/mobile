@@ -23,6 +23,7 @@ import { loadSavedLanguage } from '@/i18n'
 import { forgetOutbox } from '@/messages/outbox'
 import { usePushes } from '@/notifications/usePushes'
 import { makeChannels, registerForPush } from '@/push'
+import { forgetRemindOff } from '@/quiz/RemindSwitch'
 import { color } from '@/theme'
 import { useSettings } from '@/timetable'
 
@@ -106,6 +107,7 @@ function Routes() {
       clearAllStages()
       forgetPosting()
       forgetOutbox()
+      forgetRemindOff()
     }
   }, [status])
 
