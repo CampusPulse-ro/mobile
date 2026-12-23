@@ -1,8 +1,9 @@
-import { QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { DarkTheme, Stack, ThemeProvider, useRouter } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
@@ -13,17 +14,25 @@ import { clearAllStages } from '@/activity/assign/staging'
 import { forgetSends } from '@/api/once'
 import { ApiError } from '@/api/client'
 import { forgetStoredCache, queryClient, tidyStoredCache } from '@/api/queryClient'
-import { loadSession, signOut, useSession } from '@/auth'
+import {
+  forgetStudentWith,
+  loadSession,
+  onSessionEnd,
+  signOut,
+  useSession,
+  workOwner,
+} from '@/auth'
 import { ConnectingAfterUpt } from '@/campusVirtual/ConnectingAfterUpt'
 import { SnackbarProvider } from '@/components/Snackbar'
 import { stopAllSaving } from '@/files/saveJobs'
 import { clearAllFiles, tidyFiles } from '@/files/store'
 import { FlightHost } from '@/flight/FlightHost'
+import { forgetKept } from '@/forms/kept'
 import { forgetPosting } from '@/forums/usePosting'
 import { loadSavedLanguage } from '@/i18n'
 import { forgetOutbox } from '@/messages/outbox'
 import { usePushes } from '@/notifications/usePushes'
-import { makeChannels, registerForPush } from '@/push'
+import { finishLeavingPush, leavePush, makeChannels, registerForPush } from '@/push'
 import { forgetSeenGrades } from '@/activity/assign/Feedback'
 import { forgetRemindOff } from '@/quiz/RemindSwitch'
 import { color } from '@/theme'
@@ -43,6 +52,33 @@ const theme = {
   },
 }
 
+/** What the app keeps of the student's data: it can all be loaded again. */
+async function forgetData() {
+  queryClient.clear()
+  stopAllSaving()
+  clearAllFiles()
+  forgetRemindOff()
+  forgetSeenGrades()
+  await forgetStoredCache().catch(() => undefined)
+}
+
+/** What the student wrote or added and that isn't on Campus Virtual: nothing else has it. */
+function forgetUnsent() {
+  abandonHandIns()
+  clearAllStages()
+  forgetPosting()
+  forgetSends()
+  forgetKept()
+  forgetOutbox()
+}
+
+// Someone else signs in on this phone: nothing of the one before is left.
+forgetStudentWith(async () => {
+  forgetUnsent()
+  await forgetData()
+})
+onSessionEnd(() => void leavePush())
+
 export default function RootLayout() {
   const [ready, setReady] = useState(false)
 
@@ -51,12 +87,19 @@ export default function RootLayout() {
     const timeout = new Promise<void>((resolve) => setTimeout(resolve, 1500))
     void Promise.race([loadSavedLanguage(), timeout]).finally(() => setReady(true))
     void loadSession()
+    void finishLeavingPush()
+    const stop = onlineManager.subscribe((online) => {
+      if (online) void finishLeavingPush()
+    })
     // Old or expired rows of the stored cache and kept files, off the startup path.
     const tidy = setTimeout(() => {
       void tidyStoredCache().catch(() => undefined)
       tidyFiles()
     }, 5000)
-    return () => clearTimeout(tidy)
+    return () => {
+      stop()
+      clearTimeout(tidy)
+    }
   }, [])
 
   // Keep the splash up until the saved language is applied: rendering earlier would
@@ -88,7 +131,7 @@ export default function RootLayout() {
  * the tabs. The splash stays up until that is known.
  */
 function Routes() {
-  const { status } = useSession()
+  const { status, unread } = useSession()
   const signedIn = status === 'signedIn'
   const settings = useSettings({ enabled: signedIn })
 
@@ -98,22 +141,15 @@ function Routes() {
     if (accountGone) void signOut('accountGone')
   }, [accountGone])
 
-  // Signed out: forget every cached response and every file of the previous student.
+  // Signed out: forget every cached response and every file of the student who left. What they
+  // hadn't sent goes too, unless the session ended by itself and it is still theirs.
   useEffect(() => {
-    if (status === 'signedOut') {
-      queryClient.clear()
-      void forgetStoredCache().catch(() => undefined)
-      stopAllSaving()
-      abandonHandIns()
-      clearAllFiles()
-      clearAllStages()
-      forgetPosting()
-      forgetSends()
-      forgetOutbox()
-      forgetRemindOff()
-      forgetSeenGrades()
-    }
-  }, [status])
+    if (status !== 'signedOut' || unread) return
+    void forgetData()
+    void workOwner().then((owner) => {
+      if (owner === null) forgetUnsent()
+    })
+  }, [status, unread])
 
   // A settings request that failed (offline) still opens the tabs, which show their own errors.
   const needsSetup = signedIn && settings.isSuccess && !settings.data.studyGroup
@@ -152,12 +188,14 @@ function Routes() {
 
   usePushes(phase === 'app')
 
-  // Keep this phone's push token fresh at our API on every launch, once notifications are allowed.
+  // Keep this phone's push token and language fresh at our API: on every launch, once notifications
+  // are allowed, and when the student changes the language.
+  const { language } = useTranslation().i18n
   useEffect(() => {
     if (phase !== 'app') return
     void makeChannels().catch(() => undefined)
     void registerForPush({ ask: false }).catch(() => undefined)
-  }, [phase])
+  }, [phase, language])
 
   if (!started && phase === 'loading') return null
 

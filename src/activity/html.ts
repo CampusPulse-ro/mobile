@@ -22,11 +22,15 @@ export function htmlToText(html: string): string {
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<li[^>]*>/gi, '• ')
       .replace(/<\/(p|div|li|h[1-6]|tr|blockquote|pre)>/gi, '\n')
-      .replace(/<[^>]+>/g, ''),
+      .replace(/<[^>]+>/g, '')
+      // Spaces before the text aren't shown; those kept as &nbsp; are (code's indentation).
+      .replace(/^[ \t\n]+/, ''),
   )
-    .replace(/[ \t ]+\n/g, '\n')
+    .replace(/[ \t\u00a0]+\n/g, '\n')
+    .replace(/\u00a0/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
-    .trim()
+    .replace(/^\n+/, '')
+    .trimEnd()
 }
 
 /**
@@ -42,6 +46,17 @@ export function sameWords(a: string, b: string): boolean {
 export function sameText(a: string, b: string): boolean {
   const even = (text: string) => text.replace(/\s+/g, ' ').trim()
   return even(a) === even(b)
+}
+
+/**
+ * After an edit without an answer: was it made? `then` is what the post says now. Null when it can't
+ * be told: neither text, but Campus Virtual changes some signs (a smiley), and the words are the same
+ * in both.
+ */
+export function wasEdited(then: string, from: string, to: string): boolean | null {
+  if (sameText(then, to)) return true
+  if (sameText(then, from)) return false
+  return sameWords(from, to) ? null : sameWords(then, to)
 }
 
 /** A Moodle string or warning (HTML, sometimes escaped twice) as one line of plain text. */

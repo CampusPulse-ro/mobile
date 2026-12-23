@@ -162,6 +162,21 @@ export function useStage(key: string): Stage {
   )
 }
 
+/** Every stage on this phone, by its key. */
+export function allStages(): [string, Stage][] {
+  try {
+    const keys = root().exists
+      ? root()
+          .list()
+          .filter((entry) => entry instanceof Directory)
+          .map((entry) => entry.name)
+      : []
+    return keys.map((key) => [key, load(key)])
+  } catch {
+    return [...stages]
+  }
+}
+
 /** The stage's files by id, in that order; null when one isn't on the phone any more. */
 export function stagedFiles(key: string, ids: string[]): StagedFile[] | null {
   const files = ids.map((id) => load(key).files.find((f) => f.id === id))

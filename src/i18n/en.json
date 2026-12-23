@@ -586,9 +586,6 @@
       "cvHas_one": "Campus Virtual has {{count}} file",
       "cvHas_few": "Campus Virtual has {{count}} files",
       "cvHas_other": "Campus Virtual has {{count}} files",
-      "cvHasText_one": "Campus Virtual has your text, {{count}} word",
-      "cvHasText_few": "Campus Virtual has your text, {{count}} words",
-      "cvHasText_other": "Campus Virtual has your text, {{count}} words",
       "receiptTitle": "CampusPulse receipt",
       "receiptAssignment": "Assignment: {{name}}",
       "receiptText_one": "and your text, {{count}} word",
@@ -618,9 +615,9 @@
       "filesGone": "It didn't go out, and a file you added isn't on this phone any more. Add it again and hand in.",
       "liveWaiting": "{{name}} waits for a connection",
       "endedUnknown": "{{name}}: not known yet whether it was handed in",
-      "signOutTitle": "Still handing in",
-      "signOutBody": "{{names}} is still being sent. Signing out stops it, and it may not be handed in.",
-      "quoted": "“{{name}}”",
+      "cvHasText_one": "Campus Virtual has your text, {{count}} word",
+      "cvHasText_few": "Campus Virtual has your text, {{count}} words",
+      "cvHasText_other": "Campus Virtual has your text, {{count}} words",
       "leftover": "What you added or changed after it went out isn't in it. It's still here: send it again to hand that in too.",
       "differs": "The connection dropped, and Campus Virtual has something else than what you sent. The page shows what's there now, and what you added is still here."
     },
@@ -676,7 +673,7 @@
     "unofficial": "CampusPulse is a student project, not an official UPT app.",
     "notice": {
       "accountGone": "Your account was deleted, so you've been signed out.",
-      "expired": "Your session expired. Sign in again.",
+      "expired": "Your session has expired. Sign in again: anything you hadn't sent is still here.",
       "uptUnlinked": "Your UPT account was unlinked from your CampusPulse account. Continue with UPT to reconnect it, or sign in with your email."
     },
     "account": "Account",
@@ -741,7 +738,21 @@
     "continueWithEmail": "Continue with email",
     "emailWhy": "With email you get your timetable and your own deadlines; you can link UPT any time.",
     "uptWaiting": "Finish signing in in the Microsoft window. Closed it? Select Continue with UPT again.",
-    "privacy": "Privacy policy"
+    "privacy": "Privacy policy",
+    "leaving": {
+      "title": "Sign out and lose this?",
+      "body": "It isn't on Campus Virtual yet, and signing out removes it from this device.",
+      "handIn": "Your work for “{{name}}”, not handed in yet",
+      "handInUnnamed": "Your work for an assignment, not handed in yet",
+      "messages_one": "{{count}} message not sent yet",
+      "messages_few": "{{count}} messages not sent yet",
+      "messages_other": "{{count}} messages not sent yet",
+      "drafts_one": "{{count}} message or post you started",
+      "drafts_few": "{{count}} messages or posts you started",
+      "drafts_other": "{{count}} messages or posts you started",
+      "stay": "Stay",
+      "answers": "Your answers for “{{name}}”, not sent yet"
+    }
   },
   "account": {
     "loading": "Loading your account…",
@@ -838,7 +849,23 @@
       "unlinkBody": "You'll sign in with {{email}} from now on. Your deadlines and settings stay.",
       "unlinkBodyCampusVirtual": "You'll sign in with {{email}} from now on. Your deadlines and settings stay. Campus Virtual is disconnected too: it connects through your UPT account.",
       "cancel": "Cancel",
-      "unlinkConfirm": "Unlink"
+      "unlinkConfirm": "Unlink",
+      "codeFirst": "Your account's email changed a short while ago. We'll send a code to {{email}}, the address it had before, to check it's you.",
+      "tooSoon": "Your account's email changed a short while ago, so UPT can't be unlinked yet.",
+      "tooSoonUntil": "Your account's email changed a short while ago. You can unlink UPT from {{date}}."
+    },
+    "devices": {
+      "title": "Sign out other devices",
+      "why": "Still signed in on a lab computer? Sign out everywhere but here.",
+      "confirmTitle": "Sign out your other devices?",
+      "confirmBody": "Every other phone, computer and browser signed in to your account is signed out. You stay signed in here.",
+      "confirm": "Sign them out",
+      "done_one": "{{count}} other device signed out",
+      "done_few": "{{count}} other devices signed out",
+      "done_other": "{{count}} other devices signed out",
+      "none": "You weren't signed in anywhere else",
+      "failed": "Couldn't sign them out. Try again.",
+      "onEmailChange": "Changing it signs out your other devices."
     }
   },
   "nudge": {
@@ -917,7 +944,9 @@
       "body": "Your timetable needs a group. You can come back to this any time.",
       "leave": "Leave",
       "stay": "Stay"
-    }
+    },
+    "signedInAs": "Signed in as {{email}}.",
+    "notYou": "Not you? Sign out"
   },
   "states": {
     "loadFailed": "Couldn't load this",
@@ -1685,7 +1714,8 @@
     "notKnown": "The connection dropped, and it isn't known yet whether it was posted. Look at the discussion before you post it again.",
     "landedBefore": "Your first try was posted after all, as you wrote it then. Your text is still here: post it only if you want to add it.",
     "formattedTitle": "This post has formatting",
-    "formattedBody": "The phone can't edit bold text, links, lists or pictures yet, and would lose them. On Campus Virtual you can edit the post and keep them."
+    "formattedBody": "The phone can't edit bold text, links, lists or pictures yet, and would lose them. On Campus Virtual you can edit the post and keep them.",
+    "tooMany": "Not sent: too many at once. Try again after {{time}}."
   },
   "news": {
     "title": "Announcements",
@@ -1856,7 +1886,8 @@
     "notSentTo": "Your message to {{name}} wasn't sent",
     "show": "Show",
     "connectAbout": "Connect it to read and write your messages here.",
-    "textOnlyMore": "Campus Virtual messages carry text only: no files, images, GIFs or voice notes. Moodle doesn't say when a message is read or when someone is typing, and it can't start group chats (teachers make those). To send your teacher a file about an assignment, use Comments to your teacher on that assignment."
+    "textOnlyMore": "Campus Virtual messages carry text only: no files, images, GIFs or voice notes. Moodle doesn't say when a message is read or when someone is typing, and it can't start group chats (teachers make those). To send your teacher a file about an assignment, use Comments to your teacher on that assignment.",
+    "tooMany": "Not sent: too many at once. Try again after {{time}}."
   },
   "notif": {
     "title": "Notifications",
@@ -2063,7 +2094,8 @@
     "left": "You left the group",
     "removed": "Answer removed",
     "opensInSeconds": "Opens in {{seconds}} s",
-    "closed": "Closed"
+    "closed": "Closed",
+    "maybeFinal": "You may not be able to change this afterwards."
   },
   "feedback": {
     "title": "Grade",
@@ -2117,14 +2149,16 @@
       "body": "They go to your teacher on Campus Virtual.",
       "finalTitle": "Send them for good?",
       "final": "Once sent, you can't change these answers.",
-      "finalHidden": "You can't change them after, and Campus Virtual won't show them to you again."
+      "finalHidden": "You can't change them after, and Campus Virtual won't show them to you again.",
+      "twice": "Your last try got no answer, and Campus Virtual doesn't show whether it arrived: they could end up there twice."
     },
     "leave": {
       "title": "Leave this page?",
       "body": "What you changed on this page isn't saved yet: it's saved when you go to the next or previous page.",
       "stay": "Stay",
       "leave": "Leave",
-      "bodyOnePage": "What you answered here is saved only when you send it."
+      "bodyOnePage": "What you answered here is saved only when you send it.",
+      "bodyKept": "These answers weren't sent yet. They stay on this phone, and they're here when you open it again."
     },
     "fieldProblem": {
       "required": "Fill this in.",
@@ -2136,9 +2170,14 @@
       "missing": "Campus Virtual didn't answer, and your answers aren't there so far. They're still here. If you send them again, we look first and don't send them twice.",
       "unread": "Couldn't reach Campus Virtual, so nothing was sent. Your answers are still here: try again.",
       "earlier": "The answers you sent before have arrived after all. These weren't sent: send them only if you want to answer again.",
-      "unknown": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice."
+      "unknown": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice.",
+      "untold": "Campus Virtual didn't answer, and it doesn't show whether these answers arrived. They're still here. Before you send them again, see there: they could end up there twice."
     },
-    "looking": "No answer from Campus Virtual yet. Looking whether it arrived…"
+    "looking": "No answer from Campus Virtual yet. Looking whether it arrived…",
+    "notSentKept": "These answers weren't sent. Check them and send again.",
+    "end": "That was the last question for you.",
+    "endAbout": "Your answers are saved, but not sent yet.",
+    "endChanged": "There are questions for you on the last page now, so nothing was sent."
   },
   "questionnaire": {
     "loading": "Loading the questionnaire…",
@@ -2155,7 +2194,18 @@
       "loading": "Loading your answers…",
       "none": "No answer"
     },
-    "losesFormatting": "This answer is saved without the formatting it has on Campus Virtual."
+    "losesFormatting": "This answer is saved without the formatting it has on Campus Virtual.",
+    "hadAnswered": "What you had answered",
+    "notSentClosed": "Your answers weren't sent before the questionnaire closed.",
+    "notSentBelow": "Below is what you had answered, in case your teacher still takes it.",
+    "unknown": "Campus Virtual doesn't tell us whether your answers were sent. You can check there.",
+    "differs": {
+      "one": "Sent, but Campus Virtual shows something else for question {{number}}. Look at your answers there.",
+      "several": "Sent, but Campus Virtual shows something else for questions {{list}}. Look at your answers there.",
+      "texts": "Sent, but Campus Virtual shows something else for: {{list}}. Look at your answers there.",
+      "quoted": "“{{text}}”",
+      "and": "{{first}} and {{last}}"
+    }
   },
   "feedbackActivity": {
     "loading": "Loading the feedback…",
@@ -2175,7 +2225,8 @@
     "range": "A number from {{min}} to {{max}}.",
     "maxLength_one": "At most {{count}} character.",
     "maxLength_few": "At most {{count}} characters.",
-    "maxLength_other": "At most {{count}} characters."
+    "maxLength_other": "At most {{count}} characters.",
+    "notSentClosed": "Your answers weren't sent before this closed."
   },
   "attendance": {
     "loading": "Loading the attendance…",
