@@ -63,6 +63,8 @@ interface Native {
   }): Promise<string>
   getUpload(id: string): Promise<UploadState | null>
   cancelUpload(id: string): void
+  /** Redraws the home-screen widget of that name at a time (epoch ms). Not in an app before 0.3.0. */
+  redrawWidgetAt?(name: string, at: number): void
   addListener(event: 'onShare', listener: () => void): Subscription
   addListener(event: 'onTransfer', listener: (state: UploadState) => void): Subscription
 }

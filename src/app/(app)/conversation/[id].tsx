@@ -15,10 +15,12 @@ import { Composer } from '@/components/Composer'
 import { EmptyState } from '@/components/EmptyState'
 import { Icon } from '@/components/Icon'
 import { MenuButton, type MenuItem } from '@/components/Menu'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar, useSnackbarOffset } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, TopAppBar } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import { useConnected, usePerson } from '@/courses/api'
 import { useFileLinks } from '@/files/links'
 import {
@@ -127,11 +129,11 @@ export default function ConversationScreen() {
           {t('activity.loadFailedAbout')}
         </Banner>
       ) : (
-        <View style={styles.skeletons} accessible accessibilityLabel={t('msg.loading')}>
+        <Waiting label={t('msg.loading')} style={styles.skeletons}>
           {[0, 1, 2, 3, 4].map((i) => (
             <Skeleton key={i} style={[styles.skBubble, i % 2 === 1 && styles.skMine]} />
           ))}
-        </View>
+        </Waiting>
       )}
     </Frame>
   )
@@ -363,16 +365,17 @@ function Chat({
             />
           </View>
         ) : null}
-        {failed ? (
+        {failed || !online ? (
           <View style={styles.notice}>
-            <Banner
-              tone="warning"
-              action={
-                <Button label={t('activity.retry')} variant="text" onPress={() => void refresh()} />
-              }
-            >
-              {t('activity.refreshFailed')}
-            </Banner>
+            <SavedNotice
+              query={{
+                data: query.data,
+                dataUpdatedAt: query.dataUpdatedAt,
+                isError: failed,
+                isFetching: query.isFetching,
+                refetch: refresh,
+              }}
+            />
           </View>
         ) : null}
         {/* Always there: it has to know the keyboard's height when the first message comes. */}

@@ -15,11 +15,13 @@ import { Composer } from '@/components/Composer'
 import { Dialog } from '@/components/Dialog'
 import { EmptyState } from '@/components/EmptyState'
 import { Icon } from '@/components/Icon'
+import { SavedNotice } from '@/components/SavedNotice'
 import { openLink } from '@/components/openLink'
 import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar, useSnackbarOffset } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import { useConnected } from '@/courses/api'
 import { useFileLinks } from '@/files/links'
 import {
@@ -88,11 +90,11 @@ export default function DiscussionScreen() {
           {t('activity.loadFailedAbout')}
         </Banner>
       ) : (
-        <View style={styles.posts} accessible accessibilityLabel={t('forum.loadingDiscussion')}>
+        <Waiting label={t('forum.loadingDiscussion')} style={styles.posts}>
           <Skeleton style={styles.skFirst} />
           <Skeleton style={styles.skReply} />
           <Skeleton style={styles.skReply} />
-        </View>
+        </Waiting>
       )}
     </Frame>
   )
@@ -296,7 +298,7 @@ function Posts({
           <Text style={[type.headlineS, styles.ink, styles.title]} accessibilityRole="header">
             {discussion.name}
           </Text>
-          {query.isError ? <Banner tone="warning">{t('activity.refreshFailed')}</Banner> : null}
+          <SavedNotice query={query} />
           {discussion.mustPostToSeeReplies ? <Banner tone="info">{t('forum.qanda')}</Banner> : null}
           {!discussion.canReply && discussion.kind !== 'news' ? (
             <View style={styles.locked}>

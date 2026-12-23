@@ -8,16 +8,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMe } from '@/auth/account'
 import { UptNudge } from '@/auth/UptNudge'
 import { AccountButton } from '@/components/Avatar'
-import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
 import { Fab, useFabScroll } from '@/components/Fab'
 import { Icon, type IconName } from '@/components/Icon'
 import { List } from '@/components/List'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, LargeTitle, TopAppBar } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import { CampusVirtualLine } from '@/deadlines/DueSoon'
 import { DeadlineSheet, type Editing } from '@/deadlines/DeadlineSheet'
 import { bucketOf, buckets, isOpen, type Bucket, type DueItem } from '@/deadlines/items'
@@ -43,7 +44,7 @@ export default function DeadlinesScreen() {
   const insets = useSafeAreaInsets()
   const snackbar = useSnackbar()
   const me = useMe()
-  const { items, ended, own, cv, now } = useDueItems({ past: true })
+  const { items, ended, own, cv, now, copy } = useDueItems({ past: true })
   const setDone = useSetDeadlineDone()
   const [refreshing, setRefreshing] = useState(false)
   const [titleBottom, setTitleBottom] = useState(0)
@@ -223,20 +224,7 @@ export default function DeadlinesScreen() {
           onBottom={setTitleBottom}
         />
         <View style={styles.list}>
-          {own.isError && own.data ? (
-            <Banner
-              tone="warning"
-              action={
-                <Button
-                  label={t('deadlines.retry')}
-                  variant="text"
-                  onPress={() => void own.refetch()}
-                />
-              }
-            >
-              {t('deadlines.own.refreshFailed')}
-            </Banner>
-          ) : null}
+          <SavedNotice query={copy} />
           <CampusVirtualLine campusVirtual={cv} uptLinked={me.data?.uptLinked} />
           {body}
           <View style={styles.about}>
@@ -346,12 +334,12 @@ function Collapsed({
 
 function ListSkeleton({ label }: { label: string }) {
   return (
-    <View style={styles.skeleton} accessible accessibilityLabel={label}>
+    <Waiting label={label} style={styles.skeleton}>
       <Skeleton style={styles.skTitle} />
       <Skeleton style={[styles.skRow, styles.skFirst]} />
       <Skeleton style={styles.skRow} />
       <Skeleton style={[styles.skRow, styles.skLast]} />
-    </View>
+    </Waiting>
   )
 }
 
