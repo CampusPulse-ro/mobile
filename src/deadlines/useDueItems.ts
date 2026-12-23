@@ -14,20 +14,22 @@ import { useManualDeadlines } from './manual'
  * It never reads an assignment's detail: Campus Virtual logs that as the student viewing its
  * feedback, and a list mustn't log views of assignments the student didn't open. `past` also gives
  * the assignments the timeline has dropped (`ended`, Deadlines' Past). Nothing saved from Campus
- * Virtual shows once it isn't connected.
+ * Virtual shows once the student disconnected it.
  */
 export function useDueItems({ past = false }: { past?: boolean } = {}) {
   const now = useNow().getTime()
   const own = useManualDeadlines()
   const cv = useDeadlines()
   const usable = cv.data !== undefined
+  // Nothing is asked once the access has ended: only what was saved shows.
+  const asks = usable && cv.line !== 'expired'
   const anyAssignment = cv.data?.some((deadline) => deadline.module === 'assign') ?? false
-  const list = useCampusVirtualAssignments({ enabled: usable && (anyAssignment || past) })
+  const list = useCampusVirtualAssignments({ enabled: asks && (anyAssignment || past) })
   const assignments = useMemo(
     () => new Map((list.data ?? []).map((assignment) => [assignment.cmid, assignment])),
     [list.data],
   )
-  const courseList = useCampusVirtualCourses({ enabled: usable && past })
+  const courseList = useCampusVirtualCourses({ enabled: asks && past })
   const courses = useMemo(
     () =>
       new Map(

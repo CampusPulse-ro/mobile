@@ -6,8 +6,8 @@ import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useConnectNotice } from '@/campusVirtual/ConnectNotice'
+import { LoadFailed } from '@/components/LoadFailed'
 import { AccountButton } from '@/components/Avatar'
-import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { EmptyState } from '@/components/EmptyState'
@@ -116,15 +116,7 @@ export default function MessagesScreen() {
   else if (!pages.data)
     body =
       pages.isError || status.isError ? (
-        <Banner
-          tone="error"
-          title={t('activity.loadFailed')}
-          action={
-            <Button label={t('activity.retry')} variant="text" onPress={() => void refresh()} />
-          }
-        >
-          {t('activity.loadFailedAbout')}
-        </Banner>
+        <LoadFailed onRetry={() => void refresh()} />
       ) : (
         <Waiting label={t('msg.loading')} style={styles.skeletons}>
           {[0, 1, 2, 3, 4].map((i) => (

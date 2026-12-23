@@ -13,7 +13,7 @@ import { Button, IconButton } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { Icon } from '@/components/Icon'
 import { Pager } from '@/components/Pager'
-import { useSavedWhen } from '@/components/SavedNotice'
+import { useSavedWhen } from '@/i18n/savedWhen'
 import { ShapeBadge } from '@/components/Shape'
 import { Skeleton, useSkeletonGate } from '@/components/Skeleton'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
@@ -577,7 +577,7 @@ function UpdatedLine({ timetable }: { timetable: MyTimetable }) {
 function DaySkeleton() {
   const { t } = useTranslation()
   return (
-    <Waiting label={t('today.loading')} style={styles.skeleton}>
+    <Waiting own label={t('today.loading')} style={styles.skeleton}>
       <Skeleton style={styles.skeletonCard} />
       <Skeleton style={[styles.skeletonRow, styles.first]} />
       <Skeleton style={styles.skeletonRow} />

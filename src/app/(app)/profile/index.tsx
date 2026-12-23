@@ -44,8 +44,8 @@ export default function ProfileScreen() {
   const at = useLocalSearchParams<{ at?: string }>().at
   const scroll = useRef<Animated.ScrollView>(null)
   const arrived = useRef(false)
-  const arrive = (y: number) => {
-    if (at !== 'notifications' || arrived.current) return
+  const arrive = (section: string, y: number) => {
+    if (at !== section || arrived.current) return
     if (y > 0) scroll.current?.scrollTo({ y: y - insets.top - BAR, animated: false })
   }
   return (
@@ -66,10 +66,12 @@ export default function ProfileScreen() {
           <AccountSection campusVirtual={campusVirtual} />
           <TimetableSection />
           <RemindersSection />
-          <View onLayout={(e) => arrive(e.nativeEvent.layout.y)}>
+          <View onLayout={(e) => arrive('notifications', e.nativeEvent.layout.y)}>
             <NotificationsSection />
           </View>
-          <CampusVirtualSection campusVirtual={campusVirtual} />
+          <View onLayout={(e) => arrive('campusVirtual', e.nativeEvent.layout.y)}>
+            <CampusVirtualSection campusVirtual={campusVirtual} />
+          </View>
           <FilesSection />
           <SectionTitle>{t('profile.language')}</SectionTitle>
           <View style={styles.language}>

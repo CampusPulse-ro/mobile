@@ -6,8 +6,9 @@ import Animated, { useAnimatedStyle, interpolate } from 'react-native-reanimated
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAssignmentText } from '@/activity/text'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Banner } from '@/components/Banner'
-import { Button, IconButton } from '@/components/Button'
+import { IconButton } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { EmptyState } from '@/components/EmptyState'
 import { Icon } from '@/components/Icon'
@@ -102,7 +103,7 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
   const text = useAssignmentText()
   const partLabel = usePartLabel()
   const facts = useCourseFacts()
-  const { connected } = useConnected()
+  const { connected, ended } = useConnected()
   const list = useCourseList({ enabled: connected })
   const detail = useCourse(courseId, { enabled: connected })
   const contents = useContents(courseId, { enabled: connected })
@@ -251,7 +252,7 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
   const chips = <PartChips parts={parts} value={part} onChange={pick} />
 
   let body
-  if (!connected) {
+  if (!connected && !ended) {
     body = (
       <Banner tone="info" icon="linkOff" title={t('activity.notConnected')}>
         {t('courses.connectAbout')}
@@ -279,21 +280,7 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
       </Waiting>
     )
   } else if (!data && contents.isError) {
-    body = (
-      <Banner
-        tone="error"
-        title={t('activity.loadFailed')}
-        action={
-          <Button
-            label={t('activity.retry')}
-            variant="text"
-            onPress={() => void contents.refetch()}
-          />
-        }
-      >
-        {t('activity.loadFailedAbout')}
-      </Banner>
-    )
+    body = <LoadFailed onRetry={() => void contents.refetch()} />
   } else if (data && data.sections.every((s) => s.items.length === 0 && !s.summaryHtml)) {
     body = (
       <EmptyState icon="menuBook" title={t('course.emptyTitle')}>

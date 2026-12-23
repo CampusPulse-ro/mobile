@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 
 import { ApiError } from '@/api/client'
-import { useOnline } from '@/api/online'
+import { useCanSend } from '@/campusVirtual/access'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
@@ -61,7 +62,7 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
   const shown = useIsFocused()
   const snackbar = useSnackbar()
   const format = useDateTimeFormat()
-  const online = useOnline()
+  const online = useCanSend()
   const query = useChoice(cmid, { enabled, shown })
   const choice = query.data
   const opensAt = choice?.opensAt ? Date.parse(choice.opensAt) : null
@@ -94,22 +95,14 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
 
   if (!choice)
     return query.isError ? (
-      <Banner
-        tone="error"
-        title={t('activity.loadFailed')}
-        action={
-          <Button label={t('activity.retry')} variant="text" onPress={() => void refetch()} />
-        }
-      >
-        {t('activity.loadFailedAbout')}
-      </Banner>
-    ) : enabled ? (
-      <Waiting label={t('choice.loading')} style={styles.view}>
+      <LoadFailed onRetry={() => void refetch()} />
+    ) : (
+      <Waiting label={t('choice.loading')} style={styles.view} enabled={enabled}>
         <Skeleton style={styles.skLine} />
         <Skeleton style={styles.skRow} />
         <Skeleton style={styles.skRow} />
       </Waiting>
-    ) : null
+    )
 
   const group = choice.kind === 'group'
   const multiple = !group && choice.allowMultiple === true
@@ -235,6 +228,7 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
             cmid={cmid}
             kind="signupOpens"
             watched={choice.watched}
+            opensAt={opensAt}
             onOpen={() => void refetch()}
           />
         </View>

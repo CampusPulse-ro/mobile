@@ -6,8 +6,8 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useMe } from '@/auth/account'
+import { LoadFailed } from '@/components/LoadFailed'
 import { AccountButton } from '@/components/Avatar'
-import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
 import { Icon } from '@/components/Icon'
@@ -45,7 +45,7 @@ export default function CoursesScreen() {
   const insets = useSafeAreaInsets()
   const bar = useAppBarScroll()
   const me = useMe()
-  const { status, connected } = useConnected()
+  const { status, connected, ended } = useConnected()
   const list = useCourseList({ enabled: connected })
   const connect = useConnectNotice(t('courses.connectAbout'))
   const [titleBottom, setTitleBottom] = useState(0)
@@ -54,7 +54,7 @@ export default function CoursesScreen() {
   const scroll = useRef<Animated.ScrollView>(null)
   useTabReselect('courses', () => scroll.current?.scrollTo({ y: 0, animated: true }))
 
-  const data = connected ? list.data : undefined
+  const data = connected || ended ? list.data : undefined
   const subtitle = data
     ? data.studentYear !== null
       ? t('courses.subtitle', {
@@ -85,17 +85,7 @@ export default function CoursesScreen() {
   } else if (!data && (status.isPending || list.isPending)) {
     body = <ListSkeleton label={t('courses.loading')} />
   } else if (!data && list.isError) {
-    body = (
-      <Banner
-        tone="error"
-        title={t('activity.loadFailed')}
-        action={
-          <Button label={t('activity.retry')} variant="text" onPress={() => void list.refetch()} />
-        }
-      >
-        {t('activity.loadFailedAbout')}
-      </Banner>
-    )
+    body = <LoadFailed onRetry={() => void list.refetch()} />
   } else if (data && data.groups.every((group) => group.courses.length === 0)) {
     body = (
       <EmptyState icon="menuBook" shape="cookie9" title={t('courses.empty.title')}>

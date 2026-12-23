@@ -15,6 +15,7 @@ import {
 
 import { api, ApiError, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
+import { useAccessEnd } from '@/campusVirtual/access'
 import { useCampusVirtualCourses, useCampusVirtualStatus } from '@/campusVirtual/api'
 
 import { retagsWith, withRetag, type Restore, type Retag } from './retag'
@@ -46,10 +47,17 @@ const retryOnce = (count: number, error: Error) =>
   count < 1 &&
   !(error instanceof ApiError && (error.status < 500 || error.type === 'campus-virtual-error'))
 
-/** Whether the API has a working connection: the course queries ask only then. */
+/**
+ * Whether the API has a working connection: the course queries ask only then. `ended`: it had one,
+ * and Campus Virtual's access is over, so what was saved is all there is.
+ */
 export function useConnected() {
   const status = useCampusVirtualStatus()
-  return { status, connected: status.data?.connected === true }
+  return {
+    status,
+    connected: status.data?.connected === true,
+    ended: useAccessEnd() !== null,
+  }
 }
 
 export const useCourseList = useCampusVirtualCourses

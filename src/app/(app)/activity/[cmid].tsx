@@ -24,6 +24,8 @@ import { ConnectProblemSheet } from '@/campusVirtual/ConnectProblemSheet'
 import { AttendanceView } from '@/attendance/AttendanceView'
 import { ChoiceView } from '@/choice/ChoiceView'
 import { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
+import { AccessEnded } from '@/campusVirtual/AccessEnded'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
@@ -163,21 +165,13 @@ export default function ActivityScreen() {
           onRetry={campusVirtual.retry}
           onProfile={() => router.navigate('/profile')}
         />
-        {modName && SAYS_ITSELF.has(modName) ? null : <SavedNotice query={activity} />}
+        {modName && SAYS_ITSELF.has(modName) ? null : activity.data ? (
+          <SavedNotice query={activity} />
+        ) : info.ended ? (
+          <AccessEnded savedAt={null} />
+        ) : null}
         {activity.isError && !activity.data && info.connected && !missing ? (
-          <Banner
-            tone="error"
-            title={t('activity.loadFailed')}
-            action={
-              <Button
-                label={t('activity.retry')}
-                variant="text"
-                onPress={() => void activity.refetch()}
-              />
-            }
-          >
-            {t('activity.loadFailedAbout')}
-          </Banner>
+          <LoadFailed onRetry={() => void activity.refetch()} />
         ) : null}
         {activity.data && !activity.data.available ? (
           <Banner tone="info" icon="lock" title={t('activity.restricted')}>
@@ -303,8 +297,8 @@ export default function ActivityScreen() {
 
 /**
  * The connection's state, when it stops the screen from reading or writing: not connected (with
- * UPT linked, connect here; without, Profile links UPT first), expired (connect again), or
- * CampusPulse not answering.
+ * UPT linked, connect here; without, Profile links UPT first), or CampusPulse not answering. What
+ * shows of an access that has ended says so itself (`AccessEnded`).
  */
 function ConnectionBanner({
   state,
@@ -340,17 +334,6 @@ function ConnectionBanner({
         }
       >
         {uptLinked ? t('activity.notConnectedAbout') : t('activity.needsUpt')}
-      </Banner>
-    )
-  }
-  if (state === 'expired') {
-    return (
-      <Banner
-        tone="warning"
-        title={t('activity.expired')}
-        action={<Button label={t('activity.connectAgain')} variant="text" onPress={onConnect} />}
-      >
-        {t('activity.expiredAbout')}
       </Banner>
     )
   }

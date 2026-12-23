@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { hasContent } from '@/activity/html'
-import { Banner } from '@/components/Banner'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Button } from '@/components/Button'
 import { List, ListItem, SectionTitle } from '@/components/List'
 import { Skeleton } from '@/components/Skeleton'
@@ -44,16 +44,7 @@ export function GradesView({
           <Skeleton style={styles.skRow} />
         </Waiting>
       )
-    if (failed)
-      return (
-        <Banner
-          tone="error"
-          title={t('activity.loadFailed')}
-          action={<Button label={t('activity.retry')} variant="text" onPress={onRetry} />}
-        >
-          {t('activity.loadFailedAbout')}
-        </Banner>
-      )
+    if (failed) return <LoadFailed onRetry={onRetry} />
     return null
   }
   if (!grades.available) {

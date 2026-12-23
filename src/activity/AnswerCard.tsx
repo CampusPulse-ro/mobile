@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
-import { useOnline } from '@/api/online'
+import { useCanSend } from '@/campusVirtual/access'
 import { Button } from '@/components/Button'
 import { Icon, type IconName } from '@/components/Icon'
 import { openLink } from '@/components/openLink'
@@ -26,7 +26,7 @@ export function AnswerCard({
   children?: ReactNode
 }) {
   const { t } = useTranslation()
-  const online = useOnline()
+  const online = useCanSend()
   const said = lines.filter((line): line is string => !!line)
   return (
     <View style={styles.card}>

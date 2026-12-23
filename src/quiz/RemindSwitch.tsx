@@ -2,13 +2,17 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useCampusVirtualStatus } from '@/campusVirtual/api'
 import { useSnackbar } from '@/components/Snackbar'
 import { SwitchRow } from '@/components/Switch'
+import { useDateTimeFormat } from '@/i18n/format'
 import { useNotificationSettings } from '@/notifications/api'
 import { registerForPush } from '@/push'
 import { usePushPermission } from '@/push/permission'
 
 import { unwatchOpening, watchOpening, watchRefusalOf, type WatchKind } from './api'
+
+const ms = (at: string | null | undefined) => (at ? Date.parse(at) : null)
 
 const OFF_KEY = 'campuspulse.remindOff'
 const offList = async () => {
@@ -40,17 +44,22 @@ export function RemindSwitch({
   cmid,
   kind,
   watched,
+  opensAt,
   onOpen,
 }: {
   cmid: number
   kind: WatchKind
   watched: boolean
+  /** When it opens (ms). */
+  opensAt: number | null
   onOpen: () => void
 }) {
   const { t } = useTranslation()
   const snackbar = useSnackbar()
   const settings = useNotificationSettings()
   const permission = usePushPermission()
+  const format = useDateTimeFormat()
+  const until = ms(useCampusVirtualStatus().data?.expiresAt)
   const [pending, setPending] = useState<boolean | null>(null)
   const set = async (on: boolean) => {
     if (pending !== null) return
@@ -73,11 +82,14 @@ export function RemindSwitch({
       icon="notificationsActive"
       label={t(kind === 'quizOpens' ? 'remind.quiz' : 'remind.signup')}
       supporting={
-        settings.data?.reminders === false
-          ? t('remind.pushOff')
-          : permission === 'blocked'
-            ? t('notif.off')
-            : t('remind.here')
+        // The reminder comes from Campus Virtual's own data.
+        (pending ?? watched) && until !== null && opensAt !== null && opensAt >= until
+          ? t('remind.accessEnds', { date: format.date(until) })
+          : settings.data?.reminders === false
+            ? t('remind.pushOff')
+            : permission === 'blocked'
+              ? t('notif.off')
+              : t('remind.here')
       }
       checked={pending ?? watched}
       onChange={(on) => void set(on)}

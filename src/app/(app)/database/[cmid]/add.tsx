@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { moodleText } from '@/activity/html'
 import { ApiError } from '@/api/client'
 import { byCount, sendOnce } from '@/api/once'
-import { useOnline } from '@/api/online'
+import { useCanSend } from '@/campusVirtual/access'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
@@ -50,7 +50,7 @@ export default function AddEntryScreen() {
   const { t } = useTranslation()
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const online = useOnline()
+  const online = useCanSend()
   const snackbar = useSnackbar()
   const bar = useAppBarScroll()
   const cmid = Number(useLocalSearchParams<{ cmid: string }>().cmid)

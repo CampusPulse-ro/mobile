@@ -76,7 +76,8 @@ export function NewestAnnouncement() {
   const unread = (feed.data?.items ?? []).filter((item) => item.isNew)
   const courses = useCourseList({ enabled: connected && unread.length > 0 })
   const newest = unread[0]
-  if (!newest) return null
+  // News of an access that has ended is old.
+  if (!connected || !newest) return null
   const course = courses.data?.groups
     .flatMap((g) => g.courses)
     .find((c) => c.id === newest.courseId)

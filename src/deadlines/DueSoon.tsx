@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
+import { AccessEnded } from '@/campusVirtual/AccessEnded'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { List, SectionTitle } from '@/components/List'
@@ -32,7 +33,7 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
   if ((own.isPending && !own.data) || (next.length === 0 && cv.pending && uptLinked)) {
     content =
       cv.line === 'missing' && own.data ? null : (
-        <Waiting label={t('deadlines.loading')}>
+        <Waiting own label={t('deadlines.loading')}>
           <Skeleton style={styles.skeleton} />
         </Waiting>
       )
@@ -91,7 +92,7 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
         {t('today.dueSoon')}
       </SectionTitle>
       <View style={styles.body}>
-        <SavedNotice query={copy} />
+        <SavedNotice own query={copy} />
         {/* With nothing on the phone at all, one line says it for both. */}
         {cv.line === 'missing' && !own.data ? null : (
           <CampusVirtualLine campusVirtual={cv} uptLinked={uptLinked} />
@@ -118,11 +119,13 @@ export function CampusVirtualLine({
   const router = useRouter()
   const { line } = campusVirtual
 
-  if (line === 'expired' || (line === 'connect' && uptLinked)) {
+  if (line === 'expired')
+    return <AccessEnded savedAt={campusVirtual.data ? (campusVirtual.savedAt ?? null) : null} />
+  if (line === 'connect' && uptLinked) {
     return (
       <Banner
-        tone={line === 'expired' ? 'warning' : 'info'}
-        icon={line === 'expired' ? 'cloudOff' : 'link'}
+        tone="info"
+        icon="link"
         action={
           <Button
             label={t('deadlines.goToProfile')}
@@ -131,7 +134,7 @@ export function CampusVirtualLine({
           />
         }
       >
-        {line === 'expired' ? t('deadlines.expired') : t('deadlines.connect')}
+        {t('deadlines.connect')}
       </Banner>
     )
   }
