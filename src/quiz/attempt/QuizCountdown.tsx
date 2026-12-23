@@ -5,6 +5,7 @@ import { AppState } from 'react-native'
 import { device } from '@/device'
 
 import { recallRunning, setRunning, useRunningQuiz } from './kept'
+import { sendKept } from './session'
 
 const ID = 'quiz'
 /** "Time's up" stays this long before the way back goes. */
@@ -15,12 +16,13 @@ export const cancelCountdown = () => device?.cancelCountdown(ID)
 /**
  * A running attempt while the student is elsewhere. Outside the app a notification counts down by
  * itself ("Lab test 2, 08:41", the system's chronometer) and leads back to it; it goes when the app
- * is open again, where the live bar says it. Also brings back the attempt the app was closed on.
+ * is open again, where the live bar says it. Also brings back the attempt the app was closed on, and
+ * sends the answers it still holds for it.
  */
 export function QuizCountdown() {
   const { t } = useTranslation()
   const running = useRunningQuiz()
-  useEffect(() => void recallRunning(), [])
+  useEffect(() => void recallRunning().then((last) => last && sendKept(last)), [])
 
   const endsAt = running?.endsAt ?? null
   useEffect(() => {

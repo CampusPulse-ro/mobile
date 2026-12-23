@@ -10,10 +10,9 @@ import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
 import { TextField } from '@/components/TextField'
 import { BAR, TopAppBar } from '@/components/TopAppBar'
-import { problemOf, readQuiz, startAttempt } from '@/quiz/attempt/api'
+import { problemOf } from '@/quiz/attempt/api'
 import { AttemptView } from '@/quiz/attempt/AttemptView'
-import { notRunning } from '@/quiz/attempt/kept'
-import { openSession, sessionOf, useSession } from '@/quiz/attempt/session'
+import { resumeSession, useSession } from '@/quiz/attempt/session'
 import { color, space, type } from '@/theme'
 
 /**
@@ -41,16 +40,9 @@ function Resume({ cmid }: { cmid: number }) {
     setStep(withPassword === null ? 'going' : 'password')
     setWrong(false)
     try {
-      const quiz = await readQuiz(cmid)
-      const running = quiz.attempts.some((a) => a.state === 'inProgress' || a.state === 'overdue')
-      if (!running || quiz.attemptMode !== 'inApp') {
-        // Over meanwhile, or taken on Campus Virtual: the quiz's screen says how it stands.
-        notRunning(cmid)
+      // Over meanwhile, or taken on Campus Virtual: the quiz's screen says how it stands.
+      if (!(await resumeSession(cmid, withPassword)))
         router.replace({ pathname: '/activity/[cmid]', params: { cmid: String(cmid) } })
-        return
-      }
-      const { page } = await startAttempt(cmid, withPassword)
-      if (!sessionOf(cmid)) await openSession(quiz, page)
     } catch (error) {
       const { type: problem } = problemOf(error)
       if (problem === 'campus-virtual-quiz-password-needed') setStep('password')

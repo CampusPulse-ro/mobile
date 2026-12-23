@@ -18,6 +18,7 @@ import {
   readSummary,
   saveAnswers,
   saveAttachments,
+  startAttempt,
   tryAgain,
   type AttemptInfo,
   type AttemptPage,
@@ -27,7 +28,7 @@ import {
   type Question,
 } from './api'
 import { answerOf, draftOf, sameAnswer, type Draft } from './draft'
-import { keepWaiting, notRunning, readWaiting, setRunning } from './kept'
+import { keepWaiting, notRunning, readWaiting, setRunning, type RunningQuiz } from './kept'
 
 /** Saved this long after the last change, and every minute while something waits. */
 const SAVE_AFTER = 3000
@@ -321,13 +322,38 @@ export class AttemptSession {
   /** Sends every answer that waits; true when none does any more. */
   flush = (): Promise<boolean> => this.queue(() => this.save())
 
+  /**
+   * After the app was closed: answers kept on the phone for pages that aren't read yet. A question
+   * has to be read before its answer can be sent.
+   */
+  private async readKept() {
+    const unread = () => [...this.state.waiting].filter((slot) => !this.state.questions.has(slot))
+    if (unread().length === 0) return
+    const { questions } = await readSummary(this.cmid, this.id)
+    const slots = unread()
+    const pages = new Set(questions.filter((q) => slots.includes(q.slot)).map((q) => q.page))
+    for (const page of pages) {
+      const read = await readPage(this.cmid, this.id, page)
+      this.take(read.attempt, read.questions)
+      this.set({ pages: new Map(this.state.pages).set(page, pageOf(read)) })
+    }
+  }
+
   private async save(retry = true): Promise<boolean> {
-    const { waiting, drafts, questions } = this.state
-    const slots = [...waiting].filter((slot) => questions.has(slot))
-    if (slots.length === 0 || this.state.ended) return true
+    if (this.state.waiting.size === 0 || this.state.ended) return true
     if (!onlineManager.isOnline()) {
       this.set({ save: { kind: 'offline' } })
       return false
+    }
+    const all = await this.readKept().then(
+      () => true,
+      () => false,
+    )
+    const { waiting, drafts, questions } = this.state
+    const slots = [...waiting].filter((slot) => questions.has(slot))
+    if (slots.length === 0) {
+      if (!all) this.set({ save: { kind: 'failed' } })
+      return all
     }
     const sending = new Map(slots.map((slot) => [slot, drafts.get(slot) ?? {}]))
     this.set({ save: { kind: 'saving' } })
@@ -535,6 +561,7 @@ export class AttemptSession {
   async finish({ timeUp }: { timeUp: boolean }): Promise<Finished> {
     // The time doesn't wait for a save that is on its way.
     const send = async () => {
+      await this.readKept().catch(() => undefined)
       const { waiting, questions, drafts } = this.state
       const answers = [...waiting]
         .filter((slot) => questions.has(slot))
@@ -575,6 +602,35 @@ export async function openSession(quiz: Quiz, start: AttemptPage) {
   const session = new AttemptSession(quiz, start, await readWaiting(start.attempt.id))
   setCurrent(session)
   return session
+}
+
+/**
+ * Continues the attempt that runs on Campus Virtual, after the app was closed; false when there is
+ * none any more. Never starts one: that is the quiz's own screen's to ask.
+ */
+export async function resumeSession(cmid: number, password: string | null): Promise<boolean> {
+  const quiz = await readQuiz(cmid)
+  const running = quiz.attempts.find((a) => a.state === 'inProgress' || a.state === 'overdue')
+  if (!running || quiz.attemptMode !== 'inApp') {
+    // Over meanwhile, or taken on Campus Virtual.
+    keepQuiz(quiz)
+    notRunning(cmid)
+    return false
+  }
+  const { page } = await startAttempt(cmid, password, false)
+  if (!sessionOf(cmid)) await openSession(quiz, page)
+  return true
+}
+
+/**
+ * At the app's start: goes on with the attempt it was closed on when the phone still holds answers
+ * for it, so they are sent without the student having to open it.
+ */
+export async function sendKept(running: RunningQuiz) {
+  if (sessionOf(running.cmid) || Object.keys(await readWaiting(running.attemptId)).length === 0)
+    return
+  // It asks for the quiz's password, or there is no answer: its own screen goes on with it.
+  await resumeSession(running.cmid, null).catch(() => undefined)
 }
 
 /** The quiz's attempt, while the app has it open. */

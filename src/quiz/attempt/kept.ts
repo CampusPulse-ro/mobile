@@ -55,9 +55,10 @@ export const notRunning = (cmid: number) => {
 }
 
 /** At the app's start: the attempt it was closed on. */
-export async function recallRunning() {
+export async function recallRunning(): Promise<RunningQuiz | null> {
   const saved = await AsyncStorage.getItem(RUNNING_KEY).catch(() => null)
   if (saved && !running) setRunning(JSON.parse(saved) as RunningQuiz)
+  return running
 }
 
 export const useRunningQuiz = () => useSyncExternalStore(subscribe, () => running)

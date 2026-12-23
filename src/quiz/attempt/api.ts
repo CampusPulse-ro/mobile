@@ -17,15 +17,16 @@ export type AttemptSummary = Schemas['CampusVirtualQuizAttemptSummary']
 export type Finished = Schemas['CampusVirtualQuizAttemptFinish']
 
 /**
- * Starts an attempt, or continues the one in progress. `confirm`: the student confirmed the start
- * (the API refuses it without). A wrong password is 422 `campus-virtual-quiz-password-wrong`.
+ * Starts an attempt, or continues the one in progress. `confirm`: the student confirmed the start of
+ * a new one; the API refuses to start one without it, so continuing never uses up an attempt when
+ * the last one has just ended. A wrong password is 422 `campus-virtual-quiz-password-wrong`.
  */
-export const startAttempt = (cmid: number, password: string | null) =>
+export const startAttempt = (cmid: number, password: string | null, confirm: boolean) =>
   read(async () =>
     unwrap(
       await api.POST('/me/campus-virtual/quizzes/{cmid}/attempts', {
         params: { path: { cmid } },
-        body: { password, confirm: true },
+        body: { password, confirm },
       }),
     ),
   )

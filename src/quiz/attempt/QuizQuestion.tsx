@@ -238,23 +238,12 @@ function Control({
       return (
         <View style={styles.choices}>
           {input.inline ? (
-            <HtmlContent
+            <OneBlank
               html={question.html}
-              lines={null}
+              value={draft.text?.trim() || null}
+              correct={input.correct ?? null}
               courseId={courseId}
-              gaps={
-                new Map([
-                  [
-                    'answer',
-                    {
-                      value: draft.text?.trim() || null,
-                      number: null,
-                      correct: input.correct ?? null,
-                      onPress: () => field.current?.focus(),
-                    },
-                  ],
-                ])
-              }
+              onPress={() => field.current?.focus()}
             />
           ) : null}
           <TextField
@@ -354,6 +343,28 @@ function Control({
     default:
       return null
   }
+}
+
+/** A text with one blank, which shows what is typed under it. */
+function OneBlank({
+  html,
+  courseId,
+  ...blank
+}: {
+  html: string
+  value: string | null
+  correct: boolean | null
+  courseId: number
+  onPress: () => void
+}) {
+  return (
+    <HtmlContent
+      html={html}
+      lines={null}
+      courseId={courseId}
+      gaps={new Map([['answer', { ...blank, number: null }]])}
+    />
+  )
 }
 
 const styles = StyleSheet.create({

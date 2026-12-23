@@ -55,7 +55,7 @@ export function StartDialog({
     setBusy(true)
     setProblem(null)
     try {
-      const { page } = await startAttempt(quiz.cmid, rules.password ? password : null)
+      const { page } = await startAttempt(quiz.cmid, rules.password ? password : null, true)
       await openSession(quiz, page)
       haptic('success')
       setStep(1)

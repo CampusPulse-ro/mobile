@@ -1,6 +1,6 @@
 import { useKeepAwake } from 'expo-keep-awake'
 import { useRouter } from 'expo-router'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native'
 import {
@@ -136,18 +136,10 @@ export function AttemptView({ session }: { session: AttemptSession }) {
       t('quiz.pageFailed'),
     )
   }
-  // Free navigation: a swipe turns the page too.
-  const swipe = Gesture.Pan()
-    .runOnJS(true)
-    .enabled(!attempt.sequential && busy === null && view === 'questions' && ended === null)
-    .activeOffsetX([-24, 24])
-    .failOffsetY([-16, 16])
-    .onEnd(({ translationX, velocityX }) => {
-      const far = Math.abs(translationX) > 80 || Math.abs(velocityX) > 600
-      const target = page + (translationX < 0 ? 1 : -1)
-      if (!far || (translationX < 0 ? last || locked : page === 0) || !canOpen(target)) return
-      go(target)
-    })
+  const swipe = (forward: boolean) => {
+    const target = page + (forward ? 1 : -1)
+    if ((forward ? !last && !locked : page > 0) && canOpen(target)) go(target)
+  }
   const moveOn = () => {
     setMoving(false)
     setDirection(1)
@@ -248,40 +240,38 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                   </Text>
                 </View>
               ) : null}
-              <GestureDetector gesture={swipe}>
-                <View style={styles.swipe}>
-                  <Steps step={String(page)} direction={direction}>
-                    <View style={styles.questions}>
-                      {questions.map((question) => (
-                        <QuizQuestion
-                          key={question.slot}
-                          attemptId={attempt.id}
-                          question={question}
-                          draft={state.drafts.get(question.slot) ?? {}}
-                          onDraft={(draft) => session.setDraft(question.slot, draft)}
-                          locked={locked}
-                          busy={busySlot === question.slot}
-                          courseId={quiz.courseId}
-                          onFlag={(flagged) =>
-                            void session.flag(question.slot, flagged).catch(() => {
-                              snackbar(t('quiz.actionFailed'))
-                            })
-                          }
-                          onCheck={() =>
-                            void about(question.slot, () => session.check(question.slot))
-                          }
-                          onTryAgain={() =>
-                            void about(question.slot, () => session.tryAgain(question.slot))
-                          }
-                          onAttach={(keep, files) =>
-                            about(question.slot, () => session.attach(question.slot, keep, files))
-                          }
-                        />
-                      ))}
-                    </View>
-                  </Steps>
-                </View>
-              </GestureDetector>
+              <Swipe enabled={!attempt.sequential && busy === null} onSwipe={swipe}>
+                <Steps step={String(page)} direction={direction}>
+                  <View style={styles.questions}>
+                    {questions.map((question) => (
+                      <QuizQuestion
+                        key={question.slot}
+                        attemptId={attempt.id}
+                        question={question}
+                        draft={state.drafts.get(question.slot) ?? {}}
+                        onDraft={(draft) => session.setDraft(question.slot, draft)}
+                        locked={locked}
+                        busy={busySlot === question.slot}
+                        courseId={quiz.courseId}
+                        onFlag={(flagged) =>
+                          void session.flag(question.slot, flagged).catch(() => {
+                            snackbar(t('quiz.actionFailed'))
+                          })
+                        }
+                        onCheck={() =>
+                          void about(question.slot, () => session.check(question.slot))
+                        }
+                        onTryAgain={() =>
+                          void about(question.slot, () => session.tryAgain(question.slot))
+                        }
+                        onAttach={(keep, files) =>
+                          about(question.slot, () => session.attach(question.slot, keep, files))
+                        }
+                      />
+                    ))}
+                  </View>
+                </Steps>
+              </Swipe>
             </>
           )}
         </KeyboardAwareScrollView>
@@ -379,7 +369,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
             summary={summary}
             canOpen={canOpen}
             onOpen={go}
-            onFinish={openSummary}
+            onFinish={online ? openSummary : null}
             busy={busy === 'summary'}
           />
         </Sheet>
@@ -473,6 +463,31 @@ export function AttemptView({ session }: { session: AttemptSession }) {
         </Dialog>
       </View>
     </SecureContext.Provider>
+  )
+}
+
+/** Where the quiz lets the student go anywhere, a swipe turns the page too. */
+function Swipe({
+  enabled,
+  onSwipe,
+  children,
+}: {
+  enabled: boolean
+  onSwipe: (forward: boolean) => void
+  children: ReactNode
+}) {
+  const pan = Gesture.Pan()
+    .runOnJS(true)
+    .enabled(enabled)
+    .activeOffsetX([-24, 24])
+    .failOffsetY([-16, 16])
+    .onEnd(({ translationX, velocityX }) => {
+      if (Math.abs(translationX) > 80 || Math.abs(velocityX) > 600) onSwipe(translationX < 0)
+    })
+  return (
+    <GestureDetector gesture={pan}>
+      <View style={styles.swipe}>{children}</View>
+    </GestureDetector>
   )
 }
 
@@ -593,7 +608,8 @@ function QuestionMap({
   summary: AttemptSummary | null
   canOpen: (page: number) => boolean
   onOpen: (page: number) => void
-  onFinish: () => void
+  /** Null without a connection. */
+  onFinish: (() => void) | null
   busy: boolean
 }) {
   const { t } = useTranslation()
@@ -649,7 +665,13 @@ function QuestionMap({
             )
           })}
       </View>
-      <Button label={t('quiz.finish')} variant="tonal" loading={busy} onPress={onFinish} />
+      <Button
+        label={t('quiz.finish')}
+        variant="tonal"
+        loading={busy}
+        disabled={!onFinish}
+        onPress={() => onFinish?.()}
+      />
     </SheetScrollView>
   )
 }
