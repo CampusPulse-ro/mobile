@@ -2,7 +2,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, Share, StyleSheet, View } from 'react-native'
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -28,6 +27,7 @@ import { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
 import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
+import { KeyboardScroll } from '@/components/KeyboardScroll'
 import { openLink } from '@/components/openLink'
 import { SubjectAvatar } from '@/components/Shape'
 import { Skeleton } from '@/components/Skeleton'
@@ -210,7 +210,7 @@ export default function ActivityScreen() {
   return (
     <View style={styles.screen}>
       <Animated.View style={[styles.screen, body]}>
-        <KeyboardAwareScrollView
+        <KeyboardScroll
           onScroll={bar.onScroll}
           scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
@@ -230,7 +230,7 @@ export default function ActivityScreen() {
           ]}
         >
           {content}
-        </KeyboardAwareScrollView>
+        </KeyboardScroll>
       </Animated.View>
       <TopAppBar
         title={kind(modName)}

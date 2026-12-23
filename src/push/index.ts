@@ -1,15 +1,17 @@
 /**
  * Push notifications: the Android channels, the phone's Expo push token, registered with our API
  * (`POST /me/devices`), and the test send. The API's README, "Push notifications", says when clients register: on every launch
- * once allowed, after `POST /me`, and when the token changes; and to unregister on sign-out.
+ * once allowed, after `POST /me`, when the token changes and when the student changes the app's language
+ * (the notifications come in it); and to unregister on sign-out.
  */
 import Constants from 'expo-constants'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
 
 import { api, unwrap } from '@/api/client'
-import i18n from '@/i18n'
+import i18n, { currentLanguage } from '@/i18n'
 import { openChat } from '@/messages/openChat'
 
 /** What a push is about, as our API sends it (`data`). */
@@ -78,8 +80,6 @@ export async function makeChannels(): Promise<string[]> {
 // Their names follow the app's language.
 i18n.on('languageChanged', () => void makeChannels().catch(() => undefined))
 
-let registeredToken: string | null = null
-
 async function expoPushToken(): Promise<string> {
   const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined
   const { data } = await Notifications.getExpoPushTokenAsync({ projectId })
@@ -94,26 +94,44 @@ export async function registerForPush({ ask }: { ask: boolean }): Promise<PushPe
     permission = (await Notifications.requestPermissionsAsync()).status
   }
   if (permission !== 'granted') return permission
+  // The last session's end first: it would take this one's token with it. Not for ever, though.
+  await Promise.race([leaving, new Promise((resolve) => setTimeout(resolve, 10_000))])
+  await AsyncStorage.removeItem(LEAVING).catch(() => undefined)
   // Before the token: Android shows nothing on a channel that isn't there.
   const channels = await makeChannels()
   const token = await expoPushToken()
-  unwrap(await api.POST('/me/devices', { body: { token, platform: Platform.OS, channels } }))
-  registeredToken = token
+  const language = currentLanguage()
+  unwrap(
+    await api.POST('/me/devices', { body: { token, platform: Platform.OS, channels, language } }),
+  )
   return permission
 }
 
-/** Forgets this phone at our API (on sign-out, before the token goes). Never throws. */
-export async function unregisterPush(): Promise<void> {
-  try {
-    const token =
-      registeredToken ?? ((await getPushPermission()) === 'granted' ? await expoPushToken() : null)
-    if (token) await api.DELETE('/me/devices', { body: { token } })
-  } catch {
-    // Signing out must work offline too; the API drops dead devices on its own.
-  }
-  registeredToken = null
-  // What was shown to this student isn't for the next one.
-  await Notifications.dismissAllNotificationsAsync().catch(() => undefined)
+/** Set while this phone still has to stop getting what is sent to a session that is over. */
+const LEAVING = 'push.leaving'
+let leaving: Promise<void> = Promise.resolve()
+
+/**
+ * A session ended: this phone gets nothing more for it. Our API forgets it with the session; Google's
+ * service forgets it here, so what is sent before that reaches nobody. Without a connection the
+ * second part is done when there is one (`finishLeavingPush`). Never throws.
+ */
+export function leavePush(): Promise<void> {
+  leaving = leaving
+    .then(async () => {
+      // What was shown to this student isn't for the next one.
+      await Notifications.dismissAllNotificationsAsync().catch(() => undefined)
+      await AsyncStorage.setItem(LEAVING, '1')
+      await Notifications.unregisterForNotificationsAsync()
+      await AsyncStorage.removeItem(LEAVING)
+    })
+    .catch(() => undefined)
+  return leaving
+}
+
+/** What is left of that, at start and once there is a connection. */
+export async function finishLeavingPush(): Promise<void> {
+  if ((await AsyncStorage.getItem(LEAVING).catch(() => null)) !== null) await leavePush()
 }
 
 /** Takes away the notifications shown about something the student is looking at now. */

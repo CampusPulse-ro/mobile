@@ -62,6 +62,20 @@ export function movedAccount(error: unknown): { emailHint: string; uptLinked: bo
 }
 
 /**
+ * `409` of unlinking UPT (`UnlinkUptProblem`): the masked address its code goes to, or from when it
+ * can be unlinked (ms).
+ */
+export function unlinkRefusal(error: unknown): { emailHint: string; availableAt: number | null } {
+  const details = body<Schemas['UnlinkUptProblem']>(error)
+  const { emailHint, availableAt } = details ?? {}
+  const at = typeof availableAt === 'string' ? Date.parse(availableAt) : NaN
+  return {
+    emailHint: typeof emailHint === 'string' ? emailHint : '',
+    availableAt: Number.isNaN(at) ? null : at,
+  }
+}
+
+/**
  * `409 upt-previously-linked` (`EmailHintProblem`): the masked address of the account the UPT
  * account was unlinked from ("s***@gmail.com").
  */

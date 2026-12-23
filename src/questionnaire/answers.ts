@@ -1,5 +1,3 @@
-import { htmlToText } from '@/activity/html'
-
 import type { Answer, Question } from './api'
 
 /** One question's answer as the controls hold it. */
@@ -17,16 +15,11 @@ export interface Draft {
 /** What the page already holds: saved before, or a slider's starting value. */
 export function draftsOf(questions: Question[]): Record<number, Draft> {
   const drafts: Record<number, Draft> = {}
-  for (const { id, kind, answer } of questions)
+  for (const { id, answer } of questions)
     if (id !== null && answer)
       drafts[id] = {
-        // An essay comes back as Moodle's paragraphs; the field holds lines.
-        value:
-          answer.value == null
-            ? undefined
-            : kind === 'essay'
-              ? htmlToText(answer.value)
-              : answer.value,
+        // An essay too is plain text already. It goes back as it came unless the student changes it.
+        value: answer.value ?? undefined,
         values: answer.values ?? undefined,
         rows: (answer.rows as Record<string, string> | null) ?? undefined,
         other: answer.other ?? undefined,

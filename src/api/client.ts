@@ -23,6 +23,8 @@ export {
   mayHaveHappened,
   problemType,
   TimeoutError,
+  tooManyUntil,
+  turnedDown,
   unwrap,
 } from './http'
 
