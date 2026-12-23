@@ -29,12 +29,15 @@ function Trail({
   now,
   late,
   top,
+  dated,
 }: {
   dueAt: number
   now: number
   late: boolean
   /** Replaces the relative time (Closed); null leaves only the date (done). */
   top?: string | null
+  /** Always the date, never a bare weekday. */
+  dated?: boolean
 }) {
   const relative = useRelativeDue()
   const label = useDueLabel()
@@ -50,7 +53,7 @@ function Trail({
         </Text>
       ) : null}
       <Text style={[type.bodyS, styles.muted, styles.tabular]} maxFontSizeMultiplier={1.5}>
-        {label(dueAt, now)}
+        {label(dueAt, now, dated)}
       </Text>
     </View>
   )
@@ -87,7 +90,7 @@ export function CvDueRow({ item, now }: { item: CvItem; now: number }) {
       if (view && flights.view(key) === view) flights.register(key, null)
     }
   }, [key])
-  const late = item.dueAt < now && !item.closed
+  const late = item.dueAt < now && !item.closed && !item.ended
   const kindText = kind(item.deadline.module)
   const supporting = look ? t('cvRow.kindCourse', { kind: kindText, course: look.short }) : kindText
 
@@ -122,10 +125,13 @@ export function CvDueRow({ item, now }: { item: CvItem; now: number }) {
         kindText,
         item.closed
           ? t('cvRow.closed')
-          : late
-            ? `${t('cvRow.overdue')}, ${relative(item.dueAt, now)}`
-            : relative(item.dueAt, now),
-        label(item.dueAt, now),
+          : item.ended
+            ? null
+            : late
+              ? `${t('cvRow.overdue')}, ${relative(item.dueAt, now)}`
+              : relative(item.dueAt, now),
+        item.extended ? t('activity.extension') : null,
+        label(item.dueAt, now, item.ended),
       ]
         .filter(Boolean)
         .join(', ')}
@@ -155,7 +161,8 @@ export function CvDueRow({ item, now }: { item: CvItem; now: number }) {
           dueAt={item.dueAt}
           now={now}
           late={late}
-          top={item.closed ? t('cvRow.closed') : undefined}
+          top={item.closed ? t('cvRow.closed') : item.ended ? null : undefined}
+          dated={item.ended}
         />
       </View>
     </Pressable>

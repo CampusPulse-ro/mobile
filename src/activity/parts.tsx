@@ -80,6 +80,50 @@ function eventWordOf(eventType: string): EventWord {
   }
 }
 
+/** Moodle's date kinds (`dataid`) the app has its own words for; others keep Moodle's label. */
+export const DATE_WORDS: Record<string, EventWord> = {
+  timeopen: 'open',
+  allowsubmissionsfromdate: 'open',
+  opendate: 'open',
+  timeavailablefrom: 'open',
+  timeclose: 'close',
+  cutoffdate: 'close',
+  closedate: 'close',
+  timeavailableto: 'close',
+  duedate: 'due',
+  timedue: 'due',
+  deadline: 'due',
+  completionexpected: 'expectcompletionon',
+  expectcompletionon: 'expectcompletionon',
+}
+
+/**
+ * The date that matters for an activity off the timeline, from its own dates, and what it means
+ * (the web's `mainDate`): an opening still ahead first (nothing can be done before it), else the
+ * due date, else the closing, else the opening that passed. "Opens in 14 days", never "Due".
+ */
+export function mainDate(
+  dates: readonly { at: string; kind?: string | null }[],
+  now: number,
+): { at: number; word: EventWord } | null {
+  const of = (word: EventWord) => {
+    const at = dates
+      .filter((date) => (DATE_WORDS[date.kind ?? ''] ?? 'other') === word)
+      .map((date) => Date.parse(date.at))
+      .filter((time) => !Number.isNaN(time))
+    return at.length > 0 ? { at: Math.max(...at), word } : null
+  }
+  const opens = of('open')
+  return (
+    (opens && opens.at > now ? opens : null) ??
+    of('due') ??
+    of('close') ??
+    opens ??
+    of('expectcompletionon') ??
+    of('other')
+  )
+}
+
 /**
  * "Due in 7 days" in primary; once passed, the date it was due, in error (the web's DueLine). An
  * assignment with an extension counts to the extension (the original date stays in When).
@@ -98,10 +142,9 @@ export function DueLine({
   const { t } = useTranslation()
   const relative = useRelativeDue()
   const text = useAssignmentText()
-  // Not on the timeline (further than it reaches, or done): the activity's own due or close date.
-  const own = activity?.dates.find((d) => d.kind === 'duedate' || d.kind === 'timeclose') ?? null
-  const due =
-    ms(assignment?.assignment.dueAt) ?? deadline?.dueAt ?? (own ? Date.parse(own.at) : null)
+  // Not on the timeline (further than it reaches, or done): the activity's own dates.
+  const own = mainDate(activity?.dates ?? [], now)
+  const due = ms(assignment?.assignment.dueAt) ?? deadline?.dueAt ?? own?.at ?? null
   if (due === null || Number.isNaN(due)) return null
   const extension = ms(assignment?.submission.extensionDueAt)
   const extended = extension !== null && extension > due
@@ -110,9 +153,7 @@ export function DueLine({
     ? 'due'
     : deadline
       ? eventWordOf(deadline.eventType)
-      : own?.kind === 'timeclose'
-        ? 'close'
-        : 'due'
+      : (own?.word ?? 'due')
   const past = dueAt < now
   const line = extended
     ? past
@@ -133,15 +174,6 @@ export function DueLine({
 
 /** "Opens: " → "Opens": Moodle's own date labels end with a colon. */
 const cleanLabel = (label: string) => moodleText(label).replace(/[:：]\s*$/, '')
-
-/** Moodle's date kinds (`dataid`) the app has its own words for; others keep Moodle's label. */
-export const DATE_WORDS: Record<string, EventWord> = {
-  timeopen: 'open',
-  allowsubmissionsfromdate: 'open',
-  timeclose: 'close',
-  duedate: 'due',
-  expectcompletionon: 'expectcompletionon',
-}
 
 /**
  * D's "When" list: the dates that matter and what each means. An assignment's from its rules

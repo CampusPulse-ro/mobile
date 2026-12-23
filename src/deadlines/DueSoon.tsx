@@ -10,13 +10,13 @@ import { Text } from '@/components/Text'
 import { color, radius, space, type } from '@/theme'
 
 import type { CampusVirtualDeadlines } from './api'
-import { isOpen } from './items'
+import { dueSoon } from './items'
 import { CvDueRow, OwnDueRow } from './rows'
 import { useDueItems } from './useDueItems'
 
 /**
- * Today's "Due soon" (the web's `DueSoon`): the next three deadlines that aren't done, the
- * student's own and Campus Virtual's (overdue ones first), and a way to all of them. A Campus
+ * Today's "Due soon" (the web's `DueSoon`): three deadlines that aren't done, the student's own and
+ * Campus Virtual's (the latest overdue one, then the next ones), and a way to all of them. A Campus
  * Virtual row opens its activity; an own row opens its sheet on Deadlines. Small and
  * non-blocking: a failure of either source is a line, never in the way of the rest of Today.
  */
@@ -24,7 +24,7 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
   const { t } = useTranslation()
   const router = useRouter()
   const { items, own, cv, now } = useDueItems()
-  const next = items.filter(isOpen).slice(0, 3)
+  const next = dueSoon(items, now)
 
   let content
   if ((own.isPending && !own.data) || (next.length === 0 && cv.pending && uptLinked)) {

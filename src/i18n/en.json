@@ -339,7 +339,7 @@
     "emptyBody": "Add the ones you want to keep track of: a lab report, a project milestone, an exam.",
     "emptyBodyBoth": "Nothing due on Campus Virtual. Add your own to keep track of them: a lab report, a project milestone, an exam.",
     "allDone": "Everything's done.",
-    "aboutBoth": "Campus Virtual's deadlines leave this list once you've handed in or done them there; yours stay until you delete them. Times are Timișoara time.",
+    "aboutBoth": "Campus Virtual's deadlines leave the list once you've handed in or done them there, and its assignments go to Past after their date. Yours stay until you delete them. Times are Timișoara time.",
     "aboutOwn": "Your own deadlines live on your CampusPulse account. Campus Virtual's join them once it's connected.",
     "markedDone": "“{{title}}” is done",
     "undo": "Undo",
@@ -356,9 +356,9 @@
       "doneCount_one": "Done ({{count}})",
       "doneCount_few": "Done ({{count}})",
       "doneCount_other": "Done ({{count}})",
-      "closedCount_one": "Closed ({{count}})",
-      "closedCount_few": "Closed ({{count}})",
-      "closedCount_other": "Closed ({{count}})"
+      "pastCount_one": "Past ({{count}})",
+      "pastCount_few": "Past ({{count}})",
+      "pastCount_other": "Past ({{count}})"
     },
     "delete": {
       "title": "Delete this deadline?",
@@ -370,7 +370,8 @@
     "markNotDone": "Mark as not done",
     "doneCheckbox": "Done",
     "openHint": "Opens it to change or delete it",
-    "goToProfile": "Profile"
+    "goToProfile": "Profile",
+    "showMore": "Show {{count}} more"
   },
   "assignments": {
     "back": "Back",
