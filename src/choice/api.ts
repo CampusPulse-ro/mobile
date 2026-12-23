@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, mayHaveHappened, unwrap } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
-import { read, retryOnce } from '@/campusVirtual/api'
+import { completionKey, read, retryOnce } from '@/campusVirtual/api'
 import { choiceKey } from '@/quiz/api'
 
 type Schemas = components['schemas']
@@ -49,6 +49,8 @@ async function write(cmid: number, send: () => Promise<Choice>, done: (choice: C
     if (!done(choice)) throw error
   }
   queryClient.setQueryData(choiceKey(cmid), choice)
+  // Campus Virtual ticks it off by itself.
+  void queryClient.invalidateQueries({ queryKey: completionKey(choice.courseId) })
   return choice
 }
 

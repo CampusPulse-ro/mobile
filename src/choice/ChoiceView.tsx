@@ -207,7 +207,7 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
           </Text>
         </View>
       ) : null}
-      {final && choice.state !== 'closed' ? (
+      {final && chosen.length === 0 && choice.state !== 'closed' ? (
         <Text style={[type.bodyM, styles.ink]}>{t('choice.once')}</Text>
       ) : null}
       {chosen.length > 0 ? (
