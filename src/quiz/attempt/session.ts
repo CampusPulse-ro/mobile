@@ -957,7 +957,13 @@ export class AttemptSession {
     })
 
   private send(slots: number[], how: { confirm: boolean; timeUp: boolean }) {
-    return finishAttempt(this.cmid, this.id, { ...how, answers: this.answers(slots) })
+    const answers = this.answers(slots).map((answer) =>
+      // A save without an answer yet may be there already: newer than what this phone read, but ours.
+      how.timeUp && (this.sent.get(answer.slot)?.length ?? 0) > 0
+        ? { ...answer, savedAt: this.serverTime() }
+        : answer,
+    )
+    return finishAttempt(this.cmid, this.id, { ...how, answers })
   }
 
   /** The last question before handing in is on screen: `finish` counts from a moment after this. */

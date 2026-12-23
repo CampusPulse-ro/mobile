@@ -582,6 +582,19 @@ describe('when the time runs out', () => {
     expect(session.state.ended?.state).toBe('finished')
   })
 
+  test('changed again while a save has no answer yet: the last one is in', async () => {
+    const session = await open({ limit: MINUTE })
+    await untilLeft(15_000)
+    slowAnswers.save = 40_000
+    type(session, 1, 'a')
+    await untilLeft(5000)
+    expect(cv.questions[1].text).toBe('a')
+    type(session, 1, 'ab')
+    await pass(20_000)
+    expect(cv.questions[1].text).toBe('ab')
+    expect(session.state.unsaved).toEqual([])
+  })
+
   test('an answer that is not taken: it ends without it, and says so', async () => {
     const session = await open({ limit: MINUTE, pages: [[1, 2]] })
     await pass(50_500)
