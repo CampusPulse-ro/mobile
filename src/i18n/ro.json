@@ -36,7 +36,7 @@
     "weekendNoClasses": "Weekend: fără ore.",
     "offNext": "{{why}} Următoarea: {{when}} la {{time}}, {{short}}{{place}}.",
     "pickDay": "Alege o zi ca s-o vezi în stânga",
-    "updated": "Din orarul oficial. Actualizat la {{time}}.",
+    "updated": "Din orarul oficial. Ultima actualizare: {{when}}.",
     "refresh": "Reîmprospătează",
     "keys": "← → schimbă ziua, T înapoi la azi",
     "loading": "Se încarcă orarul…",
@@ -308,9 +308,7 @@
     "retry": "Încearcă din nou",
     "connect": "Conectează Campus Virtual din Profil ca să-ți vezi aici termenele.",
     "expired": "Conexiunea cu Campus Virtual a expirat. Reconectează-te din Profil.",
-    "refreshFailed": "Termenele din Campus Virtual nu au putut fi actualizate.",
     "own": {
-      "refreshFailed": "Termenele tale nu au putut fi actualizate: se văd cele încărcate mai devreme.",
       "gone": "Termenul nu mai există. Poate a fost șters de pe alt dispozitiv.",
       "unreachable": "CampusPulse nu răspunde. Verifică conexiunea la internet și încearcă din nou."
     },
@@ -379,7 +377,8 @@
     "doneCheckbox": "Gata",
     "openHint": "Îl deschide ca să-l modifici sau să-l ștergi",
     "goToProfile": "Profil",
-    "showMore": "Arată încă {{count}}"
+    "showMore": "Arată încă {{count}}",
+    "missing": "Ești offline, iar termenele de pe Campus Virtual nu sunt încă pe telefon: pot fi mai multe decât vezi aici."
   },
   "assignments": {
     "back": "Înapoi",
@@ -416,7 +415,7 @@
       "locked": "Trimiterea ta e blocată: nu mai poate fi schimbată.",
       "nothingToSubmit": "La această temă nu se trimite nimic din aplicație. Vezi-o în Campus Virtual.",
       "notAllowed": "Campus Virtual nu te lasă să schimbi acum această trimitere.",
-      "group": "E o temă de grup: predă-o pe Campus Virtual."
+      "group": "E o temă de grup: pred-o pe Campus Virtual."
     },
     "edit": {
       "heading": "Modifică trimiterea",
@@ -642,7 +641,20 @@
       "losesFormatting": "Textul se salvează fără formatarea de pe Campus Virtual, cum ar fi textul îngroșat, listele și linkurile."
     },
     "changedMeanwhile": "Ce ai predat pe Campus Virtual s-a schimbat între timp, așa că nu s-a trimis nimic. Pagina arată ce e acolo acum, iar ce ai adăugat e tot aici.",
-    "refusedPartly": "Campus Virtual nu a acceptat tot: {{message}} Pagina arată ce are acum."
+    "refusedPartly": "Campus Virtual nu a acceptat tot: {{message}} Pagina arată ce are acum.",
+    "group": {
+      "title": "Lucrarea grupului tău",
+      "titleOf": "Lucrarea grupului tău: {{group}}",
+      "shared": "Nu ești într-un singur grup aici, așa că pe Campus Virtual ai o lucrare comună cu toți cei în aceeași situație.",
+      "byYou": "Tu ai trimis-o.",
+      "waiting_one": "Mai trebuie să o trimită {{count}} membru al grupului.",
+      "waiting_few": "Mai trebuie să o trimită {{count}} membri ai grupului.",
+      "waiting_other": "Mai trebuie să o trimită {{count}} de membri ai grupului.",
+      "waitingYou": "Mai trebuie să o trimiți doar tu.",
+      "waitingYouAnd_one": "Mai trebuie să o trimiți tu și încă {{count}} membru al grupului.",
+      "waitingYouAnd_few": "Mai trebuie să o trimiți tu și încă {{count}} membri ai grupului.",
+      "waitingYouAnd_other": "Mai trebuie să o trimiți tu și încă {{count}} de membri ai grupului."
+    }
   },
   "language": {
     "en": "English",
@@ -1164,7 +1176,6 @@
     "notFoundAbout": "Poate profesorul a scos-o sau a ascuns-o, sau nu mai ești la materia ei.",
     "loadFailed": "Nu s-a putut încărca din Campus Virtual",
     "loadFailedAbout": "Campus Virtual nu a răspuns. Verifică-ți conexiunea și încearcă din nou.",
-    "refreshFailed": "Se vede ce s-a încărcat înainte: Campus Virtual nu a răspuns acum.",
     "retry": "Încearcă din nou",
     "notConnected": "Campus Virtual nu e conectat",
     "notConnectedAbout": "Conectează-l ca să vezi activitatea și să predai de aici.",
@@ -2326,5 +2337,10 @@
       "earlier": "Intrarea adăugată mai devreme a ajuns totuși. Aceasta nu s-a adăugat: adaug-o doar dacă le vrei pe amândouă.",
       "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă intrarea s-a adăugat. Ce ai scris e încă aici. Dacă o adaugi din nou, verificăm întâi și nu o adăugăm de două ori."
     }
+  },
+  "saved": {
+    "offline": "Ești offline. Ce vezi e de la {{when}}.",
+    "unreachable": "Nu s-a putut actualiza. Ce vezi e de la {{when}}.",
+    "missing": "Ești offline, iar asta nu e încă pe telefon. Se încarcă când revii online."
   }
 }

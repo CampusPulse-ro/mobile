@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import { useEffect } from 'react'
 
 import { openLink } from '@/components/openLink'
-import { refreshAnnouncements } from '@/forums/api'
+import { announcementsChanged } from '@/forums/api'
 import { readLatest, refreshLists } from '@/messages/api'
 import { openChat } from '@/messages/openChat'
 import { isClassReminder, targetOfPush } from '@/push'
@@ -65,7 +65,7 @@ export function usePushes(ready: boolean) {
       const { kind } = notification.request.content.data ?? {}
       if (typeof kind !== 'string') return
       refreshInbox()
-      if (kind === 'announcement') void refreshAnnouncements()
+      if (kind === 'announcement') void announcementsChanged()
       if (kind !== 'message') return
       refreshLists()
       const chat = openChat()?.conversationId

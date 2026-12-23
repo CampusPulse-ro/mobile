@@ -37,6 +37,8 @@ import { forgetSeenGrades } from '@/activity/assign/Feedback'
 import { forgetRemindOff } from '@/quiz/RemindSwitch'
 import { color } from '@/theme'
 import { useSettings } from '@/timetable'
+import { keepWidgetCurrent } from '@/widget/keep'
+import { updateNextClassWidget } from '@/widget/task'
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -60,6 +62,8 @@ async function forgetData() {
   forgetRemindOff()
   forgetSeenGrades()
   await forgetStoredCache().catch(() => undefined)
+  // The widget too: it reads the stored timetable.
+  await updateNextClassWidget()
 }
 
 /** What the student wrote or added and that isn't on Campus Virtual: nothing else has it. */
@@ -140,6 +144,8 @@ function Routes() {
   useEffect(() => {
     if (accountGone) void signOut('accountGone')
   }, [accountGone])
+
+  useEffect(() => (signedIn ? keepWidgetCurrent() : undefined), [signedIn])
 
   // Signed out: forget every cached response and every file of the student who left. What they
   // hadn't sent goes too, unless the session ended by itself and it is still theirs.

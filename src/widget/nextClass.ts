@@ -37,3 +37,15 @@ export async function nextClass(at: Date = new Date()): Promise<NextClass> {
   const next = classes.find((c) => c.date > today || (c.date === today && c.start > minutes))
   return next ? { kind: 'next', c: next, days: daysFrom(today, next.date) } : { kind: 'none' }
 }
+
+/** How long what the widget says stays true (ms): until the class starts or ends, or the day does. */
+export function msToNextChange(state: NextClass, at: Date = new Date()): number {
+  const now = minutesOf(campusClock(at))
+  const until =
+    state.kind === 'now'
+      ? state.c.end
+      : state.kind === 'next' && state.days === 0
+        ? state.c.start
+        : 24 * 60 // "tomorrow" and "in 3 days" count from today
+  return (until - now) * 60_000 - (at.getTime() % 60_000)
+}

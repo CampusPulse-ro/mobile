@@ -20,8 +20,10 @@ import { Button, IconButton } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { EmptyState } from '@/components/EmptyState'
 import { Pager } from '@/components/Pager'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Segmented } from '@/components/Segmented'
 import { Skeleton, useSkeletonGate } from '@/components/Skeleton'
+import { Waiting } from '@/components/Waiting'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { haptic } from '@/design/haptics'
 import { fade, springs } from '@/design/motion'
@@ -255,7 +257,13 @@ export default function WeekScreen() {
       </Banner>
     )
   } else if (loading) {
-    body = skeleton ? <Skeleton style={styles.skeleton} /> : <View style={styles.skeleton} />
+    body = skeleton ? (
+      <Waiting label={t('states.loading')}>
+        <Skeleton style={styles.skeleton} />
+      </Waiting>
+    ) : (
+      <View style={styles.skeleton} />
+    )
   } else if (!group) {
     body = (
       <EmptyState icon="calendarViewWeek" shape="softBurst" title={t('week.noGroupTitle')}>
@@ -265,6 +273,7 @@ export default function WeekScreen() {
   } else {
     body = (
       <View style={styles.views} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        <SavedNotice query={timetable} />
         {/* Only the shown view is in TalkBack's reach (the other waits off screen). */}
         <Animated.View
           style={[view === 'grid' ? null : styles.behind, gridStyle]}

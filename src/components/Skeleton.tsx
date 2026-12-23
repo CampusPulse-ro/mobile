@@ -8,7 +8,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
+import { useLoop } from '@/design/useLoop'
 import { color, radius } from '@/theme'
+
+const breathe = () =>
+  withRepeat(withTiming(0.55, { duration: 1200, easing: Easing.inOut(Easing.ease) }), -1, true)
 
 /**
  * A first load's placeholder (the web's `Skeleton`): a static block with a slow opacity pulse
@@ -16,11 +20,7 @@ import { color, radius } from '@/theme'
  */
 export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
   const o = useSharedValue(1)
-  useEffect(() => {
-    o.set(
-      withRepeat(withTiming(0.55, { duration: 1200, easing: Easing.inOut(Easing.ease) }), -1, true),
-    )
-  }, [o])
+  useLoop(o, 1, breathe)
   const pulse = useAnimatedStyle(() => ({ opacity: o.get() }))
   return (
     <Animated.View

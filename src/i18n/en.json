@@ -36,7 +36,7 @@
     "weekendNoClasses": "Weekend: no classes.",
     "offNext": "{{why}} Next: {{when}} {{time}}, {{short}}{{place}}.",
     "pickDay": "Pick a day to see it on the left",
-    "updated": "From the official timetable. Updated at {{time}}.",
+    "updated": "From the official timetable. Last updated: {{when}}.",
     "refresh": "Refresh",
     "keys": "← → change the day, T back to today",
     "loading": "Loading your timetable…",
@@ -308,9 +308,7 @@
     "retry": "Try again",
     "connect": "Connect Campus Virtual on Profile to see your deadlines here.",
     "expired": "Your Campus Virtual connection has expired. Reconnect it on Profile.",
-    "refreshFailed": "Couldn't refresh your Campus Virtual deadlines.",
     "own": {
-      "refreshFailed": "Couldn't refresh your deadlines: showing the ones loaded earlier.",
       "gone": "This deadline isn't there any more. It may have been deleted on another device.",
       "unreachable": "Couldn't reach CampusPulse. Check your internet connection and try again."
     },
@@ -379,7 +377,8 @@
     "doneCheckbox": "Done",
     "openHint": "Opens it to change or delete it",
     "goToProfile": "Profile",
-    "showMore": "Show {{count}} more"
+    "showMore": "Show {{count}} more",
+    "missing": "You're offline, and Campus Virtual's deadlines aren't on your phone yet: there may be more than you see here."
   },
   "assignments": {
     "back": "Back",
@@ -642,7 +641,20 @@
       "losesFormatting": "Your text is saved without the formatting it has on Campus Virtual, like bold text, lists and links."
     },
     "changedMeanwhile": "Your submission on Campus Virtual changed in the meantime, so nothing was sent. The page shows what's there now, and what you added is still here.",
-    "refusedPartly": "Campus Virtual didn't accept all of it: {{message}} The page shows what it has now."
+    "refusedPartly": "Campus Virtual didn't accept all of it: {{message}} The page shows what it has now.",
+    "group": {
+      "title": "Your group's submission",
+      "titleOf": "Your group's submission: {{group}}",
+      "shared": "You aren't in exactly one group here, so Campus Virtual shares one submission between you and everyone else like that.",
+      "byYou": "You've submitted it.",
+      "waiting_one": "It waits for {{count}} more member of the group to submit it.",
+      "waiting_few": "It waits for {{count}} more members of the group to submit it.",
+      "waiting_other": "It waits for {{count}} more members of the group to submit it.",
+      "waitingYou": "It only waits for you to submit it.",
+      "waitingYouAnd_one": "It waits for you and {{count}} more member of the group to submit it.",
+      "waitingYouAnd_few": "It waits for you and {{count}} more members of the group to submit it.",
+      "waitingYouAnd_other": "It waits for you and {{count}} more members of the group to submit it."
+    }
   },
   "language": {
     "en": "English",
@@ -1164,7 +1176,6 @@
     "notFoundAbout": "The teacher may have removed or hidden it, or you're no longer in its course.",
     "loadFailed": "Couldn't load it from Campus Virtual",
     "loadFailedAbout": "Campus Virtual didn't answer. Check your connection and try again.",
-    "refreshFailed": "Showing what was loaded before: Campus Virtual didn't answer just now.",
     "retry": "Try again",
     "notConnected": "Campus Virtual isn't connected",
     "notConnectedAbout": "Connect it to see this activity and hand in from here.",
@@ -2326,5 +2337,10 @@
       "earlier": "The entry you added before has arrived after all. This one wasn't added: add it only if you want both.",
       "unknown": "Campus Virtual didn't answer, so we can't tell yet whether the entry was added. What you wrote is still here. If you add it again, we look first and don't add it twice."
     }
+  },
+  "saved": {
+    "offline": "You're offline. What you see is from {{when}}.",
+    "unreachable": "Couldn't refresh. What you see is from {{when}}.",
+    "missing": "You're offline, and this isn't on your phone yet. It loads when you're back online."
   }
 }
