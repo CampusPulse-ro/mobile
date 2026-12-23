@@ -5,9 +5,22 @@ import { AnswerCard } from '@/activity/AnswerCard'
 import { hasContent } from '@/activity/html'
 import { Loaded } from '@/activity/Loaded'
 import { useAssignmentText } from '@/activity/text'
+import { Banner } from '@/components/Banner'
+import { SectionTitle } from '@/components/List'
+import { AnswerLines } from '@/forms/AnswerLines'
+import { feedbackArrived, type Submitted } from '@/forms/arrived'
+import { useKept } from '@/forms/kept'
 import { HtmlContent } from '@/html/HtmlContent'
 
-import { thanksFor, useFeedback } from './api'
+import {
+  answersKey,
+  asks,
+  linesOf,
+  thanksFor,
+  useFeedback,
+  type Draft,
+  type FeedbackPage,
+} from './api'
 
 /**
  * A feedback (Moodle's own survey) on its activity screen: Answer, or Continue for one in
@@ -27,10 +40,12 @@ export function FeedbackView({
   const router = useRouter()
   const text = useAssignmentText()
   const query = useFeedback(cmid, { enabled })
+  const kept = useKept<FeedbackPage, Draft>(answersKey(cmid))
   return (
     <Loaded query={query} enabled={enabled} label={t('feedbackActivity.loading')}>
       {(data) => {
         const thanks = data.submitted ? thanksFor(cmid) : null
+        const lost = data.canAnswer ? null : kept
         return (
           <>
             {thanks && hasContent(thanks) ? (
@@ -65,6 +80,28 @@ export function FeedbackView({
                   : null
               }
             />
+            {lost ? (
+              <>
+                <Banner tone="warning">
+                  {feedbackArrived(lost.before as Submitted, data) === null
+                    ? t('questionnaire.unknown')
+                    : `${t('feedbackActivity.notSentClosed')} ${t('questionnaire.notSentBelow')}`}
+                </Banner>
+                <SectionTitle>{t('questionnaire.hadAnswered')}</SectionTitle>
+                <AnswerLines
+                  answers={lost.page.items.filter(asks).map((item) => ({
+                    key: item.id,
+                    question: [
+                      item.number === null ? null : t('forms.number', { number: item.number }),
+                      item.text,
+                    ]
+                      .filter(Boolean)
+                      .join(' '),
+                    lines: linesOf(item, lost.drafts[item.id]),
+                  }))}
+                />
+              </>
+            ) : null}
           </>
         )
       }}

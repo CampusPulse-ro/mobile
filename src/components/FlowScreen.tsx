@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { color, space } from '@/theme'
+
+import { KeyboardScroll } from './KeyboardScroll'
 
 /**
  * A full-screen step flow with no app bar (sign-in, adding or changing an email, the personal
@@ -13,7 +14,7 @@ import { color, space } from '@/theme'
 export function FlowScreen({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets()
   return (
-    <KeyboardAwareScrollView
+    <KeyboardScroll
       style={styles.screen}
       contentContainerStyle={[
         styles.content,
@@ -23,7 +24,7 @@ export function FlowScreen({ children }: { children: ReactNode }) {
       bottomOffset={space.xl}
     >
       {children}
-    </KeyboardAwareScrollView>
+    </KeyboardScroll>
   )
 }
 

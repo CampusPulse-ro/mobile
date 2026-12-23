@@ -48,8 +48,8 @@ type Current = { accessToken: string; refreshToken: string; expiresAt: number }
 
 const BASE64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 
-/** A JWT's payload, or null when it isn't one. Only the timing claims are read, never verified. */
-function jwtPayload(token: string): { iat?: unknown; exp?: unknown } | null {
+/** A JWT's payload, or null when it isn't one. Never verified: only its times and whose it is. */
+function jwtPayload(token: string): { iat?: unknown; exp?: unknown; sub?: unknown } | null {
   const part = token.split('.')[1]?.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   if (!part) return null
   let text = ''
@@ -71,6 +71,12 @@ function jwtPayload(token: string): { iat?: unknown; exp?: unknown } | null {
   } catch {
     return null
   }
+}
+
+/** Whose access token it is (our id of the student), or null when it can't be read. */
+export function subjectOf(accessToken: string): string | null {
+  const sub = jwtPayload(accessToken)?.sub
+  return typeof sub === 'string' && sub !== '' ? sub : null
 }
 
 /**
