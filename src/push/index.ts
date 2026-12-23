@@ -93,8 +93,8 @@ export async function registerForPush({ ask }: { ask: boolean }): Promise<PushPe
     permission = (await Notifications.requestPermissionsAsync()).status
   }
   if (permission !== 'granted') return permission
-  // The last session's end first: it would take this one's token with it.
-  await leaving
+  // The last session's end first: it would take this one's token with it. Not for ever, though.
+  await Promise.race([leaving, new Promise((resolve) => setTimeout(resolve, 10_000))])
   await AsyncStorage.removeItem(LEAVING).catch(() => undefined)
   // Before the token: Android shows nothing on a channel that isn't there.
   const channels = await makeChannels()
