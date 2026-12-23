@@ -941,7 +941,7 @@
       "leave": "Leave",
       "stay": "Stay"
     },
-    "signedInAs": "You're signed in as {{email}}.",
+    "signedInAs": "Signed in as {{email}}.",
     "notYou": "Not you? Sign out"
   },
   "states": {

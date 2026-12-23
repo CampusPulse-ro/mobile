@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
 
-import { signOut, useMe } from '@/auth'
+import { useMe } from '@/auth'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
 import { Text } from '@/components/Text'
+import { useSignOut } from '@/profile/SignOut'
 import { color, space, type } from '@/theme'
 import { useProgrammes, useSettings } from '@/timetable'
 import { ChoiceList, ChoiceRow } from '@/timetable/Choice'
@@ -21,6 +22,7 @@ export default function ProgrammeStep() {
   const programmes = useProgrammes()
   const settings = useSettings()
   const me = useMe()
+  const { leave, question } = useSignOut()
   const current = settings.data?.studyGroup?.programmeCode
   // On a first run there's nowhere to go back to: Back asks before leaving the app.
   const [leaving, setLeaving] = useState(false)
@@ -82,12 +84,7 @@ export default function ProgrammeStep() {
             <Text style={[type.bodyM, styles.muted]}>
               {t('setup.signedInAs', { email: me.data.email })}
             </Text>
-            <Button
-              label={t('setup.notYou')}
-              variant="text"
-              size="sm"
-              onPress={() => void signOut()}
-            />
+            <Button label={t('setup.notYou')} variant="text" size="sm" onPress={leave} />
           </View>
         ) : null}
       </ScrollView>
@@ -112,6 +109,7 @@ export default function ProgrammeStep() {
       >
         {t('setup.leave.body')}
       </Dialog>
+      {question}
     </View>
   )
 }
