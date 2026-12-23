@@ -27,6 +27,12 @@ const BLOCKS_CLOSING_P = new Set(
 /** An implied end never reaches past its own list or table. */
 const SCOPES = new Set(['ul', 'ol', 'dl', 'table', 'blockquote'])
 
+/**
+ * Deeper than this, an element's content goes into the one around it: nobody writes that, and a view
+ * for each level would be more than a phone can draw.
+ */
+const DEEPEST = 40
+
 const TOKEN = /<!--[\s\S]*?-->|<(\/?)([a-z][a-z0-9]*)((?:"[^"]*"|'[^']*'|[^'">])*)>|[^<]+|</gi
 const ATTRIBUTE = /([a-z][a-z0-9-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/gi
 
@@ -57,7 +63,8 @@ export function parseHtml(html: string): HtmlNode[] {
       attrs[key.toLowerCase()] = decodeEntities(double ?? single ?? bare ?? '')
     const element: HtmlElement = { tag, attrs, children: [] }
     top().children.push(element)
-    if (!VOID.has(tag) && !rest.trimEnd().endsWith('/')) stack.push(element)
+    if (VOID.has(tag) || rest.trimEnd().endsWith('/')) continue
+    if (stack.length <= DEEPEST) stack.push(element)
   }
   return root.children
 }

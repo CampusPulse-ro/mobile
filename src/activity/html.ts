@@ -69,10 +69,14 @@ export function moodleText(value: string): string {
     .trim()
 }
 
+/** A character by its number; one that has none stays as it is written. */
+const character = (code: number, all: string) =>
+  code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all
+
 function decodeEntities(text: string): string {
   return text
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&#(\d+);/g, (all, code: string) => character(Number(code), all))
+    .replace(/&#x([0-9a-f]+);/gi, (all, code: string) => character(parseInt(code, 16), all))
     .replace(/&nbsp;/g, ' ')
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
