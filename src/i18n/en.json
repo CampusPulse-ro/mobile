@@ -413,7 +413,8 @@
       "submitted": "Submitted for grading: it can't be changed.",
       "locked": "Your submission is locked: it can't be changed.",
       "nothingToSubmit": "Nothing is submitted from the app for this assignment. See it on Campus Virtual.",
-      "notAllowed": "Campus Virtual doesn't let you change this submission now."
+      "notAllowed": "Campus Virtual doesn't let you change this submission now.",
+      "group": "This is a group assignment: hand it in on Campus Virtual."
     },
     "edit": {
       "heading": "Edit submission",
@@ -583,6 +584,9 @@
       "cvHas_one": "Campus Virtual has {{count}} file",
       "cvHas_few": "Campus Virtual has {{count}} files",
       "cvHas_other": "Campus Virtual has {{count}} files",
+      "cvHasText_one": "Campus Virtual has your text, {{count}} word",
+      "cvHasText_few": "Campus Virtual has your text, {{count}} words",
+      "cvHasText_other": "Campus Virtual has your text, {{count}} words",
       "receiptTitle": "CampusPulse receipt",
       "receiptAssignment": "Assignment: {{name}}",
       "receiptText_one": "and your text, {{count}} word",
@@ -614,7 +618,8 @@
       "endedUnknown": "{{name}}: not known yet whether it was handed in",
       "signOutTitle": "Still handing in",
       "signOutBody": "{{names}} is still being sent. Signing out stops it, and it may not be handed in.",
-      "quoted": "“{{name}}”"
+      "quoted": "“{{name}}”",
+      "leftover": "What you added or changed after it went out isn't in it. It's still here: send it again to hand that in too."
     }
   },
   "language": {
