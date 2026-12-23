@@ -193,6 +193,14 @@ export default function FileScreen() {
       label: t('file.savePdfToDownloads'),
       onPress: pdfActions.saveToDownloads,
     })
+  // Not the download: the course keeps it, and it opens without internet.
+  if (!entry && !local)
+    menu.push({
+      icon: 'hardDrive',
+      label: t(saved ? 'file.forgetOffline' : 'file.keepOffline'),
+      disabled: saving,
+      onPress: () => void toggleSave(),
+    })
   if (params.cv && !entry && !local) {
     const cv = params.cv
     menu.push({ icon: 'openInNew', label: t('file.openOnCv'), onPress: () => openLink(cv) })
@@ -348,23 +356,6 @@ export default function FileScreen() {
             }
             actions={
               <>
-                {entry || local ? null : saving ? (
-                  <View style={styles.busy}>
-                    <LoadingIndicator size={24} contained={false} tint={color.primary} />
-                  </View>
-                ) : (
-                  <IconButton
-                    icon={saved ? 'cloudDone' : 'cloudDownload'}
-                    label={
-                      saved
-                        ? t('file.savedToggle', { name: file.name })
-                        : t('file.save', { name: file.name })
-                    }
-                    selected={saved}
-                    tint={saved ? color.primary : undefined}
-                    onPress={() => void toggleSave()}
-                  />
-                )}
                 {actions.busy ? (
                   <View style={styles.busy}>
                     <LoadingIndicator size={24} contained={false} tint={color.primary} />
