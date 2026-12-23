@@ -6,7 +6,6 @@ import { color, radius, type } from '@/theme'
 
 import { Icon, type IconName } from './Icon'
 import { usePress } from './press'
-import { Waiting } from './Waiting'
 
 /**
  * A grouped list (the web's `List`): 2 dp gaps, the group's outer corners `lg-inc` (20), the inner
@@ -111,7 +110,12 @@ export function ListItem({
       {chevron ? <Icon name="chevronRight" color={color.onSurfaceVariant} /> : null}
     </View>
   )
-  if (!onPress && !onLongPress) return <Waiting label={label}>{body}</Waiting>
+  if (!onPress && !onLongPress)
+    return (
+      <View accessible accessibilityLabel={label}>
+        {body}
+      </View>
+    )
   return (
     <Pressable
       accessibilityRole={accessibilityRole}
