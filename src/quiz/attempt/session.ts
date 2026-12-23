@@ -62,6 +62,8 @@ const LAST_SAVE = 2000
 /** At the end, a save and an essay's files that are still on their way get this long to arrive. */
 const SAVE_ARRIVES = 1000
 const FILES_ARRIVE = 5000
+/** Campus Virtual takes a hand-in for a minute after the grace period's end; this much is sure. */
+const STILL_TAKEN = 50_000
 /** The API lets an attempt end this much early, by its own clock. */
 const EARLY = 5000
 /** A final button counts only once it has been on screen this long: a double tap isn't an answer. */
@@ -302,6 +304,11 @@ export class AttemptSession {
     return this.state.attempt.state === 'overdue'
   }
 
+  /** A grace period's hand-in is taken a moment longer than its time says. */
+  private get leftToHandIn() {
+    return this.left + (this.inGrace ? STILL_TAKEN : 0)
+  }
+
   /** Its time is up, or it is over: nothing can be answered any more. */
   private get over() {
     return this.disposed || this.state.ended !== null || this.ending || this.left <= 0
@@ -351,7 +358,7 @@ export class AttemptSession {
     const { left } = this
     if (this.disposed || this.state.ended || this.ending || left > 2_147_000_000) return
     if (left <= 0 && (this.state.timeUp === 'offline' || this.state.timeUp === 'abandon')) return
-    this.endTimer = setTimeout(() => void this.outOfTime(), Math.max(0, left))
+    this.endTimer = setTimeout(() => void this.outOfTime(), Math.max(0, this.leftToHandIn))
     const save = left - this.handInFrom - LAST_SAVE
     if (!this.inGrace && save > 0) this.lastSaveTimer = setTimeout(() => void this.flush(), save)
   }
@@ -365,7 +372,7 @@ export class AttemptSession {
    */
   private async outOfTime() {
     if (this.ending || this.disposed || this.state.ended) return
-    if (this.left > 0) return this.watchClock()
+    if (this.leftToHandIn > 0) return this.watchClock()
     if (this.inGrace) {
       // The grace period ran out too.
       this.set({ timeUp: 'abandon' })
@@ -513,7 +520,7 @@ export class AttemptSession {
     const { left } = this
     if (info.state === 'overdue') {
       this.giveUp([...waiting])
-      this.set({ timeUp: left > 0 ? 'grace' : 'abandon' })
+      this.set({ timeUp: this.leftToHandIn > 0 ? 'grace' : 'abandon' })
     } else if (info.state === 'inProgress' && left > 0 && !this.ending && this.state.timeUp)
       this.set({ timeUp: null })
     this.watchClock()
@@ -580,7 +587,7 @@ export class AttemptSession {
     if (!quiz || !listed || this.disposed || this.state.ended) return this.state.ended !== null
     if (listed.state === 'finished' || listed.state === 'abandoned') {
       keepQuiz(quiz)
-      this.end({ attemptId: this.id, state: listed.state, quiz, leftOut: [] }, new Map())
+      this.end({ attemptId: this.id, state: listed.state, quiz }, new Map())
       return true
     }
     if (listed.state === 'overdue') {

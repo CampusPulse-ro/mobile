@@ -166,10 +166,8 @@ export function AttemptView({ session }: { session: AttemptSession }) {
     void run(
       'summary',
       async () => {
-        const read = await session.summary()
-        // The end is seconds away: it can be submitted, or left to go in by itself.
-        if (!read) snackbar(closing)
-        setSummary(read)
+        // None: the end is seconds away, which the page says instead, clear of the button.
+        setSummary(await session.summary())
         setView('summary')
         scroll.current?.scrollTo({ y: 0, animated: false })
       },

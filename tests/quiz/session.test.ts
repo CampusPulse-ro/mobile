@@ -1257,3 +1257,14 @@ test("an essay on the page that wasn't changed stays as it is there", async () =
   expect(cv.current).toBe(1)
   expect(cv.questions[1].text).toBe('<table>…</table>')
 })
+
+test("a grace period's last second, and a moment after it: Submit still counts", async () => {
+  const session = await open({ overdue: 'gracePeriod', limit: MINUTE, grace: MINUTE })
+  type(session, 1, 'one')
+  await untilLeft(-MINUTE - 2000)
+  expect(session.state.timeUp).toBe('grace')
+  expect(await session.summary()).toBeNull()
+  expect(await submit(session)).toBe('done')
+  expect(cv.state).toBe('finished')
+  expect(cv.questions[1].text).toBe('one')
+})
