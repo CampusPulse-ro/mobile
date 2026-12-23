@@ -29,7 +29,7 @@ All issues of the three repos are on the [CampusPulse board](https://github.com/
    - **Why**
    - **How I tested it**: which device, what you tapped, and a screenshot for anything visible
 6. The card moves to **In Review** by itself once the PR says `Closes #<n>`, and to **Done**
-   when it's merged. CI has to be green (format, lint, typecheck, bundle), and a PR needs one approval:
+   when it's merged. CI has to be green (format, lint, typecheck, tests, bundle), and a PR needs one approval:
    Sebastian reviews.
 7. Merging is **squash only**: the whole PR becomes one commit on `main`, titled with the PR
    title. So write a good PR title; individual commit messages matter less.
@@ -74,6 +74,10 @@ the same for everyone.
 - **Every screen that loads data shows four states:** loading, error (with a way to retry), empty
   ("no classes today"), and the data.
 - **Imports use the `@/` alias:** `import { Screen } from '@/components/ui'`.
+- **What can lose a student's work has tests:** hand-ins (`src/activity/assign/`) run in `tests/`
+  against the API's rules in memory. `bun test` takes a second and needs no phone. A change to that
+  code comes with the case it's for. (No `test` script in `package.json`: its scripts are part of the
+  native fingerprint.)
 - **Formatting is Prettier's job:** run `bun run format`, then `git add`, before committing; CI fails
   on unformatted code. Don't hand-tune spacing or line breaks. With the recommended VS Code
   extensions (`.vscode/extensions.json`), files are formatted on save.
