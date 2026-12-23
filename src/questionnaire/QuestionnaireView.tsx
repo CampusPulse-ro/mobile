@@ -76,10 +76,10 @@ export function QuestionnaireView({
                 : null
             }
           />
-          {!data.canAnswer && (data.latest?.status === 'begun' || kept) ? (
+          {!data.canAnswer && ((data.latest && data.latest.status !== 'sent') || kept) ? (
             <NotSent
               cmid={cmid}
-              responseId={data.latest?.status === 'begun' ? data.latest.id : null}
+              responseId={data.latest && data.latest.status !== 'sent' ? data.latest.id : null}
               certain={data.latest?.status !== 'unknown'}
             />
           ) : null}

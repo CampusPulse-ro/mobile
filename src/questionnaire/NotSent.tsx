@@ -17,7 +17,7 @@ import { useAnswered } from './words'
  */
 export function NotSent({
   cmid,
-  /** The response that was begun and not sent, when Campus Virtual has one. */
+  /** The response that wasn't sent, or may not have been, when Campus Virtual has one. */
   responseId,
   /** It wasn't sent, for sure. */
   certain,
