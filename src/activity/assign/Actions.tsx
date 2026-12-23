@@ -43,6 +43,7 @@ import {
   useHandIn,
   type HandIn,
 } from './handIns'
+import { fieldsOf, goesAway, type Change } from './request'
 import { HandInSteps, ReceiptCard } from './Sending'
 import { AddSheet, OfferStrip, runOffer, StagedRow, useFailureText } from './Staged'
 import {
@@ -55,7 +56,19 @@ import {
   useStage,
 } from './staging'
 
-type Confirm = { kind: 'save'; title: string; lines: string[] } | { kind: 'grade' | 'gradeFinal' }
+type Confirm =
+  | {
+      kind: 'save'
+      title: string
+      lines: string[]
+      /** What goes out when it is confirmed, as the lines say. */
+      change: Change
+      /** The files Campus Virtual should list after it. */
+      names: string[]
+      /** When Campus Virtual's copy was last changed, as read for the confirmation. */
+      before: string | null
+    }
+  | { kind: 'grade' | 'gradeFinal' }
 
 /**
  * Changing the submission and submitting it for grading, only where Campus Virtual's own answer
@@ -110,7 +123,6 @@ export function Actions({
   // the API gave no id for can't be kept: a save that sends files replaces it.
   const filesChanged = added.length > 0 || removed.length > 0
   const kept = submission.files.filter((f) => f.fileId && !removed.includes(f.fileId))
-  const lost = filesChanged ? submission.files.filter((f) => !f.fileId) : []
   const after = filesChanged ? [...kept, ...added] : submission.files
   const textChanged = draft !== null && draft !== submission.text
   const changed = textChanged || filesChanged
@@ -162,7 +174,18 @@ export function Actions({
     }
     const resubmits = !rules.drafts && fresh.submission.status === 'submitted'
     const names = (list: { name: string }[]) => list.map((f) => f.name).join(', ')
-    const out = [...fresh.submission.files.filter((f) => f.fileId && removed.includes(f.fileId))]
+    // From what is there now: another device may have changed the files since this screen read them.
+    const there = fresh.submission.files
+    const stay = there.filter((f) => f.fileId && !removed.includes(f.fileId))
+    const change: Change = {
+      text: textChanged && draft !== null ? draft : undefined,
+      acceptStatement: needsStatement ? accepted : undefined,
+      keep: filesChanged ? stay.map((f) => f.fileId ?? '') : undefined,
+      files: filesChanged ? added : undefined,
+    }
+    // Read back from the request itself: no file goes away without its name here.
+    const gone = goesAway(fieldsOf(change), there)
+    const left = filesChanged ? [...stay, ...added] : there
     const lines = [
       rules.drafts
         ? t('assignments.confirm.draft', values)
@@ -175,13 +198,11 @@ export function Actions({
           : t('assignments.confirm.text', { n: countWords(draft) })
         : null,
       added.length > 0 ? t('assignments.confirm.files', { names: names(added) }) : null,
-      filesChanged && kept.length > 0
-        ? t('assignments.confirm.keeps', { names: names(kept) })
+      filesChanged && stay.length > 0
+        ? t('assignments.confirm.keeps', { names: names(stay) })
         : null,
-      filesChanged && out.length + lost.length > 0
-        ? t('assignments.confirm.removes', { names: names([...out, ...lost]) })
-        : null,
-      filesChanged && after.length === 0 ? t('assignments.confirm.noFiles') : null,
+      gone.length > 0 ? t('assignments.confirm.removes', { names: names(gone) }) : null,
+      filesChanged && left.length === 0 ? t('assignments.confirm.noFiles') : null,
     ].filter((line): line is string => line !== null)
     ask({
       kind: 'save',
@@ -191,6 +212,9 @@ export function Actions({
           ? t('assignments.confirm.changeTitle')
           : t('assignments.confirm.submitTitle'),
       lines,
+      change,
+      names: left.map((f) => f.name),
+      before: fresh.submission.modifiedAt,
     })
   }
 
@@ -198,7 +222,7 @@ export function Actions({
    * Hands in what was confirmed (`handIns.ts`): uploading, handing in, checking, then the receipt
    * from Campus Virtual's re-read. It goes on if the student leaves; the stage clears on a receipt.
    */
-  const save = () => {
+  const save = ({ change, names, before }: Extract<Confirm, { kind: 'save' }>) => {
     closeConfirm()
     setOutcome(null)
     void handIn(
@@ -209,15 +233,10 @@ export function Actions({
         cmid: rules.cmid,
         name: rules.name,
         drafts: rules.drafts,
-        names: after.map((f) => f.name),
-        before: submission.modifiedAt,
+        names,
+        before,
       },
-      {
-        text: textChanged && draft !== null ? draft : undefined,
-        acceptStatement: needsStatement ? accepted : undefined,
-        keep: filesChanged ? kept.map((f) => f.fileId ?? '') : undefined,
-        files: filesChanged ? added : undefined,
-      },
+      change,
     )
   }
 
@@ -640,7 +659,7 @@ export function Actions({
                     : t('assignments.edit.saveAndSubmit')
                 }
                 variant="text"
-                onPress={() => void save()}
+                onPress={() => save(confirm)}
               />
             ) : confirm?.kind === 'grade' ? (
               <Button

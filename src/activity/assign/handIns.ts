@@ -31,6 +31,7 @@ import { sameWords } from '@/activity/html'
 import { haptic } from '@/design/haptics'
 import { device, type Subscription, type UploadState } from '@/device'
 
+import { fieldsOf, type Change, type Fields } from './request'
 import { stagedFiles, takenNow, takeOut, type StagedFile, type Taken } from './staging'
 
 export type HandInStep =
@@ -78,7 +79,6 @@ export interface HandIn {
   /** Names sent, in order, and their SHA-256s (for the receipt). */
   names: string[]
   hashes: Record<string, string>
-  filesChanged: boolean
   /** When Campus Virtual's copy was last changed before this hand-in (the confirmation's re-read). */
   before: string | null
   /** Stop came after the files had gone, and Campus Virtual saved them anyway (said on the receipt). */
@@ -94,16 +94,6 @@ export interface HandIn {
   failure: HandInFailure | null
   receipt: Receipt | null
 }
-
-/** What a save changes, as `saveSubmission` takes it. */
-export interface Change {
-  text?: string
-  acceptStatement?: boolean
-  keep?: string[]
-  files?: StagedFile[]
-}
-
-type Fields = { [name: string]: string }
 
 let attempts = 0
 const handIns = new Map<string, HandIn>()
@@ -173,16 +163,7 @@ const recordOf = (key: string) => new File(new Directory(stagesRoot(), key), 'ha
 
 type Saved = Pick<
   HandIn,
-  | 'courseId'
-  | 'assignmentId'
-  | 'cmid'
-  | 'name'
-  | 'drafts'
-  | 'names'
-  | 'hashes'
-  | 'filesChanged'
-  | 'before'
-  | 'taken'
+  'courseId' | 'assignmentId' | 'cmid' | 'name' | 'drafts' | 'names' | 'hashes' | 'before' | 'taken'
 > & {
   /** The device module's upload, or null while there is none (a `fetch`, or not started yet). */
   uploadId: string | null
@@ -248,9 +229,9 @@ function settle(courseId: number, assignmentId: number, next: CvAssignmentDetail
 function judge(job: HandIn, next: CvAssignmentDetail, sure: boolean): Verdict {
   const expected = job.drafts ? 'draft' : 'submitted'
   const listed = next.submission.files.map((f) => f.name)
+  // Also when the student changed no file: those that were there have to be there still.
   const filesMatch =
-    !job.filesChanged ||
-    (listed.length === job.names.length && job.names.every((name) => listed.includes(name)))
+    listed.length === job.names.length && job.names.every((name) => listed.includes(name))
   const moved = job.before === null || next.submission.modifiedAt !== job.before
   if (!sure) {
     // Another save of theirs (from a browser) isn't this one: its text would be taken out here.
@@ -272,6 +253,7 @@ function receive(job: HandIn, next: CvAssignmentDetail, tooLate = false) {
   const leftover = takeOut(job.key, job.taken)
   update(job, {
     step: 'done',
+    failure: null,
     tooLate,
     leftover,
     receipt: {
@@ -496,7 +478,6 @@ const recordFor = (job: HandIn, uploadId: string | null, files: StagedFile[], fi
   drafts: job.drafts,
   names: job.names,
   hashes: current(job)?.hashes ?? job.hashes,
-  filesChanged: job.filesChanged,
   before: job.before,
   taken: job.taken,
   uploadId,
@@ -554,15 +535,7 @@ export async function handIn(
 ) {
   if (handInRunning(key)) return
   const files = change.files ?? []
-  const filesChanged = change.keep !== undefined || change.files !== undefined
-  // The API reads the fields first, then the file parts in the order `files` declares them.
-  const fields: Fields = {}
-  if (change.text !== undefined) fields.text = change.text
-  if (change.acceptStatement) fields.acceptStatement = 'true'
-  if (filesChanged) {
-    fields.keep = JSON.stringify(change.keep ?? [])
-    fields.files = JSON.stringify(files.map((f) => ({ name: f.name, bytes: f.size ?? 0 })))
-  }
+  const fields = fieldsOf(change)
   const viaDevice = device !== null && files.length > 0 && fitsUpload(files, fields)
   uploadIds.delete(key)
   stopAsked.delete(key)
@@ -578,7 +551,6 @@ export async function handIn(
     total: files.reduce((n, f) => n + (f.size ?? 0), 0),
     waiting: false,
     hashes: {},
-    filesChanged,
     tooLate: false,
     uploads: files.length,
     taken: takenNow(key, files),
@@ -618,10 +590,7 @@ export async function handIn(
   // On record too: closed meanwhile, the app looks at Campus Virtual when it is back.
   keep(key, recordFor(job, null, files, fields))
   try {
-    const next = await saveSubmission(info.courseId, info.assignmentId, {
-      ...change,
-      files: files.map((f) => ({ ...f, size: f.size ?? 0 })),
-    })
+    const next = await saveSubmission(info.courseId, info.assignmentId, fields, files)
     if (!current(job)) return
     settle(info.courseId, info.assignmentId, next)
     await check(job)
@@ -667,7 +636,6 @@ export async function resumeHandIn(key: string) {
     waiting: false,
     names: record.names,
     hashes: record.hashes,
-    filesChanged: record.filesChanged,
     before: record.before ?? null,
     tooLate: false,
     uploads: record.fileIds?.length ?? 0,

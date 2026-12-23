@@ -277,9 +277,6 @@ export async function fileLink(fileId: string): Promise<string> {
   return `${apiBase}${link.url}`
 }
 
-/** A file picked on the phone for a submission. */
-export type PickedFile = { uri: string; name: string; size: number; mimeType: string }
-
 /**
  * The file parts of a form, last and in the order its `files` declares them (the API reads them
  * so). The app's fetch (expo/fetch) sends a part from anything with `bytes()`, named and typed by
@@ -296,31 +293,18 @@ export function appendFiles(
 }
 
 /**
- * Saves the submission (`PUT …/submission`, multipart): the online text when given, the kept
- * files (`keep`, by their file ids) and the new ones, streamed through the API to Campus Virtual.
- * With `keep` or `files`, the submitted files become exactly those; with neither, they stay.
+ * Saves the submission (`PUT …/submission`, multipart): the fields as confirmed
+ * (`activity/assign/request.ts`), then the new files, streamed through the API to Campus Virtual.
  */
 export async function saveSubmission(
   courseId: number,
   assignmentId: number,
-  change: {
-    text?: string
-    acceptStatement?: boolean
-    keep?: string[]
-    files?: PickedFile[]
-  },
+  fields: { [name: string]: string },
+  files: { uri: string; name: string; mimeType: string }[],
 ): Promise<CvAssignmentDetail> {
   const form = new FormData()
-  if (change.text !== undefined) form.append('text', change.text)
-  if (change.acceptStatement) form.append('acceptStatement', 'true')
-  if (change.keep !== undefined || change.files !== undefined) {
-    form.append('keep', JSON.stringify(change.keep ?? []))
-    form.append(
-      'files',
-      JSON.stringify((change.files ?? []).map((f) => ({ name: f.name, bytes: f.size }))),
-    )
-  }
-  appendFiles(form, change.files ?? [])
+  for (const [name, value] of Object.entries(fields)) form.append(name, value)
+  appendFiles(form, files)
   return read(async () =>
     unwrap(
       await api.PUT('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/submission', {
