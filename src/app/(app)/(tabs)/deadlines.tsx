@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
@@ -49,6 +49,7 @@ export default function DeadlinesScreen() {
   const [refreshing, setRefreshing] = useState(false)
   /** Every late one, not only the newest; closed again the next time the screen is made. */
   const [allLate, setAllLate] = useState(false)
+  const page = useRef<Animated.ScrollView>(null)
   const [titleBottom, setTitleBottom] = useState(0)
   const [layout, move] = useMoving()
 
@@ -196,6 +197,8 @@ export default function DeadlinesScreen() {
                     onPress={() => {
                       move()
                       setAllLate(!allLate)
+                      // They were the page above it: back to where the late ones start.
+                      if (allLate) page.current?.scrollTo({ y: 0, animated: true })
                     }}
                   />
                 </View>
@@ -226,6 +229,7 @@ export default function DeadlinesScreen() {
   return (
     <View style={styles.screen}>
       <Animated.ScrollView
+        ref={page}
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + BAR }]}
