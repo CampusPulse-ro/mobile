@@ -3,6 +3,7 @@ import { DarkTheme, Stack, ThemeProvider, useRouter } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
@@ -26,6 +27,7 @@ import { SnackbarProvider } from '@/components/Snackbar'
 import { stopAllSaving } from '@/files/saveJobs'
 import { clearAllFiles, tidyFiles } from '@/files/store'
 import { FlightHost } from '@/flight/FlightHost'
+import { forgetKept } from '@/forms/kept'
 import { forgetPosting } from '@/forums/usePosting'
 import { loadSavedLanguage } from '@/i18n'
 import { forgetOutbox } from '@/messages/outbox'
@@ -70,6 +72,7 @@ function forgetUnsent() {
   clearAllStages()
   forgetPosting()
   forgetSends()
+  forgetKept()
   forgetOutbox()
 }
 
@@ -191,12 +194,14 @@ function Routes() {
 
   usePushes(phase === 'app')
 
-  // Keep this phone's push token fresh at our API on every launch, once notifications are allowed.
+  // Keep this phone's push token and language fresh at our API: on every launch, once notifications
+  // are allowed, and when the student changes the language.
+  const { language } = useTranslation().i18n
   useEffect(() => {
     if (phase !== 'app') return
     void makeChannels().catch(() => undefined)
     void registerForPush({ ask: false }).catch(() => undefined)
-  }, [phase])
+  }, [phase, language])
 
   if (!started && phase === 'loading') return null
 

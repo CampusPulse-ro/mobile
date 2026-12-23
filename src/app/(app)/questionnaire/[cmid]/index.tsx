@@ -1,18 +1,23 @@
 import { useLocalSearchParams } from 'expo-router'
 
+import { queryClient } from '@/api/queryClient'
 import { campusVirtualUrl } from '@/config'
 import { useConnected } from '@/courses/api'
 import { AnsweringScreen } from '@/forms/AnsweringScreen'
-import { questionnaireCount } from '@/forms/counted'
+import { questionnaireArrived, type Latest } from '@/forms/arrived'
 import type { Answerable } from '@/forms/PagedAnswering'
 import { answersOf, draftsOf, isAnswered, type Draft } from '@/questionnaire/answers'
 import {
+  answersKey,
+  differsOf,
   keep,
+  questionnaireKey,
   readPage,
   readQuestionnaire,
   savePage,
   submitQuestionnaire,
   useQuestionnaire,
+  type Questionnaire,
   type QuestionnairePage,
 } from '@/questionnaire/api'
 import { QuestionnaireQuestion } from '@/questionnaire/Question'
@@ -40,13 +45,20 @@ export default function QuestionnaireScreen() {
       ),
     save: (page, drafts, move) =>
       savePage(cmid, page.page, answersOf(page.questions, drafts), move),
-    send: (page, drafts) => submitQuestionnaire(cmid, page.page, answersOf(page.questions, drafts)),
-    key: `questionnaire-${cmid}`,
-    count: async () => {
-      const now = await readQuestionnaire(cmid)
-      keep(now)
-      return questionnaireCount(now)
+    send: (page, drafts) => submitQuestionnaire(cmid, page, answersOf(page.questions, drafts)),
+    key: answersKey(cmid),
+    read: (page, signal) => readPage(cmid, page, signal),
+    look: {
+      read: async (): Promise<Latest> => {
+        const now = await readQuestionnaire(cmid)
+        keep(now)
+        return now.latest ?? null
+      },
+      arrived: questionnaireArrived,
     },
+    closed: () =>
+      queryClient.getQueryData<Questionnaire>(questionnaireKey(cmid))?.canAnswer === false,
+    differs: () => differsOf(cmid) !== null,
     notice: (page) => page.notice,
     numbered: (page, number) =>
       page.questions.find((q) => q.number?.replace(/\D+$/, '') === number)?.id ?? null,
@@ -56,10 +68,8 @@ export default function QuestionnaireScreen() {
   }
   return (
     <AnsweringScreen
-      id={`questionnaire-${cmid}`}
       title={data?.name ?? ''}
       cvUrl={data?.cvUrl ?? `${campusVirtualUrl}/mod/questionnaire/view.php?id=${cmid}`}
-      read={(signal) => readPage(cmid, 1, signal)}
       kind={kind}
       onLeft={() => void questionnaire.refetch()}
     />

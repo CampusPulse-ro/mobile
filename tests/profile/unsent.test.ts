@@ -6,12 +6,15 @@ import { disk } from '../assign/phone'
 
 let waiting = 0
 mock.module('@/messages/outbox', () => ({ waitingMessages: () => waiting }))
-const { addFiles, clearAllStages, setText } = await import('../../src/activity/assign/staging')
+const { addFiles, clearAllStages, putTextAside, setText } =
+  await import('../../src/activity/assign/staging')
 const { queryClient } = await import('@/api/queryClient')
+const { forgetKept, keepAnswers } = await import('../../src/forms/kept')
 const { isAnything, unsentWork } = await import('../../src/profile/unsent')
 
 beforeEach(() => {
   clearAllStages()
+  forgetKept()
   disk.clear()
   queryClient.clear()
   waiting = 0
@@ -28,6 +31,27 @@ test('nothing waits: nothing to ask', () => {
   expect(isAnything(unsentWork())).toBe(false)
 })
 
+test('a text put aside for the one on Campus Virtual is still theirs', () => {
+  setText('2-26', 'My own words')
+  putTextAside('2-26')
+  expect(unsentWork().handIns).toEqual([null])
+})
+
+test('answers that were sent and did not arrive are named', () => {
+  const page = { page: 2, hasNext: false, hasPrevious: true }
+  keepAnswers('questionnaire-204', {
+    name: 'Lab feedback',
+    page,
+    drafts: {},
+    what: '{}',
+    before: null,
+  })
+  expect(unsentWork().answers).toEqual(['Lab feedback'])
+  expect(isAnything(unsentWork())).toBe(true)
+  forgetKept()
+  expect(isAnything(unsentWork())).toBe(false)
+})
+
 test('names every assignment, and counts messages and drafts', () => {
   queryClient.setQueryData(
     ['campusVirtual', 'assignments'],
@@ -39,5 +63,10 @@ test('names every assignment, and counts messages and drafts', () => {
   setText('chat-7', 'Bună')
   setText('post-reply-4', 'Mulțumesc')
   waiting = 2
-  expect(unsentWork()).toEqual({ handIns: ['Lab 2', null], messages: 2, drafts: 2 })
+  expect(unsentWork()).toEqual({
+    handIns: ['Lab 2', null],
+    answers: [],
+    messages: 2,
+    drafts: 2,
+  })
 })

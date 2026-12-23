@@ -745,7 +745,8 @@
       "drafts_one": "{{count}} message or post you started",
       "drafts_few": "{{count}} messages or posts you started",
       "drafts_other": "{{count}} messages or posts you started",
-      "stay": "Stay"
+      "stay": "Stay",
+      "answers": "Your answers for “{{name}}”, not sent yet"
     }
   },
   "account": {
@@ -843,7 +844,23 @@
       "unlinkBody": "You'll sign in with {{email}} from now on. Your deadlines and settings stay.",
       "unlinkBodyCampusVirtual": "You'll sign in with {{email}} from now on. Your deadlines and settings stay. Campus Virtual is disconnected too: it connects through your UPT account.",
       "cancel": "Cancel",
-      "unlinkConfirm": "Unlink"
+      "unlinkConfirm": "Unlink",
+      "codeFirst": "Your account's email changed a short while ago. We'll send a code to {{email}}, the address it had before, to check it's you.",
+      "tooSoon": "Your account's email changed a short while ago, so UPT can't be unlinked yet.",
+      "tooSoonUntil": "Your account's email changed a short while ago. You can unlink UPT from {{date}}."
+    },
+    "devices": {
+      "title": "Sign out other devices",
+      "why": "Still signed in on a lab computer? Sign out everywhere but here.",
+      "confirmTitle": "Sign out your other devices?",
+      "confirmBody": "Every other phone, computer and browser signed in to your account is signed out. You stay signed in here.",
+      "confirm": "Sign them out",
+      "done_one": "{{count}} other device signed out",
+      "done_few": "{{count}} other devices signed out",
+      "done_other": "{{count}} other devices signed out",
+      "none": "You weren't signed in anywhere else",
+      "failed": "Couldn't sign them out. Try again.",
+      "onEmailChange": "Changing it signs out your other devices."
     }
   },
   "nudge": {
@@ -922,7 +939,9 @@
       "body": "Your timetable needs a group. You can come back to this any time.",
       "leave": "Leave",
       "stay": "Stay"
-    }
+    },
+    "signedInAs": "Signed in as {{email}}.",
+    "notYou": "Not you? Sign out"
   },
   "states": {
     "loadFailed": "Couldn't load this",
@@ -2132,7 +2151,8 @@
       "body": "What you changed on this page isn't saved yet: it's saved when you go to the next or previous page.",
       "stay": "Stay",
       "leave": "Leave",
-      "bodyOnePage": "What you answered here is saved only when you send it."
+      "bodyOnePage": "What you answered here is saved only when you send it.",
+      "bodyKept": "These answers weren't sent yet. They stay on this phone, and they're here when you open it again."
     },
     "fieldProblem": {
       "required": "Fill this in.",
@@ -2147,7 +2167,11 @@
       "unknown": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice.",
       "untold": "Campus Virtual didn't answer, and it doesn't show whether these answers arrived. They're still here. Before you send them again, see there: they could end up there twice."
     },
-    "looking": "No answer from Campus Virtual yet. Looking whether it arrived…"
+    "looking": "No answer from Campus Virtual yet. Looking whether it arrived…",
+    "notSentKept": "These answers weren't sent. Check them and send again.",
+    "end": "That was the last question for you.",
+    "endAbout": "Your answers are saved, but not sent yet.",
+    "endChanged": "There are questions for you on the last page now, so nothing was sent."
   },
   "questionnaire": {
     "loading": "Loading the questionnaire…",
@@ -2164,7 +2188,18 @@
       "loading": "Loading your answers…",
       "none": "No answer"
     },
-    "losesFormatting": "This answer is saved without the formatting it has on Campus Virtual."
+    "losesFormatting": "This answer is saved without the formatting it has on Campus Virtual.",
+    "hadAnswered": "What you had answered",
+    "notSentClosed": "Your answers weren't sent before the questionnaire closed.",
+    "notSentBelow": "Below is what you had answered, in case your teacher still takes it.",
+    "unknown": "Campus Virtual doesn't tell us whether your answers were sent. You can check there.",
+    "differs": {
+      "one": "Sent, but Campus Virtual shows something else for question {{number}}. Look at your answers there.",
+      "several": "Sent, but Campus Virtual shows something else for questions {{list}}. Look at your answers there.",
+      "texts": "Sent, but Campus Virtual shows something else for: {{list}}. Look at your answers there.",
+      "quoted": "“{{text}}”",
+      "and": "{{first}} and {{last}}"
+    }
   },
   "feedbackActivity": {
     "loading": "Loading the feedback…",
@@ -2184,7 +2219,8 @@
     "range": "A number from {{min}} to {{max}}.",
     "maxLength_one": "At most {{count}} character.",
     "maxLength_few": "At most {{count}} characters.",
-    "maxLength_other": "At most {{count}} characters."
+    "maxLength_other": "At most {{count}} characters.",
+    "notSentClosed": "Your answers weren't sent before this closed."
   },
   "attendance": {
     "loading": "Loading the attendance…",

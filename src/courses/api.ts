@@ -15,7 +15,7 @@ import {
 
 import { api, ApiError, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
-import { useCampusVirtualStatus } from '@/campusVirtual/api'
+import { useCampusVirtualCourses, useCampusVirtualStatus } from '@/campusVirtual/api'
 
 import { retagsWith, withRetag, type Restore, type Retag } from './retag'
 
@@ -37,7 +37,6 @@ export type GradeValue = Schemas['CampusVirtualGradeValue']
 export type SearchResult = Schemas['CampusVirtualSearchResult']
 export type PersonDetail = Schemas['ChatPersonDetail']
 
-export const courseListKey = ['campusVirtual', 'courses'] as const
 export const courseKey = (id: number) => ['campusVirtual', 'course', id] as const
 export const contentsKey = (id: number) => ['campusVirtual', 'contents', id] as const
 export const gradesKey = (id: number) => ['campusVirtual', 'grades', id] as const
@@ -53,15 +52,7 @@ export function useConnected() {
   return { status, connected: status.data?.connected === true }
 }
 
-export function useCourseList({ enabled = true }: { enabled?: boolean } = {}) {
-  return useQuery({
-    queryKey: courseListKey,
-    queryFn: async ({ signal }) => unwrap(await api.GET('/me/campus-virtual/courses', { signal })),
-    enabled,
-    staleTime: 10 * 60_000,
-    retry: retryOnce,
-  })
-}
+export const useCourseList = useCampusVirtualCourses
 
 export function useCourse(id: number, { enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({

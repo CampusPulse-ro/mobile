@@ -16,6 +16,7 @@ import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
+import { refreshCourses } from '@/campusVirtual/api'
 import { useCourseList, useConnected, type CourseGroup, type CourseSummary } from '@/courses/api'
 import { CourseRow } from '@/courses/CourseRow'
 import { useCourseFacts } from '@/courses/facts'
@@ -70,7 +71,7 @@ export default function CoursesScreen() {
     setRefreshing(true)
     await Promise.all([
       status.refetch(),
-      connected ? list.refetch() : null,
+      connected ? refreshCourses() : null,
       me.refetch(),
       refreshAnnouncements(),
     ]).catch(() => undefined)
