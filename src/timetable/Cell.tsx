@@ -11,7 +11,6 @@ import Animated, {
 import { Icon } from '@/components/Icon'
 import { Text } from '@/components/Text'
 import { springs } from '@/design/motion'
-import { mix } from '@/design/mix'
 import { hhmm } from '@/shared/timetable/dates'
 import { classKind, KIND_ICON, shortOf, type Cls, type Phase } from '@/shared/timetable/model'
 import { color, shadow } from '@/theme'
