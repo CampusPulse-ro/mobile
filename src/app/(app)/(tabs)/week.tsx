@@ -236,6 +236,18 @@ export default function WeekScreen() {
   const loading = !settings.data || (group !== null && timetable.isPending && !timetable.data)
   const skeleton = useSkeletonGate(loading && !settings.isError)
 
+  // In a break (at its end, for a week that begins with classes): when they start again.
+  const pause = dayOffOf(semester.data, days[days.length - 1])
+  const resumes = group && pause?.kind === 'break' ? pause.resumesOn : null
+  const backOn = resumes
+    ? {
+        date: resumes,
+        weeks: Math.round(
+          (Date.parse(mondayOf(resumes)) - Date.parse(thisWeek)) / (7 * 86_400_000),
+        ),
+      }
+    : null
+
   let body
   if ((settings.isError && !settings.data) || (timetable.isError && !timetable.data)) {
     body = (
@@ -381,6 +393,20 @@ export default function WeekScreen() {
               dismissLabel={t('week.dismiss')}
             >
               {t('week.talkbackAgenda')}
+            </Banner>
+          ) : null}
+          {backOn !== null && offset < backOn.weeks ? (
+            <Banner
+              icon="weekend"
+              action={
+                <Button
+                  variant="text"
+                  label={t('week.goThere')}
+                  onPress={() => goWeek(backOn.weeks)}
+                />
+              }
+            >
+              {t('today.breakAbout', { date: text.longDate(backOn.date) })}
             </Banner>
           ) : null}
           {group ? (
