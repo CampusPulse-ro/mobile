@@ -108,15 +108,19 @@ export const flagQuestion = (cmid: number, attemptId: number, slot: number, flag
     ),
   )
 
-/** An essay's attachments become exactly `keep` (file ids) and the new `files`; its text stays. */
+/**
+ * An essay's attachments become exactly `keep` (file ids) and the new `files`; its text stays.
+ * `typedAt`: that text is from then at the latest, so one typed while the files travel is newer.
+ */
 export function saveAttachments(
   cmid: number,
   attemptId: number,
   slot: number,
-  change: { sequenceCheck: number; keep: string[]; files: PickedFile[] },
+  change: { sequenceCheck: number; typedAt: string; keep: string[]; files: PickedFile[] },
 ) {
   const form = new FormData()
   form.append('sequenceCheck', String(change.sequenceCheck))
+  form.append('typedAt', change.typedAt)
   form.append('keep', JSON.stringify(change.keep))
   form.append(
     'files',

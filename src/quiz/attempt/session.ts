@@ -295,6 +295,8 @@ export class AttemptSession {
   /** The same as told at a tick of the screen's clock. */
   leftAt = (_tick: number) => Math.max(0, this.left)
 
+  private now = () => new Date(this.clock.now()).toISOString()
+
   /** Its time ran out, and it can only be handed in as it is. */
   private get inGrace() {
     return this.state.attempt.state === 'overdue'
@@ -703,7 +705,7 @@ export class AttemptSession {
 
   setDraft(slot: number, draft: Draft) {
     if (this.over || this.inGrace) return
-    this.typedAt.set(slot, new Date(this.clock.now()).toISOString())
+    this.typedAt.set(slot, this.now())
     this.set({
       drafts: new Map(this.state.drafts).set(slot, draft),
       waiting: new Set(this.state.waiting).add(slot),
@@ -1025,13 +1027,12 @@ export class AttemptSession {
     const question = this.state.questions.get(slot)
     if (!question) return
     const had = question.input?.essay?.files.length ?? 0
-    const { sequenceCheck } = question
+    const change = { sequenceCheck: question.sequenceCheck, typedAt: this.now(), keep, files }
     await this.keepNow()
     try {
-      const update = await this.ask(
-        () => saveAttachments(this.cmid, this.id, slot, { sequenceCheck, keep, files }),
-        { withFiles: true },
-      )
+      const update = await this.ask(() => saveAttachments(this.cmid, this.id, slot, change), {
+        withFiles: true,
+      })
       this.filesAreIn(slot)
       this.take(update.attempt, update.questions)
     } catch (error) {

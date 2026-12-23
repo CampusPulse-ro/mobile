@@ -354,7 +354,7 @@ export const saveAttachments = (
   _cmid: number,
   _id: number,
   slot: number,
-  change: { sequenceCheck: number; keep: string[]; files: { name: string }[] },
+  change: { sequenceCheck: number; typedAt?: string; keep: string[]; files: { name: string }[] },
 ) =>
   call('attach', { slot, files: change.files.map((f) => f.name) }, () => {
     const names = [...change.keep, ...change.files.map((f) => f.name)]
@@ -366,6 +366,7 @@ export const saveAttachments = (
     if (cv.questions[slot].sequence !== change.sequenceCheck) throw changed([slot])
     cv.questions[slot].files = names
     cv.questions[slot].savedAt = realNow()
+    cv.questions[slot].givenAt = change.typedAt ? Date.parse(change.typedAt) : realNow()
     return update([slot])
   })
 export const readSummary = () =>
