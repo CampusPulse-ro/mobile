@@ -12,10 +12,18 @@ import {
 } from '@/activity/assign/staging'
 import { pickFrom, type Source } from '@/activity/assign/sources'
 import { useAssignmentText } from '@/activity/text'
-import { ApiError, campusVirtualRefused, mayHaveHappened } from '@/api/client'
+import {
+  ApiError,
+  campusVirtualRefused,
+  mayHaveHappened,
+  tooManyUntil,
+  turnedDown,
+} from '@/api/client'
 import { LOOK_AFTER, wait } from '@/api/once'
 import { useOnline } from '@/api/online'
 import { haptic } from '@/design/haptics'
+import { trimLines } from '@/html/plain'
+import { useDateTimeFormat } from '@/i18n/format'
 
 import type { Draft } from './api'
 
@@ -54,6 +62,7 @@ export function usePosting(
   { subject: needsSubject = false }: { subject?: boolean } = {},
 ) {
   const { t } = useTranslation()
+  const format = useDateTimeFormat()
   const text = useAssignmentText()
   const online = useOnline()
   const stage = useStage(key)
@@ -84,11 +93,20 @@ export function usePosting(
    */
   const send = async <T>(
     post: (draft: Draft) => Promise<T>,
-    { groupId = null, landed }: { groupId?: number | null; landed?: () => Promise<T | null> } = {},
+    {
+      groupId = null,
+      landed,
+      again = false,
+    }: {
+      groupId?: number | null
+      landed?: (draft: Draft) => Promise<T | null>
+      /** Sending it twice does no harm (an edit). */
+      again?: boolean
+    } = {},
   ): Promise<T | null> => {
     const draft: Draft = {
       subject: needsSubject ? stage.subject.trim() : undefined,
-      message: message.trim(),
+      message: trimLines(message),
       groupId,
       files: stage.files,
     }
@@ -124,14 +142,16 @@ export function usePosting(
       }
       return done(await post(draft))
     } catch (error) {
-      const said = refusalOf(error)
+      const said = turnedDown(error) ? refusalOf(error) : null
+      const until = tooManyUntil(error)
+      if (until !== null) return fail(t('forum.tooMany', { time: format.time(until) }))
       if (landed && mayHaveHappened(error)) {
-        unanswered.set(key, { draft, look: landed })
+        if (!again) unanswered.set(key, { draft, look: () => landed(draft) })
         // Campus Virtual's own error is an answer; else what is still on its way gets some time.
         for (const pause of campusVirtualRefused(error) ? [0] : LOOK_AFTER) {
           await wait(pause)
           try {
-            const found = await landed()
+            const found = await landed(draft)
             if (found !== null) return done(found)
           } catch {
             return fail(t('forum.notKnown'))

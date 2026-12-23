@@ -56,11 +56,9 @@ export default function NewDiscussionScreen() {
   const send = async () => {
     setConfirming(false)
     const started = Date.now()
-    const subject = posting.subject.trim()
     const made = await posting.send<Pick<Discussion, 'id' | 'name'>>(
       (draft) => startDiscussion(cmid, draft),
-      // By its subject, since a list doesn't say which ones are the student's own.
-      { groupId, landed: () => justStarted(cmid, subject, started) },
+      { groupId, landed: (draft) => justStarted(cmid, draft, started) },
     )
     if (!made) return
     const params = { id: String(made.id), name: made.name }

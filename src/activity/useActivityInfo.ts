@@ -1,3 +1,5 @@
+import { useIsFocused } from 'expo-router'
+
 import { useMe } from '@/auth/account'
 import {
   useActivity,
@@ -31,8 +33,10 @@ export function useActivityInfo(cmid: number | null) {
   // An assignment's id isn't in the activity: it comes from the assignments list, by cmid.
   const assignments = useCampusVirtualAssignments({ enabled: connected && isAssignment })
   const ref = isAssignment ? (assignments.data?.find((a) => a.cmid === cmid) ?? null) : null
+  // Campus Virtual logs that the student saw a graded one: not while another screen covers this.
+  const shown = useIsFocused()
   const assignment = useAssignment(ref?.courseId ?? null, ref?.id ?? null, {
-    enabled: connected,
+    enabled: connected && shown,
   })
   const courseId = activity.data?.courseId ?? deadline?.course?.id ?? ref?.courseId ?? null
   const completion = useCompletion(courseId, { enabled: connected })

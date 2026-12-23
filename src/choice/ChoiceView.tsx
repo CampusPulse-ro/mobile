@@ -215,7 +215,13 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
           : [t('choice.removeTitle'), t('choice.withdrawBody'), t('choice.remove')]
         : [
             t(group ? 'choice.joinTitle' : 'choice.saveTitle', { option: ask.option }),
-            t(group ? 'choice.joinBody' : 'choice.answerBody', { name: choice.name }),
+            [
+              t(group ? 'choice.joinBody' : 'choice.answerBody', { name: choice.name }),
+              // Campus Virtual doesn't say whether it can be changed after.
+              choice.allowUpdate === null ? t('choice.maybeFinal') : null,
+            ]
+              .filter(Boolean)
+              .join(' '),
             twice ? t('choice.continue') : t(group ? 'choice.joinShort' : 'choice.saveShort'),
           ]
 
