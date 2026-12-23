@@ -1082,7 +1082,8 @@
     "noGroupTitle": "Your week at a glance",
     "noGroupBody": "Once you've chosen your group, your whole week shows here: pick a day to see it on the left.",
     "talkbackAgenda": "The agenda reads better with TalkBack. The calendar is one tap away.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "goThere": "Go to that week"
   },
   "time": {
     "today": "today",
@@ -1327,7 +1328,9 @@
         "label": "Text"
       }
     },
-    "connectAbout": "Connect Campus Virtual to see your courses here."
+    "connectAbout": "Connect Campus Virtual to see your courses here.",
+    "linkAbout": "Each course's sections, files and your grades come from Campus Virtual, which connects through your UPT account. Link it first.",
+    "fromTimetable": "Your subjects, from the timetable"
   },
   "course": {
     "title": "Course",
@@ -1923,7 +1926,8 @@
     "show": "Show",
     "connectAbout": "Connect it to read and write your messages here.",
     "textOnlyMore": "Campus Virtual messages carry text only: no files, images, GIFs or voice notes. Moodle doesn't say when a message is read or when someone is typing, and it can't start group chats (teachers make those). To send your teacher a file about an assignment, use Comments to your teacher on that assignment.",
-    "tooMany": "Not sent: too many at once. Try again after {{time}}."
+    "tooMany": "Not sent: too many at once. Try again after {{time}}.",
+    "linkAbout": "Messages come from Campus Virtual, which connects through your UPT account. Link it first."
   },
   "notif": {
     "title": "Notifications",

@@ -1082,7 +1082,8 @@
     "noGroupTitle": "Săptămâna ta dintr-o privire",
     "noGroupBody": "După ce îți alegi grupa, aici apare toată săptămâna: alege o zi ca s-o vezi în stânga.",
     "talkbackAgenda": "Agenda se citește mai bine cu TalkBack. Calendarul e la o atingere distanță.",
-    "dismiss": "Închide"
+    "dismiss": "Închide",
+    "goThere": "Mergi la acea săptămână"
   },
   "time": {
     "today": "azi",
@@ -1327,7 +1328,9 @@
         "label": "Text"
       }
     },
-    "connectAbout": "Conectează Campus Virtual ca să-ți vezi aici materiile."
+    "connectAbout": "Conectează Campus Virtual ca să-ți vezi aici materiile.",
+    "linkAbout": "Secțiunile, fișierele și notele fiecărui curs vin din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi.",
+    "fromTimetable": "Materiile tale, din orar"
   },
   "course": {
     "title": "Curs",
@@ -1923,7 +1926,8 @@
     "show": "Arată",
     "connectAbout": "Conectează-l ca să-ți citești și să-ți scrii mesajele aici.",
     "textOnlyMore": "Mesajele Campus Virtual conțin doar text: fără fișiere, imagini, GIF-uri sau mesaje vocale. Moodle nu arată când e citit un mesaj sau când scrie cineva și nu poate crea grupuri (le fac profesorii). Ca să-i trimiți profesorului un fișier despre o temă, folosește Comentarii pentru profesor la tema respectivă.",
-    "tooMany": "Nu s-a trimis: prea multe deodată. Încearcă din nou după {{time}}."
+    "tooMany": "Nu s-a trimis: prea multe deodată. Încearcă din nou după {{time}}.",
+    "linkAbout": "Mesajele vin din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi."
   },
   "notif": {
     "title": "Notificări",
