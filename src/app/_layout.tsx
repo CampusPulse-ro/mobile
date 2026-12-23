@@ -159,10 +159,11 @@ function Routes() {
     })
   }, [status, unread])
 
-  // A settings request that failed (offline) still opens the tabs, which show their own errors.
+  // Settings that can't be read still open the tabs, which say what is missing: the request failed,
+  // or it waits for a connection and the phone has no copy (a week old, or of an older version).
   const needsSetup = signedIn && settings.isSuccess && !settings.data.studyGroup
   const phase =
-    status === 'loading' || (signedIn && settings.isPending)
+    status === 'loading' || (signedIn && settings.isPending && !settings.isPaused)
       ? 'loading'
       : !signedIn
         ? 'signedOut'
