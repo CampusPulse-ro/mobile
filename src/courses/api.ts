@@ -4,13 +4,20 @@
  * Every key is under `campusVirtual`, so a new connection drops them and the offline cache keeps
  * the last answers.
  */
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  mutationOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 
 import { api, ApiError, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
 import { useCampusVirtualStatus } from '@/campusVirtual/api'
 
-import { retagsWith, withRetag, type Retag } from './retag'
+import { retagsWith, withRetag, type Restore, type Retag } from './retag'
 
 type Schemas = components['schemas']
 export type CourseList = Schemas['CampusVirtualCourseList']
@@ -134,16 +141,19 @@ export async function recordVisit(courseId: number): Promise<void> {
  * replaces it.
  */
 export function useSetSectionPart(courseId: number) {
-  const queryClient = useQueryClient()
+  return useMutation(sectionPartMutation(useQueryClient(), courseId))
+}
+
+export function sectionPartMutation(queryClient: QueryClient, courseId: number) {
   const key = contentsKey(courseId)
   const mutationKey = ['sectionParts', courseId]
   // Another change waiting shows already: this one's answer mustn't take it off the page.
   const last = () => queryClient.isMutating({ mutationKey }) === 1
-  return useMutation({
+  return mutationOptions({
     mutationKey,
     // One after the other: each sends all of them, so the last one made has to arrive last.
     scope: { id: mutationKey.join('-') },
-    mutationFn: async (change: Retag) => {
+    mutationFn: async (change: Retag | Restore) => {
       const contents = queryClient.getQueryData<Contents>(key)
       // Alone it would replace the others.
       if (!contents) throw new Error('no contents to add a section part to')

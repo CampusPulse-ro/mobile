@@ -10,6 +10,14 @@ export interface Retag {
   part: Part | null
 }
 
+/**
+ * Undo: the page as it was. Not only the one section back: a course can stop being grouped by a
+ * change (its only lecture section moved), and its contents then don't say the others any more.
+ */
+export interface Restore {
+  before: Contents
+}
+
 /** The student's own: section id → part. */
 export function retagsOf(contents: Contents): Record<string, Part> {
   const parts: Record<string, Part> = {}
@@ -24,7 +32,9 @@ export function retagsOf(contents: Contents): Record<string, Part> {
 }
 
 /** All of them with this change: what goes out. */
-export function retagsWith(contents: Contents, { sectionId, part }: Retag): Record<string, Part> {
+export function retagsWith(contents: Contents, change: Retag | Restore): Record<string, Part> {
+  if ('before' in change) return retagsOf(change.before)
+  const { sectionId, part } = change
   const parts = retagsOf(contents)
   if (part === null) delete parts[String(sectionId)]
   else parts[String(sectionId)] = part
@@ -32,7 +42,9 @@ export function retagsWith(contents: Contents, { sectionId, part }: Retag): Reco
 }
 
 /** These contents with the change, as the API will answer them (a reset waits for its answer). */
-export function withRetag(contents: Contents, { sectionId, part }: Retag): Contents {
+export function withRetag(contents: Contents, change: Retag | Restore): Contents {
+  if ('before' in change) return change.before
+  const { sectionId, part } = change
   if (contents.mode !== 'parts') return contents
   // The section and what it holds; a subsection follows unless its own name says its part.
   const move = (section: Section, inherited: boolean): Section => {

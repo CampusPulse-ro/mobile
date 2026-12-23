@@ -218,8 +218,7 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
   }
 
   const retag = (section: Section, to: Part | null) => {
-    // Undo puts it back: to the part the student had given it, or to what its name says.
-    const from = section.retagged ? section.part : null
+    const before = contents.data
     setRetagging(null)
     setSectionPart.mutate(
       { sectionId: section.id, part: to },
@@ -227,7 +226,7 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
         onSuccess: () =>
           snackbar(t('course.section.movedTo', { part: partLabel(to ?? 'other') }), {
             label: t('deadlines.undo'),
-            onPress: () => setSectionPart.mutate({ sectionId: section.id, part: from }),
+            onPress: () => (before ? setSectionPart.mutate({ before }) : undefined),
           }),
         onError: () => snackbar(t('course.section.retagFailed')),
       },
