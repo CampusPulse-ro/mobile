@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useMe } from '@/auth'
 import { Button } from '@/components/Button'
@@ -19,6 +20,7 @@ import { SetupHeader } from '@/timetable/SetupHeader'
 export default function ProgrammeStep() {
   const { t } = useTranslation()
   const router = useRouter()
+  const insets = useSafeAreaInsets()
   const programmes = useProgrammes()
   const settings = useSettings()
   const me = useMe()
@@ -71,7 +73,9 @@ export default function ProgrammeStep() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
+      >
         <SetupHeader
           step={1}
           heading={t('setup.programme.heading')}
@@ -119,7 +123,6 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: space.lg,
     paddingTop: space.sm,
-    paddingBottom: space.xxl,
     gap: space.md,
   },
   account: { alignItems: 'center', marginTop: space.lg },
