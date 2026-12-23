@@ -1,7 +1,8 @@
 /**
  * Push notifications: the Android channels, the phone's Expo push token, registered with our API
  * (`POST /me/devices`), and the test send. The API's README, "Push notifications", says when clients register: on every launch
- * once allowed, after `POST /me`, and when the token changes; and to unregister on sign-out.
+ * once allowed, after `POST /me`, when the token changes and when the student changes the app's language
+ * (the notifications come in it); and to unregister on sign-out.
  */
 import Constants from 'expo-constants'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -10,7 +11,7 @@ import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
 
 import { api, unwrap } from '@/api/client'
-import i18n from '@/i18n'
+import i18n, { currentLanguage } from '@/i18n'
 import { openChat } from '@/messages/openChat'
 
 /** What a push is about, as our API sends it (`data`). */
@@ -99,7 +100,10 @@ export async function registerForPush({ ask }: { ask: boolean }): Promise<PushPe
   // Before the token: Android shows nothing on a channel that isn't there.
   const channels = await makeChannels()
   const token = await expoPushToken()
-  unwrap(await api.POST('/me/devices', { body: { token, platform: Platform.OS, channels } }))
+  const language = currentLanguage()
+  unwrap(
+    await api.POST('/me/devices', { body: { token, platform: Platform.OS, channels, language } }),
+  )
   return permission
 }
 
