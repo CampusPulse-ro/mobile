@@ -1,7 +1,7 @@
 /**
  * What signing out would lose: work that is on this phone and not on Campus Virtual. An assignment
- * with files, handed-in files taken out or another text; messages that didn't go yet; messages and
- * posts that were started.
+ * with files, handed-in files taken out or another text; answers that didn't arrive; messages that
+ * didn't go yet; messages and posts that were started.
  */
 import { allStages, stageKey, type Stage } from '@/activity/assign/staging'
 import { queryClient } from '@/api/queryClient'
@@ -11,11 +11,14 @@ import {
   type CvAssignment,
   type CvAssignmentDetail,
 } from '@/campusVirtual/api'
+import { keptNames } from '@/forms/kept'
 import { waitingMessages } from '@/messages/outbox'
 
 export interface Unsent {
   /** One per assignment: its name, or null when it isn't known here. */
   handIns: (string | null)[]
+  /** Questionnaires and feedbacks whose answers were sent and didn't arrive: their names. */
+  answers: string[]
   messages: number
   drafts: number
 }
@@ -47,8 +50,8 @@ export function unsentWork(): Unsent {
       if (assignment) handIns.push(assignment.name)
     } else if (stage.files.length > 0 || stage.text?.trim() || stage.subject.trim()) drafts++
   }
-  return { handIns, messages: waitingMessages(), drafts }
+  return { handIns, answers: keptNames(), messages: waitingMessages(), drafts }
 }
 
-export const isAnything = ({ handIns, messages, drafts }: Unsent) =>
-  handIns.length + messages + drafts > 0
+export const isAnything = ({ handIns, answers, messages, drafts }: Unsent) =>
+  handIns.length + answers.length + messages + drafts > 0

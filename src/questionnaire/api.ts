@@ -1,9 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { api, unwrap } from '@/api/client'
+import { moodleText } from '@/activity/html'
+import { api, problemType, unwrap, type ApiError } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { completionKey, read, retryOnce } from '@/campusVirtual/api'
+import { questionnaireArrived, type Latest } from '@/forms/arrived'
+import { dropAnswers, keptAnswers } from '@/forms/kept'
 
 type Schemas = components['schemas']
 export type Questionnaire = Schemas['CampusVirtualQuestionnaire']
@@ -13,9 +16,11 @@ export type Answer = Schemas['CampusVirtualQuestionnaireAnswer']
 
 const root = 'campusVirtual'
 export const questionnaireKey = (cmid: number) => [root, 'questionnaire', cmid] as const
+/** What it is kept under while it is being sent (`forms/kept.ts`). */
+export const answersKey = (cmid: number) => `questionnaire-${cmid}`
 
-export const readQuestionnaire = (cmid: number, signal?: AbortSignal) =>
-  read(async () =>
+export async function readQuestionnaire(cmid: number, signal?: AbortSignal) {
+  const now = await read(async () =>
     unwrap(
       await api.GET('/me/campus-virtual/questionnaires/{cmid}', {
         params: { path: { cmid } },
@@ -23,6 +28,11 @@ export const readQuestionnaire = (cmid: number, signal?: AbortSignal) =>
       }),
     ),
   )
+  const kept = keptAnswers(answersKey(cmid))
+  if (kept && questionnaireArrived(kept.before as Latest, now.latest ?? null))
+    dropAnswers(answersKey(cmid))
+  return now
+}
 
 /** Whether it takes answers (Moodle's notice when not), one in progress, and the sent ones. */
 export function useQuestionnaire(cmid: number, { enabled }: { enabled: boolean }) {
@@ -62,18 +72,51 @@ export const savePage = (
   )
 
 /** Saves the last page and sends the answers: this can't be undone. */
-export async function submitQuestionnaire(cmid: number, page: number, answers: Answer[]) {
-  keep(
-    await read(async () =>
-      unwrap(
-        await api.POST('/me/campus-virtual/questionnaires/{cmid}/submit', {
-          params: { path: { cmid } },
-          body: { page, answers, confirm: true },
-        }),
+export async function submitQuestionnaire(
+  cmid: number,
+  { page, questions }: QuestionnairePage,
+  answers: Answer[],
+) {
+  setDiffers(cmid, null)
+  try {
+    keep(
+      await read(async () =>
+        unwrap(
+          await api.POST('/me/campus-virtual/questionnaires/{cmid}/submit', {
+            params: { path: { cmid } },
+            body: { page, answers, confirm: true },
+          }),
+        ),
       ),
-    ),
-  )
+    )
+  } catch (error) {
+    // Sent, but Campus Virtual shows something else for some of its questions.
+    if (problemType(error) === 'campus-virtual-written') {
+      const ids = (error as ApiError).body as { differs?: number[] }
+      const named = questions.filter((q) => q.id !== null && ids.differs?.includes(q.id))
+      if (named.length > 0)
+        setDiffers(
+          cmid,
+          named.map((q) => ({ number: q.number, text: moodleText(q.html) })),
+        )
+    }
+    throw error
+  }
 }
+
+/** The questions that Campus Virtual shows other answers for than were sent. */
+export type Differs = { number: string | null; text: string }[]
+const differsKey = (cmid: number) => [root, 'questionnaire', cmid, 'differs'] as const
+export const setDiffers = (cmid: number, differs: Differs | null) =>
+  queryClient.setQueryData<Differs | null>(differsKey(cmid), differs)
+export const differsOf = (cmid: number) =>
+  queryClient.getQueryData<Differs | null>(differsKey(cmid)) ?? null
+export const useDiffers = (cmid: number) =>
+  useQuery<Differs | null>({
+    queryKey: differsKey(cmid),
+    enabled: false,
+    queryFn: () => differsOf(cmid),
+  }).data ?? null
 
 /** The questionnaire as just read; Campus Virtual ticks it off by itself. */
 export function keep(questionnaire: Questionnaire) {

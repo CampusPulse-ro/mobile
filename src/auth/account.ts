@@ -33,6 +33,9 @@ export function uptIdentity(me: Me | undefined) {
   return me?.identities.find((identity) => identity.provider === 'upt-microsoft') ?? null
 }
 
+/** What the student knows the account by: one made with UPT alone has no email of its own. */
+export const accountName = (me: Me) => me.email ?? uptIdentity(me)?.email ?? me.displayName
+
 /**
  * Links a UPT account: Microsoft's page, then `POST /me/identities/upt-microsoft`. Resolves the
  * updated account, or null when the student closed the page. API errors (`identity-in-use`,

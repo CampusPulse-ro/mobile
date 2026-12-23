@@ -2786,6 +2786,7 @@ export interface components {
             inProgress: boolean;
             submissions: components["schemas"]["CampusVirtualQuestionnaireSubmission"][];
             cvUrl: string;
+            latest?: null | components["schemas"]["CampusVirtualQuestionnaireLatest"];
         };
         CampusVirtualQuestionnaireAnswer: {
             /** Format: int64 */
@@ -2804,6 +2805,13 @@ export interface components {
         };
         /** @enum {unknown} */
         CampusVirtualQuestionnaireKind: "label" | "yesNo" | "oneChoice" | "severalChoices" | "dropdown" | "rate" | "text" | "essay" | "number" | "date" | "slider";
+        CampusVirtualQuestionnaireLatest: {
+            /** Format: int64 */
+            id: null | number;
+            status: components["schemas"]["CampusVirtualQuestionnaireStatus"];
+            /** Format: date-time */
+            at: null | string;
+        };
         /** @enum {unknown} */
         CampusVirtualQuestionnaireMove: "next" | "previous";
         CampusVirtualQuestionnaireOption: {
@@ -2820,6 +2828,8 @@ export interface components {
             hasNext: boolean;
             notice: null | string;
             questions: components["schemas"]["CampusVirtualQuestionnaireQuestion"][];
+            /** @default false */
+            end: boolean;
         };
         CampusVirtualQuestionnairePageSave: {
             answers: null | components["schemas"]["CampusVirtualQuestionnaireAnswer"][];
@@ -2867,6 +2877,8 @@ export interface components {
             rightLabel: null | string;
             centerLabel: null | string;
         };
+        /** @enum {unknown} */
+        CampusVirtualQuestionnaireStatus: "begun" | "sent" | "unknown";
         CampusVirtualQuestionnaireSubmission: {
             /** Format: int64 */
             id: number;
@@ -3826,7 +3838,7 @@ export interface components {
          *     - `campus-virtual-needs-upt` (409): PUT /me/campus-virtual: the account has no UPT account linked: link it first.
          *     - `campus-virtual-wrong-account` (409): PUT /me/campus-virtual: the token's Campus Virtual account isn't the linked UPT account.
          *     - `campus-virtual-unavailable` (502): Campus Virtual can't be reached, or didn't answer as Moodle does. With mayBeWritten: true it didn't answer a write, which it may have made: look before sending it again. Without it, nothing was written. Any problem has mayBeWritten when an earlier write of the same request was made (a quiz page's answers, then the move).
-         *     - `campus-virtual-written` (502): The write was made; only reading the page again after it failed. Never send it again: show it as done, and load the page again.
+         *     - `campus-virtual-written` (502): The write was made; only reading the page again after it failed. Never send it again: show it as done, and load the page again. With differs (question ids), a questionnaire was submitted and Campus Virtual shows other answers than were sent for those questions: say so, with detail, instead of "sent".
          *     - `campus-virtual-error` (502): Campus Virtual answered with an error: its code in moodleError, its message in detail.
          *     - `campus-virtual-not-allowed` (409): A fresh read says Campus Virtual wouldn't accept this write, so nothing was sent; reason says why when it is known (not open, closed, submitted or answered, locked, or needsCampusVirtual: a part only Campus Virtual can send).
          *     - `campus-virtual-choice-full` (409): A choice option filled before the answer arrived (optionId, when one option was asked for): choose another.

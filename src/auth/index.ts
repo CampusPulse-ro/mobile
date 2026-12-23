@@ -1,4 +1,12 @@
-export { meKey, uptIdentity, useLinkUpt, useMe, useUnlinkUpt, type Me } from './account'
+export {
+  accountName,
+  meKey,
+  uptIdentity,
+  useLinkUpt,
+  useMe,
+  useUnlinkUpt,
+  type Me,
+} from './account'
 export {
   forgetStudentWith,
   getAccessToken,

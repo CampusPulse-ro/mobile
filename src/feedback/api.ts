@@ -4,6 +4,8 @@ import { api, unwrap } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { completionKey, read, retryOnce } from '@/campusVirtual/api'
+import { feedbackArrived, type Submitted } from '@/forms/arrived'
+import { dropAnswers, keptAnswers } from '@/forms/kept'
 
 type Schemas = components['schemas']
 export type Feedback = Schemas['CampusVirtualFeedback']
@@ -14,12 +16,19 @@ type Answer = Schemas['CampusVirtualFeedbackAnswer']
 const root = 'campusVirtual'
 export const feedbackKey = (cmid: number) => [root, 'feedback', cmid] as const
 
-export const readFeedback = (cmid: number, signal?: AbortSignal) =>
-  read(async () =>
+/** What it is kept under while it is being sent (`forms/kept.ts`). */
+export const answersKey = (cmid: number) => `feedback-${cmid}`
+
+export async function readFeedback(cmid: number, signal?: AbortSignal) {
+  const now = await read(async () =>
     unwrap(
       await api.GET('/me/campus-virtual/feedbacks/{cmid}', { params: { path: { cmid } }, signal }),
     ),
   )
+  const kept = keptAnswers(answersKey(cmid))
+  if (kept && feedbackArrived(kept.before as Submitted, now)) dropAnswers(answersKey(cmid))
+  return now
+}
 
 /** Moodle's own survey: whether it takes answers, one in progress, whether it was submitted. */
 export function useFeedback(cmid: number, { enabled }: { enabled: boolean }) {
@@ -89,7 +98,7 @@ export interface Draft {
 }
 
 /** Whether the item takes an answer: a label is text, an info Campus Virtual fills in. */
-const asks = (item: FeedbackItem) => item.kind !== 'label' && item.kind !== 'info'
+export const asks = (item: FeedbackItem) => item.kind !== 'label' && item.kind !== 'info'
 
 export function draftsOf(items: FeedbackItem[]): Record<number, Draft> {
   const drafts: Record<number, Draft> = {}
@@ -104,6 +113,12 @@ export function draftsOf(items: FeedbackItem[]): Record<number, Draft> {
 
 export const isAnswered = (item: FeedbackItem, draft: Draft | undefined) =>
   !asks(item) || (draft?.values?.length ?? 0) > 0 || !!draft?.value?.trim()
+
+/** An answer in words. */
+export function linesOf(item: FeedbackItem, { value, values }: Draft = {}): string[] {
+  const chosen = values ?? (value?.trim() ? [value] : [])
+  return chosen.map((v) => item.options.find((o) => o.value === v)?.label ?? v)
+}
 
 /** The answers to send: nothing for an item left out. */
 export const answersOf = (items: FeedbackItem[], drafts: Record<number, Draft>): Answer[] =>

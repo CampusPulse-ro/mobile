@@ -26,6 +26,7 @@ import { SnackbarProvider } from '@/components/Snackbar'
 import { stopAllSaving } from '@/files/saveJobs'
 import { clearAllFiles, tidyFiles } from '@/files/store'
 import { FlightHost } from '@/flight/FlightHost'
+import { forgetKept } from '@/forms/kept'
 import { forgetPosting } from '@/forums/usePosting'
 import { loadSavedLanguage } from '@/i18n'
 import { forgetOutbox } from '@/messages/outbox'
@@ -66,6 +67,7 @@ function forgetUnsent() {
   clearAllStages()
   forgetPosting()
   forgetSends()
+  forgetKept()
   forgetOutbox()
 }
 
