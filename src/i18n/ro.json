@@ -2074,7 +2074,8 @@
     "problem": {
       "required": "Răspunde la această întrebare.",
       "answer": "Verifică acest răspuns: întrebarea nu îl primește.",
-      "tooLong": "Răspunsul este prea lung."
+      "tooLong": "Răspunsul este prea lung.",
+      "rows": "Răspunde la fiecare rând."
     },
     "refused": "Campus Virtual nu a salvat această pagină: {{reason}}",
     "saveFailed": "Pagina nu s-a putut salva. Răspunsurile tale sunt încă aici: încearcă din nou.",

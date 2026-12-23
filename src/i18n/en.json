@@ -2074,7 +2074,8 @@
     "problem": {
       "required": "Answer this question.",
       "answer": "Check this answer: it isn't one this question takes.",
-      "tooLong": "This answer is too long."
+      "tooLong": "This answer is too long.",
+      "rows": "Answer every row."
     },
     "refused": "Campus Virtual didn't save this page: {{reason}}",
     "saveFailed": "Couldn't save this page. Your answers are still here: try again.",

@@ -7,8 +7,9 @@ import { Text } from '@/components/Text'
 import { HtmlContent } from '@/html/HtmlContent'
 import { color, radius, space, type } from '@/theme'
 
-/** What is wrong with an answer: left out though it is asked for, not one it takes, too long. */
-export type Problem = 'required' | 'answer' | 'tooLong'
+/** What is wrong with an answer: left out though it is asked for, not one it takes, too long, or a
+ * rating with rows left out. */
+export type Problem = 'required' | 'answer' | 'tooLong' | 'rows'
 
 /** What's wrong, without this question: it is being answered. */
 export function without(problems: Record<number, Problem>, id: number) {

@@ -149,7 +149,12 @@ export function QuestionnaireQuestion({
       number={question.number}
       html={question.html}
       required={question.required}
-      problem={problem}
+      // Campus Virtual takes a rating only whole, and says no more than "something is wrong".
+      problem={
+        problem === 'answer' && question.rows.some((row) => !draft.rows?.[row.id])
+          ? 'rows'
+          : problem
+      }
       courseId={courseId}
     >
       {control}
