@@ -81,12 +81,12 @@
         "minFree_one": "min liber",
         "minFree_few": "min libere",
         "minFree_other": "min libere",
-        "minHours": "h {{minutes}}",
-        "minLeftHours": "h {{minutes}} rămase",
-        "minFreeHours": "h {{minutes}} libere",
-        "minHoursOnly": "h",
-        "minLeftHoursOnly": "h rămase",
-        "minFreeHoursOnly": "h libere"
+        "minHours": "{{minutes}} min",
+        "minLeftHours": "{{minutes}} min rămase",
+        "minFreeHours": "{{minutes}} min libere",
+        "minLeftHoursOnly": "rămase",
+        "minFreeHoursOnly": "libere",
+        "hour": "h"
       },
       "allOver_one": "Singura ta oră s-a terminat",
       "allOver_few": "Toate cele {{count}} ore s-au terminat",
@@ -100,7 +100,8 @@
     "moreAnnouncements_one": "Încă {{count}} nou",
     "moreAnnouncements_few": "Încă {{count}} noi",
     "moreAnnouncements_other": "Încă {{count}} noi",
-    "allAnnouncements": "Toate anunțurile"
+    "allAnnouncements": "Toate anunțurile",
+    "late": "Întârziate"
   },
   "timetable": {
     "title": "Orar",
@@ -389,7 +390,9 @@
     "openHint": "Îl deschide ca să-l modifici sau să-l ștergi",
     "goToProfile": "Profil",
     "showMore": "Arată încă {{count}}",
-    "missing": "Ești offline, iar termenele de pe Campus Virtual nu sunt încă pe telefon: pot fi mai multe decât vezi aici."
+    "missing": "Ești offline, iar termenele de pe Campus Virtual nu sunt încă pe telefon: pot fi mai multe decât vezi aici.",
+    "showAllLate": "Arată-le pe toate ({{count}})",
+    "showFewerLate": "Arată mai puține"
   },
   "assignments": {
     "back": "Înapoi",
@@ -894,7 +897,7 @@
     }
   },
   "nudge": {
-    "text": "Asociază-ți contul UPT ca termenele să apară automat",
+    "text": "Asociază-ți contul UPT ca să vezi aici termenele, cursurile, notele și mesajele tale din Campus Virtual.",
     "link": "Asociază",
     "linkHint": "Deschide Profilul, unde îți asociezi contul UPT",
     "dismiss": "Ascunde sugestia"
@@ -1630,15 +1633,15 @@
     },
     "byEmail": "Campus Virtual trimite postările și pe email.",
     "teachersOnly": "Aici postează doar cadrele didactice.",
-    "needDiscussions_one": "Începe {{count}} discuție",
-    "needDiscussions_few": "Începe {{count}} discuții",
-    "needDiscussions_other": "Începe {{count}} de discuții",
-    "needReplies_one": "Scrie {{count}} răspuns",
-    "needReplies_few": "Scrie {{count}} răspunsuri",
-    "needReplies_other": "Scrie {{count}} de răspunsuri",
-    "needPosts_one": "Postează o dată",
-    "needPosts_few": "Postează de {{count}} ori",
-    "needPosts_other": "Postează de {{count}} de ori",
+    "needDiscussions_one": "începe {{count}} discuție",
+    "needDiscussions_few": "începe {{count}} discuții",
+    "needDiscussions_other": "începe {{count}} de discuții",
+    "needReplies_one": "scrie {{count}} răspuns",
+    "needReplies_few": "scrie {{count}} răspunsuri",
+    "needReplies_other": "scrie {{count}} de răspunsuri",
+    "needPosts_one": "postează o dată",
+    "needPosts_few": "postează de {{count}} ori",
+    "needPosts_other": "postează de {{count}} de ori",
     "qanda": "Întrebări și răspunsuri: vezi răspunsurile celorlalți după ce postezi.",
     "closed": "Acum nu poți posta aici.",
     "newDiscussion": "Discuție nouă",
@@ -1725,7 +1728,8 @@
     "landedBefore": "Prima încercare s-a postat până la urmă, așa cum era scrisă atunci. Textul tău e încă aici: postează-l doar dacă vrei să-l adaugi.",
     "formattedTitle": "Postarea are formatare",
     "formattedBody": "De pe telefon nu se pot edita încă textul îngroșat, linkurile, listele sau imaginile, și s-ar pierde. Pe Campus Virtual poți edita postarea și le păstrezi.",
-    "tooMany": "Nu s-a trimis: prea multe deodată. Încearcă din nou după {{time}}."
+    "tooMany": "Nu s-a trimis: prea multe deodată. Încearcă din nou după {{time}}.",
+    "toComplete": "Ca să fie completată pe Campus Virtual:"
   },
   "news": {
     "title": "Anunțuri",

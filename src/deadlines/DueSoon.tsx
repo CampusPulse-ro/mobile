@@ -89,7 +89,9 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
           />
         }
       >
-        {t('today.dueSoon')}
+        {next.length > 0 && next.every((item) => item.dueAt < now)
+          ? t('today.late')
+          : t('today.dueSoon')}
       </SectionTitle>
       <View style={styles.body}>
         <SavedNotice own query={copy} />

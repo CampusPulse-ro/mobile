@@ -137,12 +137,19 @@ void import('expo-network')
   })
   .catch(() => undefined)
 
+/** Raised when everything stored is dropped, at sign-out. */
+let student = 0
+
 /**
  * Puts what is stored under `root` into memory, with its age. A query that may not ask anything
  * (`enabled: false`) doesn't look for its stored copy by itself.
  */
 export async function showStored(root: string): Promise<void> {
-  for (const row of await readStoredUnder([root])) {
+  const whose = student
+  const rows = await readStoredUnder([root])
+  // Signed out meanwhile: they are someone else's.
+  if (whose !== student) return
+  for (const row of rows) {
     const query = queryClient.getQueryCache().build(queryClient, { queryKey: row.queryKey })
     if (query.state.data === undefined)
       query.setState({ data: row.data, dataUpdatedAt: row.dataUpdatedAt, status: 'success' })
@@ -151,6 +158,7 @@ export async function showStored(root: string): Promise<void> {
 
 /** Removes every stored answer (on sign-out, with `queryClient.clear()`). */
 export async function forgetStoredCache(): Promise<void> {
+  student++
   for (const timer of pending.values()) clearTimeout(timer)
   pending.clear()
   await storage.clearAsync()
