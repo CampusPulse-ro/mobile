@@ -2,7 +2,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { mock } from 'bun:test'
 
-import { server } from './server'
+import { CHANGED, server } from './server'
 
 /** Every file on the phone, by its uri. */
 export const disk = new Map<string, string>()
@@ -74,8 +74,9 @@ const device = {
   cancelUpload: () => undefined,
   startUpload: async ({ id, fields, files }: Upload) => {
     const names = files.map((f) => f.name)
-    const status = server.receive('device', fields, names) ? 200 : 504
-    heard({ id, state: 'succeeded', sent: 1, total: 1, status, body: '' })
+    const status = server.receive('device', fields, names)
+    const body = status === 409 ? JSON.stringify(CHANGED) : ''
+    heard({ id, state: 'succeeded', sent: 1, total: 1, status, body })
   },
 }
 

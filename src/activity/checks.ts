@@ -20,15 +20,18 @@ export type SetProblem =
   | { kind: 'empty' }
   | { kind: 'tooManyWords'; words: number; limit: number }
   | { kind: 'embedded' }
+  /** Campus Virtual has another text than the one the student started from. */
+  | { kind: 'textElsewhere' }
   | { kind: 'statement' }
 
-/** Words as Moodle counts them (`count_words`): apostrophes and dashes join, `_` splits, 1.5 is one. */
+/** Words as Moodle counts them: what stands between spaces and long dashes, a link or a bullet too. */
 export function countWords(text: string): number {
-  const plain = text
-    .replace(/_/g, ' ')
-    .replace(/['"’-]/g, '')
-    .replace(/([0-9])[.,]([0-9])/g, '$1$2')
-  return plain.match(/[\p{L}\p{N}]+/gu)?.length ?? 0
+  return text.split(/[\p{Z}\p{Cc}–—]+/u).filter(Boolean).length
+}
+
+/** A file's name as Moodle keeps it: it drops these characters ("Lab 3 & 4.pdf" has none after it). */
+export function cleanName(name: string): string {
+  return name.replace(/[\p{Cc}&<>"`|':\\/]/gu, '')
 }
 
 /** `.pdf` from `Report.PDF`; '' without one. */
@@ -52,8 +55,8 @@ export function fileProblems(
   else if (file.size === 0) problems.push({ kind: 'emptyFile' })
   else if (limits.maxBytes > 0 && file.size > limits.maxBytes)
     problems.push({ kind: 'tooBig', max: limits.maxBytes })
-  const lower = file.name.toLowerCase()
-  if (all.filter((other) => other.name.toLowerCase() === lower).length > 1)
+  const kept = (name: string) => cleanName(name).toLowerCase()
+  if (all.filter((other) => kept(other.name) === kept(file.name)).length > 1)
     problems.push({ kind: 'duplicate' })
   return problems
 }
@@ -61,7 +64,8 @@ export function fileProblems(
 /**
  * What stops the whole save, beyond the files' own problems: unknown types (nothing is uploaded),
  * too many files (the kept ones count), nothing to send, nothing left, the word limit, text with
- * images added on Campus Virtual, the statement not accepted.
+ * images added on Campus Virtual, a text that changed there since this one was started (handing in
+ * would replace it unseen), the statement not accepted.
  */
 export function setProblems({
   rules,
@@ -70,6 +74,7 @@ export function setProblems({
   files,
   filesChanged,
   text,
+  textBase,
   statementAccepted,
   needsStatement,
 }: {
@@ -83,6 +88,8 @@ export function setProblems({
   filesChanged: boolean
   /** The edited online text, or null when it isn't being changed. */
   text: string | null
+  /** The text Campus Virtual had when that one was started (null: not known). */
+  textBase: string | null
   statementAccepted: boolean
   needsStatement: boolean
 }): SetProblem[] {
@@ -96,6 +103,8 @@ export function setProblems({
   else if (filesChanged && files.length === 0 && !(text ?? submission.text).trim())
     problems.push({ kind: 'empty' })
   if (text !== null && rules.onlineText) {
+    if (textBase !== null && textBase !== submission.text && text !== submission.text)
+      problems.push({ kind: 'textElsewhere' })
     const words = countWords(text)
     const limit = rules.onlineText.wordLimit
     if (limit !== null && words > limit) problems.push({ kind: 'tooManyWords', words, limit })
