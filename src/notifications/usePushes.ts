@@ -12,20 +12,19 @@ import { isClassReminder, targetOfPush } from '@/push'
 import { markNotificationsRead, refreshInbox } from './api'
 import { destinationOf } from './targets'
 
-const OPENED_KEY = 'campuspulse.openedPush'
+const STARTED_KEY = 'campuspulse.startedByPush'
 
 /**
- * Whether this is the first time the app hears of this tap. Android keeps the intent that started
- * the app: when it ends the app in the background and the student comes back, the app starts with
- * that intent, and the same tap, again. Known by its push and when that was sent: the identifier
- * alone can be a tag that every message of a conversation shares.
+ * Whether the tap that started the app is a new one. Android keeps the intent that started the app:
+ * when it ends the app in the background and the student comes back, the app starts with that
+ * intent, and the same tap, again. Known by its push and when that was sent: the identifier alone
+ * can be a tag that every message of a conversation shares.
  */
-async function firstTime(response: Notifications.NotificationResponse) {
-  const { date, request } = response.notification
-  const id = `${request.identifier} ${date}`
-  const last = await AsyncStorage.getItem(OPENED_KEY).catch(() => null)
+async function newStart({ notification }: Notifications.NotificationResponse) {
+  const id = `${notification.request.identifier} ${notification.date}`
+  const last = await AsyncStorage.getItem(STARTED_KEY).catch(() => null)
   if (last === id) return false
-  await AsyncStorage.setItem(OPENED_KEY, id).catch(() => undefined)
+  await AsyncStorage.setItem(STARTED_KEY, id).catch(() => undefined)
   return true
 }
 
@@ -38,10 +37,9 @@ export function usePushes(ready: boolean) {
   const router = useRouter()
   useEffect(() => {
     if (!ready) return
-    const open = async (response: Notifications.NotificationResponse) => {
+    const open = (response: Notifications.NotificationResponse) => {
       // Once: it would come back with the next start of this screen tree.
       Notifications.clearLastNotificationResponse()
-      if (!(await firstTime(response))) return
       if (isClassReminder(response)) {
         router.replace('/')
         return
@@ -55,10 +53,13 @@ export function usePushes(ready: boolean) {
       else router.navigate(destination.href)
     }
     const last = Notifications.getLastNotificationResponse()
-    if (last) void open(last)
-    const tapped = Notifications.addNotificationResponseReceivedListener(
-      (response) => void open(response),
-    )
+    if (last) {
+      Notifications.clearLastNotificationResponse()
+      void newStart(last).then((isNew) => {
+        if (isNew) open(last)
+      })
+    }
+    const tapped = Notifications.addNotificationResponseReceivedListener(open)
 
     const arrived = Notifications.addNotificationReceivedListener((notification) => {
       const { kind } = notification.request.content.data ?? {}
