@@ -1692,7 +1692,8 @@
     "notKnown": "Conexiunea s-a întrerupt și încă nu se știe dacă s-a postat. Uită-te în discuție înainte să postezi din nou.",
     "landedBefore": "Prima încercare s-a postat până la urmă, așa cum era scrisă atunci. Textul tău e încă aici: postează-l doar dacă vrei să-l adaugi.",
     "formattedTitle": "Postarea are formatare",
-    "formattedBody": "De pe telefon nu se pot edita încă textul îngroșat, linkurile, listele sau imaginile, și s-ar pierde. Pe Campus Virtual poți edita postarea și le păstrezi."
+    "formattedBody": "De pe telefon nu se pot edita încă textul îngroșat, linkurile, listele sau imaginile, și s-ar pierde. Pe Campus Virtual poți edita postarea și le păstrezi.",
+    "tooMany": "Nu s-a trimis: prea multe deodată. Încearcă din nou după {{time}}."
   },
   "news": {
     "title": "Anunțuri",
@@ -1863,7 +1864,8 @@
     "notSentTo": "Mesajul pentru {{name}} nu s-a trimis",
     "show": "Arată",
     "connectAbout": "Conectează-l ca să-ți citești și să-ți scrii mesajele aici.",
-    "textOnlyMore": "Mesajele Campus Virtual conțin doar text: fără fișiere, imagini, GIF-uri sau mesaje vocale. Moodle nu arată când e citit un mesaj sau când scrie cineva și nu poate crea grupuri (le fac profesorii). Ca să-i trimiți profesorului un fișier despre o temă, folosește Comentarii pentru profesor la tema respectivă."
+    "textOnlyMore": "Mesajele Campus Virtual conțin doar text: fără fișiere, imagini, GIF-uri sau mesaje vocale. Moodle nu arată când e citit un mesaj sau când scrie cineva și nu poate crea grupuri (le fac profesorii). Ca să-i trimiți profesorului un fișier despre o temă, folosește Comentarii pentru profesor la tema respectivă.",
+    "tooMany": "Nu s-a trimis: prea multe deodată. Încearcă din nou după {{time}}."
   },
   "notif": {
     "title": "Notificări",
@@ -2070,7 +2072,8 @@
     "left": "Ai ieșit din grupă",
     "removed": "Răspuns șters",
     "opensInSeconds": "Se deschide în {{seconds}} s",
-    "closed": "Închisă"
+    "closed": "Închisă",
+    "maybeFinal": "S-ar putea să nu mai poți schimba asta după."
   },
   "feedback": {
     "title": "Notă",
@@ -2124,7 +2127,8 @@
       "body": "Ajung la profesorul tău pe Campus Virtual.",
       "finalTitle": "Le trimiți definitiv?",
       "final": "După trimitere, nu mai poți schimba aceste răspunsuri.",
-      "finalHidden": "Nu le mai poți schimba după, iar Campus Virtual nu ți le va mai arăta."
+      "finalHidden": "Nu le mai poți schimba după, iar Campus Virtual nu ți le va mai arăta.",
+      "twice": "Data trecută nu a venit niciun răspuns, iar Campus Virtual nu arată dacă au ajuns: ar putea ajunge de două ori."
     },
     "leave": {
       "title": "Părăsești pagina?",
@@ -2143,7 +2147,8 @@
       "missing": "Campus Virtual nu a răspuns, iar răspunsurile tale nu au ajuns deocamdată. Sunt încă aici. Dacă le trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
       "unread": "Nu am ajuns la Campus Virtual, așa că nu s-a trimis nimic. Răspunsurile tale sunt încă aici: încearcă din nou.",
       "earlier": "Răspunsurile trimise mai devreme au ajuns totuși. Acestea nu s-au trimis: trimite-le doar dacă vrei să răspunzi din nou.",
-      "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori."
+      "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
+      "untold": "Campus Virtual nu a răspuns și nu arată dacă aceste răspunsuri au ajuns. Sunt încă aici. Înainte să le trimiți din nou, verifică acolo: ar putea ajunge de două ori."
     },
     "looking": "Campus Virtual nu a răspuns încă. Verificăm dacă a ajuns…"
   },

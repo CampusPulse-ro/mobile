@@ -59,6 +59,7 @@ export function AnsweringScreen<P extends AnswerPage, D>({
     return (
       <PagedAnswering
         title={title}
+        cvUrl={cvUrl}
         start={start.data}
         kind={kind}
         onLeave={close}
