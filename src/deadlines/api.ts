@@ -3,12 +3,14 @@
  * API (`src/campusVirtual/api.ts`): read only while the API has a working connection, so a list
  * never asks for something it would be refused.
  */
+import { useOnline } from '@/api/online'
 import { useMe } from '@/auth/account'
 import {
   useCampusVirtualDeadlines,
   useCampusVirtualStatus,
   type Deadline,
 } from '@/campusVirtual/api'
+import type { SavedQuery } from '@/components/SavedNotice'
 
 /** What a list says about Campus Virtual under its rows, when anything. */
 export type CampusVirtualLineState =
@@ -19,8 +21,8 @@ export type CampusVirtualLineState =
   | 'expired'
   /** Nothing could be read (no copy to show). */
   | 'failed'
-  /** A stored copy is shown; reading it again failed. */
-  | 'refreshFailed'
+  /** Offline, and they were never read on this phone. */
+  | 'missing'
 
 export type CampusVirtualDeadlines = {
   /** The deadlines, while connected (a stored copy offline). */
@@ -28,6 +30,10 @@ export type CampusVirtualDeadlines = {
   /** Still finding out whether there is a connection, or reading its deadlines. */
   pending: boolean
   line: CampusVirtualLineState
+  /** Connected, but nothing of it could be read: there may be more than the lists show. */
+  unread: boolean
+  /** The deadlines' own query, for how old the copy is (`SavedNotice`); null while not connected. */
+  query: SavedQuery | null
   refetch: () => Promise<unknown>
 }
 
@@ -38,16 +44,21 @@ export function useDeadlines(): CampusVirtualDeadlines {
   const connected = status.data?.connected === true
   const deadlines = useCampusVirtualDeadlines({ enabled: connected })
 
+  const online = useOnline()
+
   let line: CampusVirtualLineState = 'none'
   if (status.data?.status === 'reconnect') line = 'expired'
   else if (status.data && !status.data.connected) line = 'connect'
+  else if (!online && (!status.data || !deadlines.data)) line = 'missing'
   else if (!status.data && status.isError) line = 'failed'
-  else if (connected && deadlines.isError) line = deadlines.data ? 'refreshFailed' : 'failed'
+  else if (connected && deadlines.isError && !deadlines.data) line = 'failed'
 
   return {
     data: connected ? deadlines.data : undefined,
     pending: status.isPending || (connected && deadlines.isPending),
     line,
+    unread: line === 'failed' || line === 'missing',
+    query: connected ? deadlines : null,
     refetch: () => Promise.all([status.refetch(), connected ? deadlines.refetch() : null]),
   }
 }

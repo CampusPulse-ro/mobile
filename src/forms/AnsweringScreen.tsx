@@ -13,6 +13,7 @@ import { Button } from '@/components/Button'
 import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar } from '@/components/Snackbar'
 import { BAR, TopAppBar } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import { haptic } from '@/design/haptics'
 import { color, space } from '@/theme'
 
@@ -81,10 +82,10 @@ export function AnsweringScreen<P extends AnswerPage, D>({
         contentContainerStyle={[styles.content, { paddingTop: insets.top + BAR + space.sm }]}
       >
         {!start.isError ? (
-          <View style={styles.content} accessible accessibilityLabel={t('forms.loading')}>
+          <Waiting label={t('forms.loading')} style={styles.content}>
             <Skeleton style={styles.question} />
             <Skeleton style={styles.question} />
-          </View>
+          </Waiting>
         ) : problem === 'campus-virtual-questionnaire-unsupported' ||
           problem === 'campus-virtual-feedback-unsupported' ? (
           <AnswerCard lines={[t('forms.unsupported')]} action={null} cvUrl={cvUrl} />

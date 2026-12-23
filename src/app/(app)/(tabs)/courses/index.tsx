@@ -12,9 +12,11 @@ import { Button, IconButton } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
 import { Icon } from '@/components/Icon'
 import { List } from '@/components/List'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import { refreshCourses } from '@/campusVirtual/api'
 import { useCourseList, useConnected, type CourseGroup, type CourseSummary } from '@/courses/api'
 import { CourseRow } from '@/courses/CourseRow'
@@ -103,20 +105,7 @@ export default function CoursesScreen() {
   } else if (data) {
     body = (
       <>
-        {list.isError ? (
-          <Banner
-            tone="warning"
-            action={
-              <Button
-                label={t('activity.retry')}
-                variant="text"
-                onPress={() => void list.refetch()}
-              />
-            }
-          >
-            {t('activity.refreshFailed')}
-          </Banner>
-        ) : null}
+        <SavedNotice query={list} />
         <Groups groups={data.groups} />
       </>
     )
@@ -413,13 +402,13 @@ function FacultyList({
 
 function ListSkeleton({ label }: { label: string }) {
   return (
-    <View style={styles.skeleton} accessible accessibilityLabel={label}>
+    <Waiting label={label} style={styles.skeleton}>
       <Skeleton style={styles.skTitle} />
       <Skeleton style={[styles.skRow, styles.skFirst]} />
       <Skeleton style={styles.skRow} />
       <Skeleton style={styles.skRow} />
       <Skeleton style={[styles.skRow, styles.skLast]} />
-    </View>
+    </Waiting>
   )
 }
 

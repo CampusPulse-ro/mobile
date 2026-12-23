@@ -11,9 +11,11 @@ import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { List } from '@/components/List'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
 import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import { useConnected } from '@/courses/api'
 import { HtmlContent } from '@/html/HtmlContent'
 import { useQuiz, useQuizReview, type ReviewQuestion } from '@/quiz/api'
@@ -77,11 +79,11 @@ export default function QuizReviewScreen() {
         {t('activity.loadFailedAbout')}
       </Banner>
     ) : (
-      <View style={styles.content} accessible accessibilityLabel={t('quiz.review.loading')}>
+      <Waiting label={t('quiz.review.loading')} style={styles.content}>
         <Skeleton style={styles.skHead} />
         <Skeleton style={styles.skQuestion} />
         <Skeleton style={styles.skQuestion} />
-      </View>
+      </Waiting>
     )
   else {
     const started = data.startedAt ? Date.parse(data.startedAt) : null
@@ -89,7 +91,7 @@ export default function QuizReviewScreen() {
     const graded = data.questions.filter((q) => q.type !== 'description')
     body = (
       <>
-        {review.isError ? <Banner tone="warning">{t('activity.refreshFailed')}</Banner> : null}
+        <SavedNotice query={review} />
         <View style={styles.head}>
           <Text style={[type.headlineS, styles.ink]} accessibilityRole="header">
             {t('quiz.review.title', { number: data.number })}

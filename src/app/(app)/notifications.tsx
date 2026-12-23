@@ -11,6 +11,7 @@ import { Button, IconButton } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
 import { Icon, type IconName } from '@/components/Icon'
 import { List, ListItem, SectionTitle } from '@/components/List'
+import { SavedNotice } from '@/components/SavedNotice'
 import { openLink } from '@/components/openLink'
 import { SubjectAvatar } from '@/components/Shape'
 import { useSnackbar } from '@/components/Snackbar'
@@ -162,7 +163,7 @@ export default function NotificationsScreen() {
           </EmptyState>
         ) : (
           <>
-            {inbox.isError ? <Banner tone="warning">{t('activity.refreshFailed')}</Banner> : null}
+            <SavedNotice query={inbox} />
             {BUCKETS.map((bucket) => {
               const group = entriesOf(items.filter((item) => bucketOf(item) === bucket))
               return group.length === 0 ? null : (

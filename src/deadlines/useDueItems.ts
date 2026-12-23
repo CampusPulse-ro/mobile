@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 
 import { useCampusVirtualAssignments, useCampusVirtualCourses } from '@/campusVirtual/api'
+import { oldestOf } from '@/components/SavedNotice'
 import { useNow } from '@/timetable/classes'
 
 import { useDeadlines } from './api'
@@ -41,5 +42,7 @@ export function useDueItems({ past = false }: { past?: boolean } = {}) {
     ),
   )
   const ended = past && usable ? pastAssignments(list.data, listed, courses, now) : []
-  return { items, ended, own, cv, now }
+  // Both lists as one, as old as the older of them.
+  const copy = cv.query ? oldestOf(own, cv.query) : oldestOf(own)
+  return { items, ended, own, cv, now, copy }
 }

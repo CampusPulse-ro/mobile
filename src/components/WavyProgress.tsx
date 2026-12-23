@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
-import { View, type LayoutChangeEvent } from 'react-native'
+import { useState } from 'react'
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import Animated, {
   Easing,
-  useAnimatedProps,
+  useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withRepeat,
@@ -10,15 +10,30 @@ import Animated, {
 } from 'react-native-reanimated'
 import Svg, { Circle, Line, Path } from 'react-native-svg'
 
-const AnimatedPath = Animated.createAnimatedComponent(Path)
+import { useLoop } from '@/design/useLoop'
+
+const wave = () => withRepeat(withTiming(1, { duration: 1600, easing: Easing.linear }), -1, false)
 
 const AMP = 3
 const WAVE = 24
 const H = 12
+const LINE = 4
+
+/** How far the wave is from the middle, so many waves along. */
+const heightAt = (waves: number) => {
+  'worklet'
+  return AMP * Math.sin(waves * 2 * Math.PI)
+}
+const waveOf = (width: number) => {
+  const points: string[] = []
+  for (let x = 0; x <= width; x += 2)
+    points.push(`${x.toFixed(1)} ${(H / 2 + heightAt(x / WAVE)).toFixed(2)}`)
+  return `M${points.join('L')}`
+}
 
 /**
  * M3's wavy progress indicator (the web's `WavyProgress`): the done part a wave in the live colour
- * that travels while something is on (the phase moves on the UI thread), the rest a flat track
+ * that travels while something is on (moved on the UI thread), the rest a flat track
  * with the stop dot. Still under reduced motion. One TalkBack element: "Progress, 42 minutes left".
  */
 export function WavyProgress({
@@ -38,23 +53,14 @@ export function WavyProgress({
   const reduced = useReducedMotion()
   const [w, setW] = useState(0)
   const phase = useSharedValue(0)
-  useEffect(() => {
-    if (reduced) {
-      phase.set(0)
-      return
-    }
-    phase.set(withRepeat(withTiming(1, { duration: 1600, easing: Easing.linear }), -1, false))
-  }, [reduced, phase])
+  useLoop(phase, 0, wave, !reduced)
   const done = Math.max(0, Math.min(1, value)) * w
-  const props = useAnimatedProps(() => {
-    let d = ''
-    const shift = phase.get() * WAVE
-    for (let x = 0; x <= done; x += 2) {
-      const y = H / 2 + AMP * Math.sin(((x + shift) / WAVE) * 2 * Math.PI)
-      d += `${x === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(2)}`
-    }
-    return { d: d || 'M0 0' }
-  })
+  // One wave too many, drawn once: it travels by moving, which costs next to nothing per frame.
+  const travel = useAnimatedStyle(() => ({ transform: [{ translateX: -phase.get() * WAVE }] }))
+  const first = useAnimatedStyle(() => ({ transform: [{ translateY: heightAt(phase.get()) }] }))
+  const last = useAnimatedStyle(() => ({
+    transform: [{ translateY: heightAt(phase.get() + done / WAVE) }],
+  }))
   return (
     <View
       accessible
@@ -72,19 +78,40 @@ export function WavyProgress({
             x2={w - 4}
             y2={H / 2}
             stroke={track}
-            strokeWidth={4}
+            strokeWidth={LINE}
             strokeLinecap="round"
           />
           <Circle cx={w - 2} cy={H / 2} r={2} fill={tint} />
-          <AnimatedPath
-            animatedProps={props}
-            stroke={tint}
-            strokeWidth={4}
-            strokeLinecap="round"
-            fill="none"
-          />
         </Svg>
+      ) : null}
+      {done > 0 ? (
+        <>
+          <View style={[styles.done, { width: done }]}>
+            <Animated.View style={travel}>
+              <Svg width={done + WAVE} height={H}>
+                <Path d={waveOf(done + WAVE)} stroke={tint} strokeWidth={LINE} fill="none" />
+              </Svg>
+            </Animated.View>
+          </View>
+          {/* The line's round ends, where the wave is cut. */}
+          <Animated.View style={[styles.cap, { backgroundColor: tint }, first]} />
+          <Animated.View
+            style={[styles.cap, { left: done - LINE / 2, backgroundColor: tint }, last]}
+          />
+        </>
       ) : null}
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  done: { position: 'absolute', left: 0, top: 0, height: H, overflow: 'hidden' },
+  cap: {
+    position: 'absolute',
+    left: -LINE / 2,
+    top: (H - LINE) / 2,
+    width: LINE,
+    height: LINE,
+    borderRadius: LINE / 2,
+  },
+})
