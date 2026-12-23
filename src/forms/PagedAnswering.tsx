@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { moodleText } from '@/activity/html'
 import { ApiError, campusVirtualRefused } from '@/api/client'
-import { sendOnce, type Counted } from '@/api/once'
+import { leftUntold, sendOnce, type Counted } from '@/api/once'
 import { useOnline } from '@/api/online'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
@@ -131,7 +131,7 @@ function PageForm<P extends AnswerPage, D>({
   const [problems, setProblems] = useState<Record<number, Problem>>({})
   const [failure, setFailure] = useState<string | null>(null)
   /** Sent without an answer, and Campus Virtual doesn't show whether it is there. */
-  const [untold, setUntold] = useState(false)
+  const [untold, setUntold] = useState(() => leftUntold(kind.key))
   /** Moodle would send it all after this page, though it said there was a next one. */
   const [lastHere, setLastHere] = useState(false)
   const [busy, setBusy] = useState<Move | 'send' | null>(null)
@@ -383,7 +383,12 @@ function PageForm<P extends AnswerPage, D>({
         {looking
           ? t('forms.looking')
           : step === 2
-            ? t(kind.readable ? 'forms.sendStep.final' : 'forms.sendStep.finalHidden')
+            ? [
+                t(kind.readable ? 'forms.sendStep.final' : 'forms.sendStep.finalHidden'),
+                untold ? t('forms.sendStep.twice') : null,
+              ]
+                .filter(Boolean)
+                .join(' ')
             : t('forms.sendStep.body')}
       </Dialog>
       <Dialog

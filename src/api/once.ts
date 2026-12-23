@@ -21,7 +21,10 @@ export interface Counted {
 }
 
 /** Sends without an answer, by what they are for: how many there were before, and what went. */
-const unanswered = new Map<string, { before: number; what: string }>()
+const unanswered = new Map<string, { before: number; what: string; untold?: boolean }>()
+
+/** Whether the last send had no answer and nobody can tell: another could be there twice. */
+export const leftUntold = (key: string) => unanswered.get(key)?.untold === true
 
 /** Sign-out: nothing of this student's is looked for any more. */
 export const forgetSends = () => unanswered.clear()
@@ -76,6 +79,9 @@ export async function sendOnce(
       }
     }
     if (campusVirtualRefused(error)) throw error
-    return seen === null ? 'unknown' : seen.blind ? 'untold' : 'missing'
+    if (seen === null) return 'unknown'
+    if (!seen.blind) return 'missing'
+    unanswered.set(key, { before, what, untold: true })
+    return 'untold'
   }
 }

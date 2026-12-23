@@ -2089,7 +2089,8 @@
       "body": "Ajung la profesorul tău pe Campus Virtual.",
       "finalTitle": "Le trimiți definitiv?",
       "final": "După trimitere, nu mai poți schimba aceste răspunsuri.",
-      "finalHidden": "Nu le mai poți schimba după, iar Campus Virtual nu ți le va mai arăta."
+      "finalHidden": "Nu le mai poți schimba după, iar Campus Virtual nu ți le va mai arăta.",
+      "twice": "Data trecută nu a venit niciun răspuns, iar Campus Virtual nu arată dacă au ajuns: ar putea ajunge de două ori."
     },
     "leave": {
       "title": "Părăsești pagina?",

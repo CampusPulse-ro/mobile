@@ -2089,7 +2089,8 @@
       "body": "They go to your teacher on Campus Virtual.",
       "finalTitle": "Send them for good?",
       "final": "Once sent, you can't change these answers.",
-      "finalHidden": "You can't change them after, and Campus Virtual won't show them to you again."
+      "finalHidden": "You can't change them after, and Campus Virtual won't show them to you again.",
+      "twice": "Your last try got no answer, and Campus Virtual doesn't show whether it arrived: they could end up there twice."
     },
     "leave": {
       "title": "Leave this page?",
