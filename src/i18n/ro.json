@@ -233,7 +233,6 @@
     "connected": "Cont conectat",
     "connectedAs": "Cont conectat: {{name}}",
     "disconnect": "Deconectează",
-    "reconnect": "Reconectează",
     "errorUnreachable": "Campus Virtual nu răspunde. Verifică conexiunea la internet și încearcă din nou.",
     "retry": "Încearcă din nou",
     "server": {

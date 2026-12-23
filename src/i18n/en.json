@@ -233,7 +233,6 @@
     "connected": "Connected",
     "connectedAs": "Connected as {{name}}",
     "disconnect": "Disconnect",
-    "reconnect": "Reconnect",
     "errorUnreachable": "Couldn't reach Campus Virtual. Check your internet connection and try again.",
     "retry": "Try again",
     "server": {
