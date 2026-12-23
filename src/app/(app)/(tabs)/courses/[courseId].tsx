@@ -38,7 +38,7 @@ import {
 } from '@/courses/api'
 import { CourseIdContext } from '@/courses/context'
 import { filesOf, RemoveSavedDialog, SaveCourseDialog, SaveProgress } from '@/courses/CourseFiles'
-import { useOpenSignups } from '@/choice/signups'
+import { refreshSignups, useOpenSignups } from '@/choice/signups'
 import { useCourseFacts } from '@/courses/facts'
 import { useDueLabel } from '@/i18n/due'
 import { useNow } from '@/timetable/classes'
@@ -224,6 +224,7 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
       detail.refetch(),
       contents.refetch(),
       refreshAnnouncements(),
+      refreshSignups(),
       view === 'grades' ? grades.refetch() : null,
     ]).catch(() => undefined)
     setRefreshing(false)
