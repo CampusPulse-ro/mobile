@@ -15,7 +15,7 @@ import { CryptoDigestAlgorithm, digest } from 'expo-crypto'
 import { Directory, File, Paths } from 'expo-file-system'
 import { useSyncExternalStore } from 'react'
 
-import { ApiError } from '@/api/client'
+import { ApiError, campusVirtualRefused, mayHaveHappened } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import { accessTokenAfterUnauthorized, getAccessToken } from '@/auth/session'
 import {
@@ -317,9 +317,14 @@ const connected = () =>
  * only what it hasn't sent yet, and the API finishes a save whose bytes all arrived, so Campus
  * Virtual's re-read decides: a receipt if the save happened anyway, else "stopped" or "dropped".
  * It looks again twice later, and a save that lands late still turns into the receipt. While Campus
- * Virtual can't be read, it says so instead, and looks again once there is a connection.
+ * Virtual can't be read, it says so instead, and looks again once there is a connection. `missing` is
+ * what to say when Campus Virtual doesn't have it.
  */
-async function interrupted(job: HandIn, how: 'stopped' | 'dropped') {
+async function interrupted(
+  job: HandIn,
+  how: 'stopped' | 'dropped',
+  missing: HandInFailure = { kind: 'dropped' },
+) {
   update(job, { step: how === 'stopped' ? 'stopping' : 'checking' })
   const look = async (): Promise<'settled' | 'missing' | 'unread'> => {
     try {
@@ -336,7 +341,7 @@ async function interrupted(job: HandIn, how: 'stopped' | 'dropped') {
   const conclude = (seen: 'missing' | 'unread') => {
     if (seen === 'unread') finish(job, { kind: 'unknown' })
     else if (how === 'stopped') stopped(job)
-    else finish(job, { kind: 'dropped' })
+    else finish(job, missing)
   }
   await wait(1500)
   let seen = await look()
@@ -417,7 +422,21 @@ async function settleUpload(job: HandIn, state: UploadState) {
   } catch {
     // a truncated or plain body: the status says enough
   }
-  finish(job, { kind: 'refused', error: new ApiError(state.status, body) })
+  await failed(job, new ApiError(state.status, body))
+}
+
+/**
+ * The request ended in an error: a refusal says why. Without the API's own word (no answer, or a
+ * gateway's 502, 503 or 504) it may have been saved all the same, so Campus Virtual decides.
+ */
+async function failed(job: HandIn, error: unknown) {
+  if (!mayHaveHappened(error)) finish(job, { kind: 'refused', error })
+  else
+    await interrupted(
+      job,
+      'dropped',
+      campusVirtualRefused(error) ? { kind: 'refused', error } : { kind: 'dropped' },
+    )
 }
 
 /**
@@ -578,9 +597,7 @@ export async function handIn(
     settle(info.courseId, info.assignmentId, next)
     await check(job)
   } catch (error) {
-    // The API's refusal says why; without an answer (offline, a timeout) Campus Virtual decides.
-    if (error instanceof ApiError) finish(job, { kind: 'refused', error })
-    else await interrupted(job, 'dropped')
+    await failed(job, error)
   }
 }
 

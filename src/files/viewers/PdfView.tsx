@@ -58,26 +58,38 @@ export function PdfView({
 
   return (
     <View style={styles.canvas}>
-      <PdfRendererView
-        ref={pdf}
+      {/* Android draws the pages as pictures, so TalkBack can't read them: it says so, and how. */}
+      <View
         style={[styles.fill, { marginTop: top }]}
-        source={pathOf(uri)}
-        distanceBetweenPages={8}
-        maxZoom={5}
-        maxPageResolution={2048}
-        onPageChange={(at, pages) => {
-          setPage(at)
-          setTotal(pages)
-          // The renderer reports page 1 as it opens: that isn't the student going back to it.
-          const first = !opened.current
-          opened.current = true
-          if (first && at === 0) return
-          // Page 1 is no place to come back to.
-          rememberPlace(fileId, at > 0 ? at + 1 : null)
-          if (at > 0) setResume(null)
-        }}
-        onError={onFailed}
-      />
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={
+          total > 0
+            ? t('file.pagesAsPictures', { page: page + 1, total })
+            : t('file.pagesAsPicturesNoCount')
+        }
+      >
+        <PdfRendererView
+          ref={pdf}
+          style={styles.fill}
+          source={pathOf(uri)}
+          distanceBetweenPages={8}
+          maxZoom={5}
+          maxPageResolution={2048}
+          onPageChange={(at, pages) => {
+            setPage(at)
+            setTotal(pages)
+            // The renderer reports page 1 as it opens: that isn't the student going back to it.
+            const first = !opened.current
+            opened.current = true
+            if (first && at === 0) return
+            // Page 1 is no place to come back to.
+            rememberPlace(fileId, at > 0 ? at + 1 : null)
+            if (at > 0) setResume(null)
+          }}
+          onError={onFailed}
+        />
+      </View>
       {resume !== null ? (
         <View style={[styles.resume, { top: top + space.sm }]}>
           <Button

@@ -19,6 +19,7 @@ import { SnackbarProvider } from '@/components/Snackbar'
 import { stopAllSaving } from '@/files/saveJobs'
 import { clearAllFiles, tidyFiles } from '@/files/store'
 import { FlightHost } from '@/flight/FlightHost'
+import { forgetPosting } from '@/forums/usePosting'
 import { loadSavedLanguage } from '@/i18n'
 import { isClassReminder, registerForPush } from '@/push'
 import { color } from '@/theme'
@@ -102,6 +103,7 @@ function Routes() {
       abandonHandIns()
       clearAllFiles()
       clearAllStages()
+      forgetPosting()
     }
   }, [status])
 

@@ -17,6 +17,8 @@ import { ShapeBadge } from '@/components/Shape'
 import { Skeleton, useSkeletonGate } from '@/components/Skeleton'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { DueSoon, useDeadlines, useManualDeadlines } from '@/deadlines'
+import { refreshAnnouncements } from '@/forums/api'
+import { NewestAnnouncement } from '@/forums/entries'
 import { haptic } from '@/design/haptics'
 import { springs } from '@/design/motion'
 import { useDateTimeFormat } from '@/i18n/format'
@@ -137,6 +139,7 @@ export default function TodayScreen() {
       deadlines.refetch(),
       manual.refetch(),
       me.refetch(),
+      refreshAnnouncements(),
     ]).catch(() => undefined)
     setRefreshing(false)
   }
@@ -215,6 +218,7 @@ export default function TodayScreen() {
             )}
           />
           {isToday ? <DueSoon uptLinked={me.data?.uptLinked} /> : null}
+          {isToday ? <NewestAnnouncement /> : null}
           {notes.length > 0 ? (
             <View style={styles.notes}>
               <Text style={[type.labelL, styles.primary]} accessibilityRole="header">

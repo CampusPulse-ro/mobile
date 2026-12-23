@@ -31,6 +31,8 @@ export interface Stage {
   files: StagedFile[]
   /** The online text being written, or null while it isn't being changed. */
   text: string | null
+  /** A new discussion's subject (a forum post staged the same way). */
+  subject: string
   /** Handed-in files (their `fileId`) taken out: the next save leaves them out. */
   removed: string[]
   /** The rows a conversion is working on. */
@@ -51,6 +53,7 @@ export interface Picked {
 const empty: Stage = {
   files: [],
   text: null,
+  subject: '',
   removed: [],
   converting: [],
   failed: null,
@@ -82,14 +85,20 @@ function load(key: string): Stage {
   try {
     const list = listOf(key)
     if (list.exists) {
-      const saved = JSON.parse(list.textSync()) as Pick<Stage, 'files' | 'text' | 'removed'>
+      const saved = JSON.parse(list.textSync()) as Partial<Stage>
       // Only rows whose files are still there.
       const files = (saved.files ?? []).filter((f) => new File(f.uri).exists)
-      if (files.length > 0 || saved.text !== null || (saved.removed ?? []).length > 0)
+      if (
+        files.length > 0 ||
+        (saved.text ?? null) !== null ||
+        saved.subject ||
+        (saved.removed ?? []).length > 0
+      )
         stage = {
           ...empty,
           files,
           text: saved.text ?? null,
+          subject: saved.subject ?? '',
           removed: saved.removed ?? [],
           restored: true,
         }
@@ -104,14 +113,13 @@ function load(key: string): Stage {
 function save(key: string, stage: Stage) {
   try {
     const dir = folderOf(key)
-    if (stage.files.length === 0 && stage.text === null && stage.removed.length === 0) {
+    const { files, text, subject, removed } = stage
+    if (files.length === 0 && text === null && !subject && removed.length === 0) {
       if (dir.exists) dir.delete()
       return
     }
     dir.create({ intermediates: true, idempotent: true })
-    listOf(key).write(
-      JSON.stringify({ files: stage.files, text: stage.text, removed: stage.removed }),
-    )
+    listOf(key).write(JSON.stringify({ files, text, subject, removed }))
   } catch {
     // Kept in memory for this run; the phone's copy is a convenience.
   }
@@ -227,6 +235,15 @@ export function moveFile(key: string, id: string, by: -1 | 1): number {
 
 export function setText(key: string, text: string | null) {
   set(key, (stage) => ({ ...stage, text, restored: false }))
+}
+
+/** Starts a text from `text`, unless one is being written already. */
+export function seedText(key: string, text: string) {
+  if (load(key).text === null) setText(key, text)
+}
+
+export function setSubject(key: string, subject: string) {
+  set(key, (stage) => ({ ...stage, subject, restored: false }))
 }
 
 export function setRemoved(key: string, removed: string[]) {

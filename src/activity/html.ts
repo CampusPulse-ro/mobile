@@ -1,10 +1,21 @@
+/** Whether there is anything to show in this HTML: text, or a picture or recording. */
+export const hasContent = (html: string) =>
+  /<(img|video|audio)/i.test(html) || htmlToText(html) !== ''
+
 /**
- * Campus Virtual's HTML (as the API cleaned it) as plain text for the screen, until the app renders
- * HTML (step 4's `HtmlContent`): one line per paragraph, break or list item, entities decoded.
+ * Campus Virtual's HTML (as the API cleaned it) as plain text, for what isn't shown as HTML (a post
+ * being edited, a line about it; `HtmlContent` shows the rest): one line per paragraph, break or
+ * list item, entities decoded.
  */
 export function htmlToText(html: string): string {
   return decodeEntities(
     html
+      // The source's own line ends mean nothing, except in <pre>.
+      .replace(
+        /(<pre[\s\S]*?<\/pre>)|(<br\s*\/?>|<\/?(?:p|div|li|ul|ol)[^>]*>)\s*\n\s*/gi,
+        (all, pre, tag) => pre ?? tag,
+      )
+      .replace(/(<pre[\s\S]*?<\/pre>)|\s*\n\s*/gi, (all, pre) => pre ?? ' ')
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<li[^>]*>/gi, '• ')
       .replace(/<\/(p|div|li|h[1-6]|tr|blockquote|pre)>/gi, '\n')

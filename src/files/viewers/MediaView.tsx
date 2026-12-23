@@ -365,7 +365,8 @@ function Scrubber({
           <Animated.View style={[styles.thumb, thumb]} />
         </View>
       </GestureDetector>
-      <View style={styles.times}>
+      {/* The slider says both already. */}
+      <View style={styles.times} importantForAccessibility="no-hide-descendants">
         <Text style={[type.labelM, styles.muted]}>{clock(now)}</Text>
         <Text style={[type.labelM, styles.muted]}>{duration > 0 ? clock(duration) : '–:––'}</Text>
       </View>

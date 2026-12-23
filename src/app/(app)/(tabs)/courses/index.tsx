@@ -23,6 +23,8 @@ import { academicYear } from '@/courses/model'
 import { CourseSearch } from '@/courses/Search'
 import { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
 import { ConnectProblemSheet } from '@/campusVirtual/ConnectProblemSheet'
+import { refreshAnnouncements } from '@/forums/api'
+import { AnnouncementsLink } from '@/forums/entries'
 import { useDateTimeFormat } from '@/i18n/format'
 import { useTabReselect } from '@/tabs/reselect'
 import { color, radius, space, type } from '@/theme'
@@ -67,9 +69,12 @@ export default function CoursesScreen() {
 
   const refresh = async () => {
     setRefreshing(true)
-    await Promise.all([status.refetch(), connected ? list.refetch() : null, me.refetch()]).catch(
-      () => undefined,
-    )
+    await Promise.all([
+      status.refetch(),
+      connected ? list.refetch() : null,
+      me.refetch(),
+      refreshAnnouncements(),
+    ]).catch(() => undefined)
     setRefreshing(false)
   }
 
@@ -168,6 +173,7 @@ export default function CoursesScreen() {
               </Text>
             </Pressable>
           ) : null}
+          {data ? <AnnouncementsLink /> : null}
           {body}
         </View>
       </Animated.ScrollView>

@@ -201,6 +201,20 @@ export function isUnreachable(error: unknown): boolean {
   return error instanceof TimeoutError || error instanceof TypeError
 }
 
+/**
+ * A write that failed without the API saying what became of it: no answer at all, or a gateway's
+ * (502, 503, 504: nginx gave up, the API restarted, Campus Virtual's own answer was lost). The API
+ * finishes a write that reached it, so it may have happened: look before saying it didn't, and
+ * before sending it again.
+ */
+export function mayHaveHappened(error: unknown): boolean {
+  return !(error instanceof ApiError) || error.status >= 500
+}
+
+/** Campus Virtual itself answered with an error: that is known, and its words say why. */
+export const campusVirtualRefused = (error: unknown) =>
+  problemType(error) === 'campus-virtual-error'
+
 /** The ProblemDetails `type` of an error, when the API answered with one. */
 export function problemType(error: unknown): ProblemType | null {
   return error instanceof ApiError ? error.type : null

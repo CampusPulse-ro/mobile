@@ -3,12 +3,13 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
-import { htmlToText } from '@/activity/html'
+import { hasContent } from '@/activity/html'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { List, ListItem, SectionTitle } from '@/components/List'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
+import { HtmlContent } from '@/html/HtmlContent'
 import { color, radius, space, type } from '@/theme'
 
 import type { GradeItem, Grades } from './api'
@@ -96,7 +97,7 @@ function GradeRow({ item }: { item: GradeItem }) {
   const format = useGradeFormat()
   const [open, setOpen] = useState(false)
   const value = format.grade(item.value)
-  const feedback = htmlToText(item.feedbackHtml)
+  const feedback = hasContent(item.feedbackHtml)
   const supporting = [
     value ? format.percent(item.value) : t('grades.notYet'),
     feedback && !open ? t('grades.feedback') : null,
@@ -129,9 +130,7 @@ function GradeRow({ item }: { item: GradeItem }) {
       {open && feedback ? (
         <View style={styles.feedback}>
           <Text style={[type.labelL, styles.muted]}>{t('grades.feedback')}</Text>
-          <Text selectable style={[type.bodyM, styles.ink]}>
-            {feedback}
-          </Text>
+          <HtmlContent html={item.feedbackHtml} textStyle={type.bodyM} lines={null} />
           {item.cmid !== null ? (
             <View style={styles.start}>
               <Button

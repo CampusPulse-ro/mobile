@@ -33,6 +33,7 @@ import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { campusVirtualUrl } from '@/config'
 import { useLandingFade } from '@/flight/FlightHost'
 import { useFlightScreen } from '@/flight/useFlightScreen'
+import { ForumView } from '@/forums/ForumView'
 import { color, space, type } from '@/theme'
 import { useNow } from '@/timetable/classes'
 
@@ -163,6 +164,8 @@ export default function ActivityScreen() {
         {activity.data ? <Description activity={activity.data} /> : null}
         {info.isAssignment ? (
           <AssignmentView info={info} cvUrl={cvUrl} now={now} />
+        ) : modName === 'forum' && cmid !== null ? (
+          <ForumView cmid={cmid} enabled={info.connected} now={now} />
         ) : activity.data || deadline ? (
           <CvOnlyCard modName={modName} cvUrl={cvUrl} />
         ) : null}

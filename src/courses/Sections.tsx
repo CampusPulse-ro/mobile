@@ -3,14 +3,16 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated'
 
-import { htmlToText } from '@/activity/html'
+import { hasContent } from '@/activity/html'
 import { Icon } from '@/components/Icon'
 import { List } from '@/components/List'
 import { Text } from '@/components/Text'
 import { haptic } from '@/design/haptics'
+import { HtmlContent } from '@/html/HtmlContent'
 import { color, radius, space, type } from '@/theme'
 
 import type { Item, Part, Section } from './api'
+import { useCourseId } from './context'
 import { Focusable, holdsTarget, useCourseFocus } from './focus'
 import { ItemRow } from './ItemRow'
 
@@ -44,7 +46,8 @@ export function SectionBlock({
     setTrip(focus.trip)
     if (holds) setOpen(true)
   }
-  const summary = htmlToText(section.summaryHtml)
+  const courseId = useCourseId()
+  const summary = hasContent(section.summaryHtml)
   const name = title ?? (section.name || t('course.section.untitled', { n: section.number }))
   return (
     <Animated.View layout={LinearTransition} style={styles.section}>
@@ -96,9 +99,12 @@ export function SectionBlock({
       {open ? (
         <Animated.View entering={FadeIn} exiting={FadeOut} style={styles.body}>
           {summary && !moved ? (
-            <Text selectable style={[type.bodyM, styles.muted, styles.summary]} numberOfLines={8}>
-              {summary}
-            </Text>
+            <HtmlContent
+              html={section.summaryHtml}
+              textStyle={type.bodyM}
+              courseId={courseId}
+              style={styles.summary}
+            />
           ) : null}
           {items.length > 0 ? <Items items={items} /> : null}
         </Animated.View>
