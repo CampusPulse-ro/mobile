@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, StyleSheet, TextInput, View, type ScrollView } from 'react-native'
@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ApiError } from '@/api/client'
 import { seedText } from '@/activity/assign/staging'
-import { htmlToText } from '@/activity/html'
+import { htmlToText, sameWords, wasEdited } from '@/activity/html'
 import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
 import { Composer } from '@/components/Composer'
@@ -28,12 +28,13 @@ import {
   replyTo,
   useDiscussion,
   type Discussion,
+  type Draft,
   type Post,
 } from '@/forums/api'
 import { AttachButton, Attachments } from '@/forums/Attachments'
 import { PostCard } from '@/forums/PostCard'
 import { usePosting } from '@/forums/usePosting'
-import { isPlainHtml } from '@/html/plain'
+import { isPlainHtml, trimLines } from '@/html/plain'
 import { useSeen } from '@/notifications/useSeen'
 import { color, radius, space, type } from '@/theme'
 import { useNow } from '@/timetable/classes'
@@ -50,7 +51,9 @@ export default function DiscussionScreen() {
   const params = useLocalSearchParams<{ id: string; name?: string }>()
   const id = Number(params.id)
   const { connected, status } = useConnected()
-  const discussion = useDiscussion(id, { enabled: connected && id > 0 })
+  // Reading it marks its posts read: not while another screen (an attachment) covers it.
+  const shown = useIsFocused()
+  const discussion = useDiscussion(id, { enabled: connected && id > 0 && shown })
   const data = discussion.data
   const [openedAt] = useState(() => Date.now())
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'))
@@ -187,16 +190,40 @@ function Posts({
     setConfirming(false)
     if (!about) return
     const before = new Set(posts.map((post) => post.id))
-    const mine = (d: Discussion) => d.posts.find((p) => p.own && !before.has(p.id))
+    // This very reply: another of the student's own can be new here too (an older copy, another try).
+    const mine = (d: Discussion, draft: Draft) =>
+      d.posts.find(
+        (p) =>
+          p.own &&
+          !before.has(p.id) &&
+          p.parentId === about.id &&
+          sameWords(htmlToText(p.html), draft.message),
+      )
+    let sent: Draft | null = null
     const fresh = await posting.send(
-      (draft) => (editing ? editPost(about.id, draft.message) : replyTo(about.id, draft)),
+      (draft) => {
+        sent = draft
+        return editing ? editPost(about.id, draft.message) : replyTo(about.id, draft)
+      },
       // The same change again does no harm; the same reply again would be there twice.
       editing
-        ? {}
+        ? {
+            again: true,
+            landed: async (draft) => {
+              const { data } = await query.refetch({ throwOnError: true })
+              const now = data?.posts.find((p) => p.id === about.id)
+              const made =
+                now &&
+                wasEdited(htmlToText(now.html), htmlToText(about.html), trimLines(draft.message))
+              if (made === null) throw new Error('this edit cannot be told from the old text')
+              return data && made ? data : null
+            },
+          }
         : {
-            landed: async () => {
+            landed: async (draft) => {
+              sent = draft
               const again = await query.refetch({ throwOnError: true })
-              return again.data && mine(again.data) ? again.data : null
+              return again.data && mine(again.data, draft) ? again.data : null
             },
           },
     )
@@ -204,8 +231,8 @@ function Posts({
     setWriting(null)
     field.current?.blur()
     snackbar(t(editing ? 'forum.edited' : 'forum.posted'))
-    const added = editing ? about.id : mine(fresh)?.id
-    if (added !== undefined) setHighlight(added)
+    const added = editing ? about.id : sent && mine(fresh, sent)?.id
+    if (added) setHighlight(added)
   }
 
   const remove = async () => {

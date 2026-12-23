@@ -149,7 +149,7 @@ export default function AddEntryScreen() {
       const sent = await sendOnce(
         `database-${cmid}`,
         JSON.stringify(values),
-        async () => (await readDatabase(cmid)).myEntries,
+        async () => ({ count: (await readDatabase(cmid)).myEntries }),
         () => addEntry(cmid, values),
         () => setLooking(true),
       )
@@ -160,7 +160,8 @@ export default function AddEntryScreen() {
         snackbar(t('database.added'))
         return router.back()
       }
-      fail(t(`database.notAdded.${sent}`))
+      // It always shows the student's own entries.
+      fail(t(`database.notAdded.${sent === 'untold' ? 'unknown' : sent}`))
     } catch (error) {
       refused(error)
     }

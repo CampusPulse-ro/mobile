@@ -1682,7 +1682,8 @@
     "notKnown": "The connection dropped, and it isn't known yet whether it was posted. Look at the discussion before you post it again.",
     "landedBefore": "Your first try was posted after all, as you wrote it then. Your text is still here: post it only if you want to add it.",
     "formattedTitle": "This post has formatting",
-    "formattedBody": "The phone can't edit bold text, links, lists or pictures yet, and would lose them. On Campus Virtual you can edit the post and keep them."
+    "formattedBody": "The phone can't edit bold text, links, lists or pictures yet, and would lose them. On Campus Virtual you can edit the post and keep them.",
+    "tooMany": "Not sent: too many at once. Try again after {{time}}."
   },
   "news": {
     "title": "Announcements",
@@ -1853,7 +1854,8 @@
     "notSentTo": "Your message to {{name}} wasn't sent",
     "show": "Show",
     "connectAbout": "Connect it to read and write your messages here.",
-    "textOnlyMore": "Campus Virtual messages carry text only: no files, images, GIFs or voice notes. Moodle doesn't say when a message is read or when someone is typing, and it can't start group chats (teachers make those). To send your teacher a file about an assignment, use Comments to your teacher on that assignment."
+    "textOnlyMore": "Campus Virtual messages carry text only: no files, images, GIFs or voice notes. Moodle doesn't say when a message is read or when someone is typing, and it can't start group chats (teachers make those). To send your teacher a file about an assignment, use Comments to your teacher on that assignment.",
+    "tooMany": "Not sent: too many at once. Try again after {{time}}."
   },
   "notif": {
     "title": "Notifications",
@@ -2060,7 +2062,8 @@
     "left": "You left the group",
     "removed": "Answer removed",
     "opensInSeconds": "Opens in {{seconds}} s",
-    "closed": "Closed"
+    "closed": "Closed",
+    "maybeFinal": "You may not be able to change this afterwards."
   },
   "feedback": {
     "title": "Grade",
@@ -2114,7 +2117,8 @@
       "body": "They go to your teacher on Campus Virtual.",
       "finalTitle": "Send them for good?",
       "final": "Once sent, you can't change these answers.",
-      "finalHidden": "You can't change them after, and Campus Virtual won't show them to you again."
+      "finalHidden": "You can't change them after, and Campus Virtual won't show them to you again.",
+      "twice": "Your last try got no answer, and Campus Virtual doesn't show whether it arrived: they could end up there twice."
     },
     "leave": {
       "title": "Leave this page?",
@@ -2133,7 +2137,8 @@
       "missing": "Campus Virtual didn't answer, and your answers aren't there so far. They're still here. If you send them again, we look first and don't send them twice.",
       "unread": "Couldn't reach Campus Virtual, so nothing was sent. Your answers are still here: try again.",
       "earlier": "The answers you sent before have arrived after all. These weren't sent: send them only if you want to answer again.",
-      "unknown": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice."
+      "unknown": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice.",
+      "untold": "Campus Virtual didn't answer, and it doesn't show whether these answers arrived. They're still here. Before you send them again, see there: they could end up there twice."
     },
     "looking": "No answer from Campus Virtual yet. Looking whether it arrived…"
   },
