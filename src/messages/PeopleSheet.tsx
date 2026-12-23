@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Linking, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/Button'
+import { Icon } from '@/components/Icon'
 import { List, ListItem, SectionTitle } from '@/components/List'
 import { Sheet, SheetScrollView } from '@/components/Sheet'
 import { Skeleton } from '@/components/Skeleton'
@@ -79,6 +80,7 @@ function Members({ conversation }: { conversation: Conversation }) {
       {more > 0 ? (
         <Text style={[type.bodyM, styles.muted]}>{t('msg.membersMore', { count: more })}</Text>
       ) : null}
+      <TextOnly />
     </SheetScrollView>
   )
 }
@@ -146,6 +148,18 @@ function About({ person, onClose }: { person: Person; onClose: () => void }) {
           </List>
         </View>
       ) : null}
+      <TextOnly />
+    </View>
+  )
+}
+
+/** What Campus Virtual's messages can't carry, and where a file for a teacher goes instead. */
+function TextOnly() {
+  const { t } = useTranslation()
+  return (
+    <View style={styles.note}>
+      <Icon name="info" size={16} color={color.onSurfaceVariant} />
+      <Text style={[type.bodyS, styles.muted, styles.flex]}>{t('msg.textOnlyMore')}</Text>
     </View>
   )
 }
@@ -155,6 +169,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   flex: { flex: 1 },
   start: { flexDirection: 'row' },
+  note: { flexDirection: 'row', gap: space.sm },
   ink: { color: color.onSurface },
   muted: { color: color.onSurfaceVariant },
   online: { color: color.success },

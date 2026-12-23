@@ -1815,6 +1815,7 @@
     "deleteBodySelf": "Your notes are deleted from Campus Virtual too.",
     "notSentTo": "Your message to {{name}} wasn't sent",
     "show": "Show",
-    "connectAbout": "Connect it to read and write your messages here."
+    "connectAbout": "Connect it to read and write your messages here.",
+    "textOnlyMore": "Campus Virtual messages carry text only: no files, images, GIFs or voice notes. Moodle doesn't say when a message is read or when someone is typing, and it can't start group chats (teachers make those). To send your teacher a file about an assignment, use Comments to your teacher on that assignment."
   }
 }
