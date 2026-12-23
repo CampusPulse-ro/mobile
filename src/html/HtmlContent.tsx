@@ -61,9 +61,9 @@ interface Run {
 
 /** A blank in the text of a quiz question: what is in it now, and what a tap does. */
 export interface GapText {
-  /** What the student put in it; without it, its number. */
+  /** What the student put in it; without it, its number (null when it is the only one). */
   value: string | null
-  number: number
+  number: number | null
   correct: boolean | null
   onPress: () => void
 }
@@ -316,7 +316,7 @@ function Paragraph({
               onPress={gap.onPress}
               suppressHighlighting
             >
-              {`\u00a0${gap.value ?? `\u00a0${gap.number}\u00a0`}\u00a0`}
+              {`\u00a0${gap.value ?? `\u00a0${gap.number ?? '…'}\u00a0`}\u00a0`}
             </Text>
           )
         return (

@@ -7,6 +7,7 @@ import {
   KeyboardAwareScrollView,
   type KeyboardAwareScrollViewRef,
 } from 'react-native-keyboard-controller'
+import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useOnline } from '@/api/online'
@@ -70,7 +71,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
   const secure = quiz.restrictions.secureWindow && !quiz.restrictions.openBook
   const locked = timeUp !== null || attempt.state !== 'inProgress' || ended !== null
   const last = nextPage === null
-  const questions = (state.pages.get(page) ?? [])
+  const questions = (state.pages.get(page)?.slots ?? [])
     .map((slot) => state.questions.get(slot))
     .filter((q) => q !== undefined)
 
@@ -117,9 +118,15 @@ export function AttemptView({ session }: { session: AttemptSession }) {
       t('quiz.pageOf', { page: session.state.page + 1, count: attempt.pageCount }),
     )
   }
+  /** A page read before opens without a connection too. */
+  const canOpen = (target: number) => online || state.pages.has(target)
   const go = (target: number) => {
     setMap(false)
     setDirection(target >= page ? 1 : -1)
+    if (state.pages.has(target)) {
+      void session.goTo(target)
+      return arrived()
+    }
     void run(
       'page',
       async () => {
@@ -129,6 +136,18 @@ export function AttemptView({ session }: { session: AttemptSession }) {
       t('quiz.pageFailed'),
     )
   }
+  // Free navigation: a swipe turns the page too.
+  const swipe = Gesture.Pan()
+    .runOnJS(true)
+    .enabled(!attempt.sequential && busy === null && view === 'questions' && ended === null)
+    .activeOffsetX([-24, 24])
+    .failOffsetY([-16, 16])
+    .onEnd(({ translationX, velocityX }) => {
+      const far = Math.abs(translationX) > 80 || Math.abs(velocityX) > 600
+      const target = page + (translationX < 0 ? 1 : -1)
+      if (!far || (translationX < 0 ? last || locked : page === 0) || !canOpen(target)) return
+      go(target)
+    })
   const moveOn = () => {
     setMoving(false)
     setDirection(1)
@@ -181,6 +200,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
     setBusySlot(null)
   }
 
+  const canNext = attempt.sequential ? online : canOpen(page + 1)
   const unanswered = summary?.notAnswered ?? 0
   const openHere = questions.some(
     (q) => q.input && !q.input.readOnly && !isAnswered(q, state.drafts.get(q.slot) ?? {}),
@@ -228,34 +248,40 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                   </Text>
                 </View>
               ) : null}
-              <Steps step={String(page)} direction={direction}>
-                <View style={styles.questions}>
-                  {questions.map((question) => (
-                    <QuizQuestion
-                      key={question.slot}
-                      attemptId={attempt.id}
-                      question={question}
-                      draft={state.drafts.get(question.slot) ?? {}}
-                      onDraft={(draft) => session.setDraft(question.slot, draft)}
-                      locked={locked}
-                      busy={busySlot === question.slot}
-                      courseId={quiz.courseId}
-                      onFlag={(flagged) =>
-                        void session.flag(question.slot, flagged).catch(() => {
-                          snackbar(t('quiz.actionFailed'))
-                        })
-                      }
-                      onCheck={() => void about(question.slot, () => session.check(question.slot))}
-                      onTryAgain={() =>
-                        void about(question.slot, () => session.tryAgain(question.slot))
-                      }
-                      onAttach={(keep, files) =>
-                        about(question.slot, () => session.attach(question.slot, keep, files))
-                      }
-                    />
-                  ))}
+              <GestureDetector gesture={swipe}>
+                <View style={styles.swipe}>
+                  <Steps step={String(page)} direction={direction}>
+                    <View style={styles.questions}>
+                      {questions.map((question) => (
+                        <QuizQuestion
+                          key={question.slot}
+                          attemptId={attempt.id}
+                          question={question}
+                          draft={state.drafts.get(question.slot) ?? {}}
+                          onDraft={(draft) => session.setDraft(question.slot, draft)}
+                          locked={locked}
+                          busy={busySlot === question.slot}
+                          courseId={quiz.courseId}
+                          onFlag={(flagged) =>
+                            void session.flag(question.slot, flagged).catch(() => {
+                              snackbar(t('quiz.actionFailed'))
+                            })
+                          }
+                          onCheck={() =>
+                            void about(question.slot, () => session.check(question.slot))
+                          }
+                          onTryAgain={() =>
+                            void about(question.slot, () => session.tryAgain(question.slot))
+                          }
+                          onAttach={(keep, files) =>
+                            about(question.slot, () => session.attach(question.slot, keep, files))
+                          }
+                        />
+                      ))}
+                    </View>
+                  </Steps>
                 </View>
-              </Steps>
+              </GestureDetector>
             </>
           )}
         </KeyboardAwareScrollView>
@@ -291,7 +317,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                     icon="arrowBack"
                     variant="tonal"
                     label={t('quiz.previous')}
-                    disabled={page === 0 || busy !== null || !online}
+                    disabled={page === 0 || busy !== null || !canOpen(page - 1)}
                     onPress={() => go(page - 1)}
                   />
                 )}
@@ -318,9 +344,9 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                   />
                 ) : (
                   <Button
-                    label={online ? t('quiz.next') : t('forum.needsConnection')}
+                    label={canNext ? t('quiz.next') : t('forum.needsConnection')}
                     icon="arrowForward"
-                    disabled={busy !== null || locked || !online}
+                    disabled={busy !== null || locked || !canNext}
                     onPress={() =>
                       attempt.sequential ? (dontAsk ? moveOn() : setMoving(true)) : go(page + 1)
                     }
@@ -351,6 +377,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
           <QuestionMap
             state={state}
             summary={summary}
+            canOpen={canOpen}
             onOpen={go}
             onFinish={openSummary}
             busy={busy === 'summary'}
@@ -557,12 +584,14 @@ function Status({
 function QuestionMap({
   state,
   summary,
+  canOpen,
   onOpen,
   onFinish,
   busy,
 }: {
   state: AttemptState
   summary: AttemptSummary | null
+  canOpen: (page: number) => boolean
   onOpen: (page: number) => void
   onFinish: () => void
   busy: boolean
@@ -584,11 +613,12 @@ function QuestionMap({
               : item.state !== 'notAnswered'
             const flagged = here?.flagged ?? item.flagged
             const current = item.page === state.page
+            const disabled = item.blockedByPrevious || !canOpen(item.page)
             return (
               <Pressable
                 key={item.slot}
                 accessibilityRole="button"
-                accessibilityState={{ selected: current, disabled: item.blockedByPrevious }}
+                accessibilityState={{ selected: current, disabled }}
                 accessibilityLabel={[
                   t('quiz.question', { number: item.number }),
                   t(done ? 'quiz.mapAnswered' : 'quiz.state.notAnswered'),
@@ -596,12 +626,13 @@ function QuestionMap({
                 ]
                   .filter(Boolean)
                   .join(', ')}
-                disabled={item.blockedByPrevious}
+                disabled={disabled}
                 onPress={() => onOpen(item.page)}
                 style={({ pressed }) => [
                   styles.tile,
                   done && styles.tileDone,
                   current && styles.tileHere,
+                  disabled && styles.off,
                   pressed && styles.pressed,
                 ]}
               >
@@ -739,11 +770,13 @@ const styles = StyleSheet.create({
     top: 0,
     backgroundColor: color.surfaceContainer,
   },
-  status: { gap: space.xs, paddingHorizontal: space.lg, paddingBottom: space.sm },
+  status: { gap: space.xs, paddingHorizontal: space.lg, paddingVertical: space.xs },
   saved: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 20 },
   time: { fontVariant: ['tabular-nums'], paddingHorizontal: space.md },
-  content: { gap: space.lg, paddingHorizontal: space.lg },
+  content: { flexGrow: 1, gap: space.lg, paddingHorizontal: space.lg },
   secure: { flexDirection: 'row', gap: space.sm },
+  // As tall as the screen's middle, so a short page can be swiped below its question too.
+  swipe: { flexGrow: 1 },
   questions: { gap: space.lg },
   foot: {
     flexDirection: 'row',
@@ -780,6 +813,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.tertiary,
   },
   pressed: { opacity: 0.8 },
+  off: { opacity: 0.38 },
   titles: { gap: space.xs },
   result: {
     alignItems: 'flex-start',

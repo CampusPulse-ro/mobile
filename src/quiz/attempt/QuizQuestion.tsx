@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, View, type TextInput } from 'react-native'
 
 import { hasPicture, moodleText } from '@/activity/html'
 import type { PickedFile } from '@/campusVirtual/api'
@@ -196,6 +196,7 @@ function Control({
   onAttach: (keep: string[], files: PickedFile[]) => Promise<void>
 }): ReactNode {
   const { t } = useTranslation()
+  const field = useRef<TextInput>(null)
   const label = t('quiz.question', { number: question.number })
   switch (input.kind) {
     case 'oneChoice':
@@ -247,9 +248,9 @@ function Control({
                     'answer',
                     {
                       value: draft.text?.trim() || null,
-                      number: 1,
+                      number: null,
                       correct: input.correct ?? null,
-                      onPress: () => undefined,
+                      onPress: () => field.current?.focus(),
                     },
                   ],
                 ])
@@ -257,9 +258,11 @@ function Control({
             />
           ) : null}
           <TextField
+            ref={field}
             label={t('quiz.answer')}
             raised
             editable={!disabled}
+            // Not a number pad: "29,7 cm" and "1,5e-3" are answers too.
             keyboardType={numeric ? 'numbers-and-punctuation' : undefined}
             autoCapitalize="none"
             autoCorrect={false}

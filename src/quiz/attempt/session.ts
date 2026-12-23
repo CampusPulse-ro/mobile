@@ -39,8 +39,8 @@ export interface AttemptState {
   nextPage: number | null
   /** Every question read so far, by its slot. */
   questions: ReadonlyMap<number, Question>
-  /** The slots on each page read so far. */
-  pages: ReadonlyMap<number, number[]>
+  /** The pages read so far: their slots, and the page after each. */
+  pages: ReadonlyMap<number, { slots: number[]; next: number | null }>
   drafts: ReadonlyMap<number, Draft>
   /** Changed here, not on Campus Virtual yet. */
   waiting: ReadonlySet<number>
@@ -54,6 +54,11 @@ export interface AttemptState {
   /** It is over, here or elsewhere. */
   ended: Finished | null
 }
+
+const pageOf = (read: AttemptPage) => ({
+  slots: read.questions.map((q) => q.slot),
+  next: read.nextPage,
+})
 
 /**
  * An attempt in progress (`mobile-d/05` §5.1; the web's `useAttempt`), outside any screen: the
@@ -83,13 +88,12 @@ export class AttemptSession {
     start: AttemptPage,
     kept: Record<number, Draft>,
   ) {
-    const slots = start.questions.map((q) => q.slot)
     this.state = {
       attempt: start.attempt,
       page: start.page,
       nextPage: start.nextPage,
       questions: new Map(start.questions.map((q) => [q.slot, q])),
-      pages: new Map([[start.page, slots]]),
+      pages: new Map([[start.page, pageOf(start)]]),
       drafts: new Map([
         ...start.questions.map((q): [number, Draft] => [q.slot, draftOf(q)]),
         ...Object.entries(kept).map(([slot, draft]): [number, Draft] => [Number(slot), draft]),
@@ -262,10 +266,7 @@ export class AttemptSession {
     this.set({
       page: read.page,
       nextPage: read.nextPage,
-      pages: new Map(this.state.pages).set(
-        read.page,
-        read.questions.map((q) => q.slot),
-      ),
+      pages: new Map(this.state.pages).set(read.page, pageOf(read)),
     })
   }
 
@@ -391,22 +392,45 @@ export class AttemptSession {
 
   // --- moving ---
 
-  /** To another page (free navigation): what waits is saved first. */
-  goTo = (page: number) =>
-    this.queue(async () => {
-      await this.save()
+  /**
+   * To another page (free navigation); what waits is saved meanwhile. A page read before opens at
+   * once, offline too, and is read again behind it, after the saves: read earlier it could bring
+   * back an answer from before them.
+   */
+  goTo = async (page: number) => {
+    const known = this.state.pages.get(page)
+    if (known) {
+      this.set({ page, nextPage: known.next })
+      return void this.refresh()
+    }
+    void this.flush()
+    try {
       this.takePage(await readPage(this.cmid, this.id, page))
-    })
+    } catch (error) {
+      if (mayHaveHappened(error) || !(await this.isOver())) throw error
+    }
+  }
 
-  /** Back on the screen: the page as Campus Virtual has it now. */
-  refresh = () => this.goTo(this.state.page).catch(() => undefined)
+  /** The page on screen as Campus Virtual has it now, once what waits is saved. */
+  refresh = () => {
+    const { page } = this.state
+    return this.queue(async () => {
+      await this.save()
+      if (this.state.ended || !onlineManager.isOnline()) return
+      const read = await readPage(this.cmid, this.id, page)
+      this.take(read.attempt, read.questions)
+      this.set({ pages: new Map(this.state.pages).set(page, pageOf(read)) })
+    }).catch(async (error: unknown) => {
+      if (!mayHaveHappened(error)) await this.isOver()
+    })
+  }
 
   /** To the next page of a sequential quiz: this one is handed in, and there's no coming back. */
   moveOn = () =>
     this.queue(async () => {
       const { page, nextPage, pages, questions, drafts } = this.state
       if (nextPage === null) return
-      const slots = pages.get(page) ?? []
+      const slots = pages.get(page)?.slots ?? []
       const answers = slots
         .map((slot) => questions.get(slot)!)
         .filter((q) => q.input && !q.input.readOnly)
