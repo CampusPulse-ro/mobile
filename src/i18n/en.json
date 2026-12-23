@@ -579,7 +579,7 @@
       "leaveNote": "You can leave this screen or the app: it goes on, and the notification shows how far.",
       "leaveScreenNote": "You can leave this screen: it goes on, and a message says when it's done.",
       "stopped": "Stopped. Nothing was handed in; your files are still here.",
-      "dropped": "The connection dropped and Campus Virtual doesn't have it. Not handed in; your files are still here.",
+      "dropped": "The connection dropped. Campus Virtual doesn't have it so far, and your files are still here.",
       "tryAgain": "Try again",
       "handedInAt": "Handed in on {{when}}",
       "draftAt": "Draft saved on {{when}}",
@@ -621,8 +621,31 @@
       "signOutTitle": "Still handing in",
       "signOutBody": "{{names}} is still being sent. Signing out stops it, and it may not be handed in.",
       "quoted": "“{{name}}”",
-      "leftover": "What you added or changed after it went out isn't in it. It's still here: send it again to hand that in too."
-    }
+      "leftover": "What you added or changed after it went out isn't in it. It's still here: send it again to hand that in too.",
+      "differs": "The connection dropped, and Campus Virtual has something else than what you sent. The page shows what's there now, and what you added is still here."
+    },
+    "elsewhere": {
+      "title": "Campus Virtual has another text",
+      "since": "It was saved on {{date}}, after you started yours. Handing yours in replaces it.",
+      "body": "It changed after you started yours. Handing yours in replaces it.",
+      "empty": "It has no text any more.",
+      "take": "Use that one",
+      "keep": "Keep mine",
+      "first": "Choose which text to hand in first.",
+      "aside_one": "Your own text, {{count}} word, is kept here.",
+      "aside_few": "Your own text, {{count}} words, is kept here.",
+      "aside_other": "Your own text, {{count}} words, is kept here.",
+      "back": "Put mine back",
+      "backSaid": "Your own text is back",
+      "taken": "Your text is now the one on Campus Virtual"
+    },
+    "confirm": {
+      "newer": "Campus Virtual has newer work than this page showed, saved on {{date}}. Check what stays.",
+      "newerGone": "Campus Virtual doesn't have what this page showed any more. Check what you're sending.",
+      "losesFormatting": "Your text is saved without the formatting it has on Campus Virtual, like bold text, lists and links."
+    },
+    "changedMeanwhile": "Your submission on Campus Virtual changed in the meantime, so nothing was sent. The page shows what's there now, and what you added is still here.",
+    "refusedPartly": "Campus Virtual didn't accept all of it: {{message}} The page shows what it has now."
   },
   "language": {
     "en": "English",
