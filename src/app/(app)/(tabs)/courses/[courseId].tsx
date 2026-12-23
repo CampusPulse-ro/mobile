@@ -52,6 +52,8 @@ import { startSaving, useSaveJob } from '@/files/saveJobs'
 import { removeSavedOf, savedOf, useFilesVersion, useSavedIds } from '@/files/store'
 import { useLandingFade } from '@/flight/FlightHost'
 import { useFlightScreen } from '@/flight/useFlightScreen'
+import { refreshAnnouncements } from '@/forums/api'
+import { CourseAnnouncements } from '@/forums/entries'
 import { color, radius, space, type } from '@/theme'
 
 type View_ = 'content' | 'grades'
@@ -201,6 +203,7 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
     await Promise.all([
       detail.refetch(),
       contents.refetch(),
+      refreshAnnouncements(),
       view === 'grades' ? grades.refetch() : null,
     ]).catch(() => undefined)
     setRefreshing(false)
@@ -353,6 +356,7 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
                 </List>
               </View>
             ) : null}
+            <CourseAnnouncements courseId={courseId} />
             <SaveProgress courseId={courseId} />
             <Segmented
               label={t('course.view.label')}

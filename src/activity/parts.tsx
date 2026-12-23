@@ -22,11 +22,12 @@ import { SwitchRow } from '@/components/Switch'
 import { Text } from '@/components/Text'
 import { haptic } from '@/design/haptics'
 import { DownloadAll } from '@/files/DownloadAll'
+import { HtmlContent } from '@/html/HtmlContent'
 import { useRelativeDue } from '@/i18n/due'
 import { color, radius, space, type } from '@/theme'
 
 import { FileRow } from './FileRow'
-import { htmlToText, moodleText } from './html'
+import { hasContent, moodleText } from './html'
 import { ms, useAssignmentText } from './text'
 
 /** The kinds `activity.kind.*` names; anything else is an "Activity". */
@@ -255,37 +256,16 @@ export function WhenList({
  */
 export function Description({ activity }: { activity: CvActivity }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
-  // A page's own text comes after its description (until pages get their own view, step 4).
-  const body = [activity.descriptionHtml, activity.pageHtml ?? '']
-    .map(htmlToText)
-    .filter(Boolean)
-    .join('\n\n')
-  const long = body.length > 420 || body.split('\n').length > 7
+  const { descriptionHtml, pageHtml } = activity
   // An empty file is a page's own wrapper (index.html), nothing to open.
   const files = activity.files.filter((file) => file.size !== 0)
-  if (!body && files.length === 0) return null
+  const described = hasContent(descriptionHtml)
+  if (!described && !pageHtml && files.length === 0) return null
   return (
     <View style={styles.section}>
-      {body ? (
-        <View style={styles.description}>
-          <Text
-            selectable
-            style={[type.bodyL, styles.ink]}
-            numberOfLines={long && !open ? 6 : undefined}
-          >
-            {body}
-          </Text>
-          {long ? (
-            <Button
-              label={open ? t('activity.less') : t('activity.more')}
-              variant="text"
-              size="sm"
-              onPress={() => setOpen(!open)}
-            />
-          ) : null}
-        </View>
-      ) : null}
+      {described ? <HtmlContent html={descriptionHtml} courseId={activity.courseId} /> : null}
+      {/* A page is its text: all of it. */}
+      {pageHtml ? <HtmlContent html={pageHtml} lines={null} courseId={activity.courseId} /> : null}
       {files.length > 0 ? (
         <>
           <SectionTitle>{t('activity.files')}</SectionTitle>

@@ -1,0 +1,241 @@
+/**
+ * Campus Virtual's forums and announcements through CampusPulse's API. Every key is under
+ * `campusVirtual`, so a new connection drops them and the offline copy keeps the last answers.
+ *
+ * **Opening a discussion marks its posts read** on Campus Virtual (Sebastian's decision), so only
+ * the discussion's own screen may call `useDiscussion`: a list, Today or a background read mustn't.
+ */
+import { useInfiniteQuery, useQuery, type InfiniteData } from '@tanstack/react-query'
+
+import { api, unwrap } from '@/api/client'
+import { queryClient } from '@/api/queryClient'
+import type { components } from '@/api/schema'
+import type { StagedFile } from '@/activity/assign/staging'
+import { appendFiles, coursesKey, read, retryOnce } from '@/campusVirtual/api'
+
+type Schemas = components['schemas']
+export type Forum = Schemas['CampusVirtualForum']
+export type DiscussionSummary = Schemas['CampusVirtualDiscussionSummary']
+export type DiscussionPage = Schemas['CampusVirtualDiscussionPage']
+export type Discussion = Schemas['CampusVirtualDiscussion']
+export type Post = Schemas['CampusVirtualPost']
+export type Announcements = Schemas['CampusVirtualAnnouncements']
+export type Announcement = Schemas['CampusVirtualAnnouncement']
+
+export const forumKey = (cmid: number) => ['campusVirtual', 'forum', cmid] as const
+export const discussionsKey = (cmid: number) => ['campusVirtual', 'discussions', cmid] as const
+export const discussionKey = (id: number) => ['campusVirtual', 'discussion', id] as const
+const newsKey = ['campusVirtual', 'announcements'] as const
+export const announcementsKey = (courseId: number | null) => [...newsKey, courseId ?? 0] as const
+
+/** A forum: its kind, its intro, and what the student may do there. */
+export function useForum(cmid: number, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: forumKey(cmid),
+    queryFn: ({ signal }) =>
+      read(async () =>
+        unwrap(
+          await api.GET('/me/campus-virtual/forums/{cmid}', { params: { path: { cmid } }, signal }),
+        ),
+      ),
+    enabled,
+    staleTime: 60_000,
+    retry: retryOnce,
+  })
+}
+
+/** Its discussions, 20 at a time: pinned first, then by the latest post. */
+export function useDiscussions(cmid: number, { enabled = true }: { enabled?: boolean } = {}) {
+  return useInfiniteQuery({
+    queryKey: discussionsKey(cmid),
+    queryFn: ({ pageParam, signal }): Promise<DiscussionPage> =>
+      read(async () =>
+        unwrap(
+          await api.GET('/me/campus-virtual/forums/{cmid}/discussions', {
+            params: { path: { cmid }, query: { page: pageParam } },
+            signal,
+          }),
+        ),
+      ),
+    initialPageParam: 0,
+    getNextPageParam: (last) => (last.more ? last.page + 1 : undefined),
+    enabled,
+    staleTime: 60_000,
+    retry: retryOnce,
+  })
+}
+
+/** Reading or writing a discussion changes what is new elsewhere. */
+function newsChanged(forumCmid: number) {
+  void queryClient.invalidateQueries({ queryKey: discussionsKey(forumCmid) })
+  void queryClient.invalidateQueries({ queryKey: newsKey })
+  void queryClient.invalidateQueries({ queryKey: coursesKey })
+}
+
+/** A discussion's posts, oldest first. **Marks them read**: only for the screen that shows them. */
+export function useDiscussion(id: number, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: discussionKey(id),
+    queryFn: ({ signal }) =>
+      read(async () => {
+        const discussion = unwrap(
+          await api.GET('/me/campus-virtual/discussions/{discussionId}', {
+            params: { path: { discussionId: id } },
+            signal,
+          }),
+        )
+        if (discussion.newCount > 0) newsChanged(discussion.forumCmid)
+        return discussion
+      }),
+    enabled,
+    staleTime: 30_000,
+    retry: retryOnce,
+  })
+}
+
+/** The announcements forums' latest posts, of one course or of all of them, newest first. */
+export function useAnnouncements(
+  courseId: number | null,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
+  return useQuery({
+    queryKey: announcementsKey(courseId),
+    queryFn: ({ signal }) =>
+      read(async () =>
+        unwrap(
+          await api.GET('/me/campus-virtual/announcements', {
+            params: { query: { course: courseId ?? undefined } },
+            signal,
+          }),
+        ),
+      ),
+    enabled,
+    staleTime: 5 * 60_000,
+    retry: retryOnce,
+  })
+}
+
+/** Pull to refresh on a screen that shows announcements among other things. */
+export const refreshAnnouncements = () => queryClient.invalidateQueries({ queryKey: newsKey })
+
+/** "Mark all as read", of one course or of every one. */
+export async function markAnnouncementsRead(courseId: number | null) {
+  const feed = await read(async () =>
+    unwrap(
+      await api.POST('/me/campus-virtual/announcements/read', {
+        params: { query: { course: courseId ?? undefined } },
+      }),
+    ),
+  )
+  queryClient.setQueryData(announcementsKey(courseId), feed)
+  void queryClient.invalidateQueries({ queryKey: newsKey })
+  void queryClient.invalidateQueries({ queryKey: coursesKey })
+}
+
+/** What a post is written with: plain text (a paragraph per line) and the files staged with it. */
+export interface Draft {
+  subject?: string
+  message: string
+  groupId?: number | null
+  files: StagedFile[]
+}
+
+function formOf(draft: Draft): FormData {
+  const form = new FormData()
+  if (draft.subject !== undefined) form.append('subject', draft.subject)
+  form.append('message', draft.message)
+  if (draft.groupId) form.append('groupId', String(draft.groupId))
+  if (draft.files.length > 0) {
+    form.append(
+      'files',
+      JSON.stringify(draft.files.map((f) => ({ name: f.name, bytes: f.size ?? 0 }))),
+    )
+    appendFiles(form, draft.files)
+  }
+  return form
+}
+const asForm = (body: unknown) => body as FormData
+
+/** The discussion after a write (the API read it again), and the lists it changes. */
+function written(discussion: Discussion) {
+  queryClient.setQueryData(discussionKey(discussion.id), discussion)
+  newsChanged(discussion.forumCmid)
+  return discussion
+}
+
+export async function startDiscussion(cmid: number, draft: Draft) {
+  return written(
+    await read(async () =>
+      unwrap(
+        await api.POST('/me/campus-virtual/forums/{cmid}/discussions', {
+          params: { path: { cmid } },
+          body: formOf(draft) as never,
+          bodySerializer: asForm,
+        }),
+      ),
+    ),
+  )
+}
+
+/** A discussion with this subject started since `since` (ms): did one sent without an answer land? */
+export async function justStarted(cmid: number, subject: string, since: number) {
+  const page = await read(async () =>
+    unwrap(
+      await api.GET('/me/campus-virtual/forums/{cmid}/discussions', {
+        params: { path: { cmid }, query: { page: 0 } },
+      }),
+    ),
+  )
+  newsChanged(cmid)
+  // Campus Virtual's clock may be a little behind the phone's.
+  return page.discussions.find(
+    (d) => d.name === subject && d.createdAt && Date.parse(d.createdAt) > since - 2 * 60_000,
+  )
+}
+
+export async function replyTo(postId: number, draft: Draft) {
+  return written(
+    await read(async () =>
+      unwrap(
+        await api.POST('/me/campus-virtual/posts/{postId}/replies', {
+          params: { path: { postId } },
+          body: formOf(draft) as never,
+          bodySerializer: asForm,
+        }),
+      ),
+    ),
+  )
+}
+
+/** Edits one of the student's posts while Campus Virtual allows it. */
+export async function editPost(postId: number, message: string) {
+  return written(
+    await read(async () =>
+      unwrap(
+        await api.PATCH('/me/campus-virtual/posts/{postId}', {
+          params: { path: { postId } },
+          body: { message, subject: null },
+        }),
+      ),
+    ),
+  )
+}
+
+/** Deletes one of the student's posts; a discussion's first one takes the discussion with it. */
+export async function deletePost(post: Post, discussion: Discussion): Promise<{ gone: boolean }> {
+  const answer = await read(async () =>
+    unwrap(
+      await api.DELETE('/me/campus-virtual/posts/{postId}', {
+        params: { path: { postId: post.id } },
+      }),
+    ),
+  )
+  if (answer.discussion) written(answer.discussion)
+  else {
+    queryClient.removeQueries({ queryKey: discussionKey(discussion.id) })
+    newsChanged(discussion.forumCmid)
+  }
+  return { gone: answer.discussionDeleted }
+}
+
+export type DiscussionPages = InfiniteData<DiscussionPage>

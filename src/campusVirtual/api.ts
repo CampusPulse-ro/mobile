@@ -41,7 +41,7 @@ export const coursesKey = ['campusVirtual', 'courses'] as const
  * A refused request isn't asked again (the API's 4xx answers and Moodle's own errors don't change
  * by asking: not connected, access expired, no such record); a failure on the way gets one more try.
  */
-function retryOnce(failureCount: number, error: Error): boolean {
+export function retryOnce(failureCount: number, error: Error): boolean {
   const final =
     error instanceof ApiError && (error.status < 500 || error.type === 'campus-virtual-error')
   return failureCount < 1 && !final
@@ -52,7 +52,7 @@ function retryOnce(failureCount: number, error: Error): boolean {
  * it was disconnected elsewhere), CampusPulse's status is read again, so every screen offers to
  * connect.
  */
-async function read<T>(request: () => Promise<T>): Promise<T> {
+export async function read<T>(request: () => Promise<T>): Promise<T> {
   try {
     return await request()
   } catch (error) {
@@ -281,6 +281,21 @@ export async function fileLink(fileId: string): Promise<string> {
 export type PickedFile = { uri: string; name: string; size: number; mimeType: string }
 
 /**
+ * The file parts of a form, last and in the order its `files` declares them (the API reads them
+ * so). The app's fetch (expo/fetch) sends a part from anything with `bytes()`, named and typed by
+ * its `name` and `type`; React Native's own `{ uri, name, type }` parts aren't supported there.
+ */
+export function appendFiles(
+  form: FormData,
+  files: { uri: string; name: string; mimeType: string }[],
+) {
+  for (const file of files) {
+    const part = { name: file.name, type: file.mimeType, bytes: () => new File(file.uri).bytes() }
+    form.append('file', part as never)
+  }
+}
+
+/**
  * Saves the submission (`PUT …/submission`, multipart): the online text when given, the kept
  * files (`keep`, by their file ids) and the new ones, streamed through the API to Campus Virtual.
  * With `keep` or `files`, the submitted files become exactly those; with neither, they stay.
@@ -305,13 +320,7 @@ export async function saveSubmission(
       JSON.stringify((change.files ?? []).map((f) => ({ name: f.name, bytes: f.size }))),
     )
   }
-  // The file parts last, in the order `files` declares them (the API reads them so). The app's
-  // fetch (expo/fetch) sends a part from anything with `bytes()`, named and typed by its `name`
-  // and `type`; React Native's own `{ uri, name, type }` parts aren't supported there.
-  for (const file of change.files ?? []) {
-    const part = { name: file.name, type: file.mimeType, bytes: () => new File(file.uri).bytes() }
-    form.append('file', part as never)
-  }
+  appendFiles(form, change.files ?? [])
   return read(async () =>
     unwrap(
       await api.PUT('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/submission', {

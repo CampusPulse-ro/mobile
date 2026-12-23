@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { extensionOf } from '@/activity/checks'
-import { htmlToText, moodleText } from '@/activity/html'
+import { moodleText } from '@/activity/html'
 import { DATE_WORDS, useKindLabel } from '@/activity/parts'
 import { useAssignmentText } from '@/activity/text'
 import { Icon } from '@/components/Icon'
@@ -12,6 +12,7 @@ import { openLink } from '@/components/openLink'
 import { useOpenFile } from '@/files/open'
 import { useSavedIds } from '@/files/store'
 import { Text } from '@/components/Text'
+import { HtmlContent } from '@/html/HtmlContent'
 import { useDueLabel, useRelativeDue } from '@/i18n/due'
 import { color, radius, space, type } from '@/theme'
 import { useNow } from '@/timetable/classes'
@@ -42,12 +43,9 @@ export function ItemRow({ item }: { item: Item }) {
   const now = useNow().getTime()
 
   if (item.modName === 'label') {
-    const body = htmlToText(item.html ?? '')
-    return body ? (
+    return item.html ? (
       <View style={styles.label}>
-        <Text selectable style={[type.bodyM, styles.muted]}>
-          {body}
-        </Text>
+        <HtmlContent html={item.html} textStyle={type.bodyM} courseId={courseId} lines={12} />
       </View>
     ) : null
   }
