@@ -2,14 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
-import Animated, {
-  FadeIn,
-  FadeOut,
-  useAnimatedScrollHandler,
-  useSharedValue,
-} from 'react-native-reanimated'
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { scheduleOnRN } from 'react-native-worklets'
 
 import { useMe } from '@/auth/account'
 import { UptNudge } from '@/auth/UptNudge'
@@ -17,7 +11,7 @@ import { AccountButton } from '@/components/Avatar'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
-import { Fab } from '@/components/Fab'
+import { Fab, useFabScroll } from '@/components/Fab'
 import { Icon, type IconName } from '@/components/Icon'
 import { List } from '@/components/List'
 import { Skeleton } from '@/components/Skeleton'
@@ -52,26 +46,10 @@ export default function DeadlinesScreen() {
   const setDone = useSetDeadlineDone()
   const [refreshing, setRefreshing] = useState(false)
   const [titleBottom, setTitleBottom] = useState(0)
-  const [extended, setExtended] = useState(true)
   const [layout, move] = useMoving()
 
   // The app bar follows the scroll; the FAB shrinks while scrolling down and grows back up.
-  const scrollY = useSharedValue(0)
-  const lastY = useSharedValue(0)
-  const fabOut = useSharedValue(1)
-  const onScroll = useAnimatedScrollHandler((e) => {
-    const y = e.contentOffset.y
-    const dy = y - lastY.get()
-    lastY.set(y)
-    scrollY.set(y)
-    if (dy > 6 && y > 0 && fabOut.get() === 1) {
-      fabOut.set(0)
-      scheduleOnRN(setExtended, false)
-    } else if ((dy < -6 || y <= 0) && fabOut.get() === 0) {
-      fabOut.set(1)
-      scheduleOnRN(setExtended, true)
-    }
-  })
+  const { scrollY, onScroll, extended } = useFabScroll()
 
   // The sheet is a parameter, so a link (or Today's row) can open it, and Back closes it.
   const editing: Editing =

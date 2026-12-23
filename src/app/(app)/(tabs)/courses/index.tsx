@@ -6,7 +6,6 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useMe } from '@/auth/account'
-import { UptNudge } from '@/auth/UptNudge'
 import { AccountButton } from '@/components/Avatar'
 import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
@@ -21,8 +20,7 @@ import { CourseRow } from '@/courses/CourseRow'
 import { useCourseFacts } from '@/courses/facts'
 import { academicYear } from '@/courses/model'
 import { CourseSearch } from '@/courses/Search'
-import { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
-import { ConnectProblemSheet } from '@/campusVirtual/ConnectProblemSheet'
+import { useConnectNotice } from '@/campusVirtual/ConnectNotice'
 import { refreshAnnouncements } from '@/forums/api'
 import { AnnouncementsLink } from '@/forums/entries'
 import { useDateTimeFormat } from '@/i18n/format'
@@ -43,10 +41,9 @@ export default function CoursesScreen() {
   const insets = useSafeAreaInsets()
   const bar = useAppBarScroll()
   const me = useMe()
-  const linked = me.data?.uptLinked === true
   const { status, connected } = useConnected()
   const list = useCourseList({ enabled: connected })
-  const campusVirtual = useCampusVirtual()
+  const connect = useConnectNotice(t('courses.connectAbout'))
   const [titleBottom, setTitleBottom] = useState(0)
   const [searching, setSearching] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -79,26 +76,8 @@ export default function CoursesScreen() {
   }
 
   let body: ReactNode
-  const state = campusVirtual.state.status
-  if (me.data && !linked) {
-    body = <UptNudge />
-  } else if (state === 'disconnected' || state === 'expired') {
-    body = (
-      <Banner
-        tone={state === 'expired' ? 'warning' : 'info'}
-        icon={state === 'expired' ? 'cloudOff' : 'linkOff'}
-        title={state === 'expired' ? t('activity.expired') : t('activity.notConnected')}
-        action={
-          <Button
-            label={state === 'expired' ? t('activity.connectAgain') : t('activity.connect')}
-            variant="text"
-            onPress={() => void campusVirtual.connect()}
-          />
-        }
-      >
-        {t('courses.connectAbout')}
-      </Banner>
-    )
+  if (connect.notice) {
+    body = connect.notice
   } else if (!data && (status.isPending || list.isPending)) {
     body = <ListSkeleton label={t('courses.loading')} />
   } else if (!data && list.isError) {
@@ -168,7 +147,7 @@ export default function CoursesScreen() {
               style={({ pressed }) => [styles.searchBar, pressed && styles.pressed]}
             >
               <Icon name="search" color={color.onSurfaceVariant} />
-              <Text style={[type.bodyL, styles.muted]} numberOfLines={1}>
+              <Text style={[type.bodyL, styles.muted, styles.flex]} numberOfLines={1}>
                 {t('courses.search.placeholder')}
               </Text>
             </Pressable>
@@ -196,11 +175,7 @@ export default function CoursesScreen() {
         }
       />
       <CourseSearch open={searching} onClose={() => setSearching(false)} />
-      <ConnectProblemSheet
-        problem={campusVirtual.problem}
-        onClose={campusVirtual.clearProblem}
-        onConnect={() => void campusVirtual.connect()}
-      />
+      {connect.sheet}
     </View>
   )
 }

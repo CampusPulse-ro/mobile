@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -13,6 +13,7 @@ import {
 import { pickFrom, type Source } from '@/activity/assign/sources'
 import { useAssignmentText } from '@/activity/text'
 import { ApiError, campusVirtualRefused, mayHaveHappened } from '@/api/client'
+import { useOnline } from '@/api/online'
 import { haptic } from '@/design/haptics'
 
 import type { Draft } from './api'
@@ -44,13 +45,6 @@ const sameDraft = (a: Draft, b: Draft) =>
 
 /** Sign-out: nothing of this student's is looked for any more. */
 export const forgetPosting = () => unanswered.clear()
-
-/** Whether the phone is online, as it changes. */
-const useOnline = () =>
-  useSyncExternalStore(
-    (changed) => onlineManager.subscribe(changed),
-    () => onlineManager.isOnline(),
-  )
 
 /**
  * A forum post being written (`mobile-d/05` §5.2): its text and attachments, kept on the phone by

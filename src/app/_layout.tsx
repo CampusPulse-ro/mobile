@@ -21,6 +21,7 @@ import { clearAllFiles, tidyFiles } from '@/files/store'
 import { FlightHost } from '@/flight/FlightHost'
 import { forgetPosting } from '@/forums/usePosting'
 import { loadSavedLanguage } from '@/i18n'
+import { forgetOutbox } from '@/messages/outbox'
 import { isClassReminder, registerForPush } from '@/push'
 import { color } from '@/theme'
 import { useSettings } from '@/timetable'
@@ -104,6 +105,7 @@ function Routes() {
       clearAllFiles()
       clearAllStages()
       forgetPosting()
+      forgetOutbox()
     }
   }, [status])
 
