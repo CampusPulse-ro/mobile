@@ -2173,7 +2173,8 @@
     "cv": {
       "seb": "This quiz needs Safe Exam Browser, so you take it there.",
       "unsupported": "This quiz uses a question type CampusPulse can't show yet ({{types}}), so you take it there.",
-      "notInAppYet": "This quiz has a setting CampusPulse doesn't handle yet, so you take it on Campus Virtual."
+      "notInAppYet": "This quiz has a setting CampusPulse doesn't handle yet, so you take it on Campus Virtual.",
+      "forNow": "Take this quiz on Campus Virtual for now."
     },
     "secure": {
       "line": "Secure window: copying, pasting, and sharing or saving pictures are off in this attempt. You can go elsewhere in the app; the attempt keeps running.",

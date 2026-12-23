@@ -295,7 +295,7 @@ function AttemptCard({ quiz, now, onOpened }: { quiz: Quiz; now: number; onOpene
                     )
                     .join(', '),
                 })
-              : t('quiz.cv.notInAppYet'),
+              : t(quiz.attemptMode === 'inApp' ? 'quiz.cv.forNow' : 'quiz.cv.notInAppYet'),
         )}
         {go(t('quiz.phone.start'))}
       </>

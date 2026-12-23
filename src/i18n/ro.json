@@ -2173,7 +2173,8 @@
     "cv": {
       "seb": "Testul are nevoie de Safe Exam Browser, așa că îl susții acolo.",
       "unsupported": "Testul are un tip de întrebare pe care CampusPulse încă nu îl poate afișa ({{types}}), așa că îl susții acolo.",
-      "notInAppYet": "Testul are o setare pe care CampusPulse încă nu o acceptă, așa că îl susții pe Campus Virtual."
+      "notInAppYet": "Testul are o setare pe care CampusPulse încă nu o acceptă, așa că îl susții pe Campus Virtual.",
+      "forNow": "Deocamdată, susține testul acesta pe Campus Virtual."
     },
     "secure": {
       "line": "Fereastră securizată: copierea, lipirea și trimiterea sau salvarea imaginilor sunt oprite în această încercare. Poți merge în altă parte în aplicație; încercarea continuă.",
