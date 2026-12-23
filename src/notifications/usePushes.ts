@@ -1,0 +1,58 @@
+import * as Notifications from 'expo-notifications'
+import { useRouter } from 'expo-router'
+import { useEffect } from 'react'
+
+import { openLink } from '@/components/openLink'
+import { refreshAnnouncements } from '@/forums/api'
+import { readLatest, refreshLists } from '@/messages/api'
+import { openChat } from '@/messages/openChat'
+import { isClassReminder, targetOfPush } from '@/push'
+
+import { markNotificationsRead, refreshInbox } from './api'
+import { destinationOf } from './targets'
+
+/**
+ * Pushes, once the signed-in app is up (`ready`). A tapped one opens what it is about (also when it
+ * started the app) and is read in the inbox; a class reminder opens Today. One that arrives while
+ * the app is open brings the screens it concerns up to date.
+ */
+export function usePushes(ready: boolean) {
+  const router = useRouter()
+  useEffect(() => {
+    if (!ready) return
+    const open = (response: Notifications.NotificationResponse) => {
+      // Once: it would come back with the next start of this screen tree.
+      Notifications.clearLastNotificationResponse()
+      if (isClassReminder(response)) {
+        router.replace('/')
+        return
+      }
+      const { notification } = response
+      const id = notification.request.content.data?.notificationId
+      if (typeof id === 'string') void markNotificationsRead({ ids: [id] }).catch(() => undefined)
+      const destination = destinationOf(targetOfPush(notification))
+      if (destination === null) router.navigate('/notifications')
+      else if ('web' in destination) openLink(destination.web)
+      else router.navigate(destination.href)
+    }
+    const last = Notifications.getLastNotificationResponse()
+    if (last) open(last)
+    const tapped = Notifications.addNotificationResponseReceivedListener(open)
+
+    const arrived = Notifications.addNotificationReceivedListener((notification) => {
+      const { kind } = notification.request.content.data ?? {}
+      if (typeof kind !== 'string') return
+      refreshInbox()
+      if (kind === 'announcement') void refreshAnnouncements()
+      if (kind !== 'message') return
+      refreshLists()
+      const chat = openChat()?.conversationId
+      if (chat != null && targetOfPush(notification) === `conversation:${chat}`)
+        void readLatest(chat).catch(() => undefined)
+    })
+    return () => {
+      tapped.remove()
+      arrived.remove()
+    }
+  }, [ready, router])
+}

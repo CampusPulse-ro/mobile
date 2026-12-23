@@ -33,8 +33,13 @@ export interface Pending {
   unread: boolean
   /** Campus Virtual's own words, when it refused. */
   refused: boolean
-  /** The newest message the conversation had then: what is newer may be this one. */
+  /**
+   * The newest message the conversation had then: what is newer may be this one. 0 when the app
+   * didn't know the conversation; then the time says it.
+   */
   after: number
+  /** When it was written (ms). */
+  at: number
 }
 
 /** Where a message goes: a conversation, or a person there is none with yet. */
@@ -117,9 +122,19 @@ const words = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase
 const same = (a: string, b: string) =>
   a.trim() === b.trim() || (words(a) !== '' && words(a) === words(b))
 
+/** Campus Virtual's clock may be a little behind the phone's. */
+const CLOCKS_APART = 2 * 60_000
+
 /** The message as Campus Virtual has it, or undefined. */
 export const arrived = (pending: Pending, messages: Message[]) =>
-  messages.find((m) => m.own && Number(m.id) > pending.after && same(m.text, pending.text))
+  messages.find(
+    (m) =>
+      m.own &&
+      same(m.text, pending.text) &&
+      (pending.after > 0
+        ? Number(m.id) > pending.after
+        : m.sentAt !== null && Date.parse(m.sentAt) >= pending.at - CLOCKS_APART),
+  )
 
 const newest = (messages: Message[]) => messages.reduce((n, m) => Math.max(n, Number(m.id)), 0)
 
@@ -203,7 +218,16 @@ export function send(to: Recipient, text: string) {
   const after = newest(knownMessages(to.conversationId ?? made.get(to.key) ?? null))
   set(to.key, (list) => [
     ...list,
-    { id, text, state: 'sending', unsure: false, unread: false, refused: false, after },
+    {
+      id,
+      text,
+      state: 'sending',
+      unsure: false,
+      unread: false,
+      refused: false,
+      after,
+      at: Date.now(),
+    },
   ])
   void inTurn(to.key, () => deliver(to, id))
 }

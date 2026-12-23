@@ -26,6 +26,7 @@ import { CvDueRow, OwnDueRow } from '@/deadlines/rows'
 import { useDueItems } from '@/deadlines/useDueItems'
 import { haptic } from '@/design/haptics'
 import { useMoving } from '@/design/useMoving'
+import { Bell } from '@/notifications/Bell'
 import { color, radius, space, type } from '@/theme'
 
 /**
@@ -252,7 +253,12 @@ export default function DeadlinesScreen() {
         title={t('deadlines.title')}
         scrollY={scrollY}
         titleBottom={titleBottom}
-        actions={<AccountButton />}
+        actions={
+          <>
+            <Bell />
+            <AccountButton />
+          </>
+        }
       />
       <View style={styles.fab} pointerEvents="box-none">
         <Fab

@@ -22,6 +22,7 @@ import { NewestAnnouncement } from '@/forums/entries'
 import { haptic } from '@/design/haptics'
 import { springs } from '@/design/motion'
 import { useDateTimeFormat } from '@/i18n/format'
+import { Bell } from '@/notifications/Bell'
 import { addDays, hhmm, isWeekend, mondayOf, stepWeekday } from '@/shared/timetable/dates'
 import {
   breaksOf,
@@ -251,6 +252,7 @@ export default function TodayScreen() {
               label={t('today.nextDay')}
               onPress={() => go(stepWeekday(day, 1))}
             />
+            <Bell />
             <AccountButton />
           </>
         }

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useLocalSearchParams } from 'expo-router'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -20,6 +21,7 @@ import { AccountSection } from '@/profile/AccountSection'
 import { CampusVirtualSection } from '@/profile/CampusVirtualSection'
 import { DeleteAccount } from '@/profile/DeleteAccount'
 import { FilesSection } from '@/profile/FilesSection'
+import { NotificationsSection } from '@/profile/NotificationsSection'
 import { RemindersSection } from '@/profile/RemindersSection'
 import { TimetableSection } from '@/profile/TimetableSection'
 import { unregisterPush } from '@/push'
@@ -43,11 +45,23 @@ export default function ProfileScreen() {
   // Signing out cancels a hand-in under way: that is asked first.
   const sending = [...useHandIns().values()].filter((job) => isRunning(job.step))
   const [asking, setAsking] = useState(false)
+  // Opened from the inbox's settings: there, once it has its place.
+  const at = useLocalSearchParams<{ at?: string }>().at
+  const scroll = useRef<Animated.ScrollView>(null)
+  const arrived = useRef(false)
+  const arrive = (y: number) => {
+    if (at !== 'notifications' || arrived.current) return
+    if (y > 0) scroll.current?.scrollTo({ y: y - insets.top - BAR, animated: false })
+  }
   return (
     <View style={styles.screen}>
       <Animated.View style={[styles.screen, body]}>
         <Animated.ScrollView
+          ref={scroll}
           onScroll={bar.onScroll}
+          onScrollBeginDrag={() => {
+            arrived.current = true
+          }}
           scrollEventThrottle={16}
           contentContainerStyle={[
             styles.content,
@@ -57,6 +71,9 @@ export default function ProfileScreen() {
           <AccountSection campusVirtual={campusVirtual} />
           <TimetableSection />
           <RemindersSection />
+          <View onLayout={(e) => arrive(e.nativeEvent.layout.y)}>
+            <NotificationsSection />
+          </View>
           <CampusVirtualSection campusVirtual={campusVirtual} />
           <FilesSection />
           <SectionTitle>{t('profile.language')}</SectionTitle>

@@ -1,6 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { DarkTheme, Stack, ThemeProvider, useRouter } from 'expo-router'
-import * as Notifications from 'expo-notifications'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useRef, useState } from 'react'
@@ -22,7 +21,8 @@ import { FlightHost } from '@/flight/FlightHost'
 import { forgetPosting } from '@/forums/usePosting'
 import { loadSavedLanguage } from '@/i18n'
 import { forgetOutbox } from '@/messages/outbox'
-import { isClassReminder, registerForPush } from '@/push'
+import { usePushes } from '@/notifications/usePushes'
+import { makeChannels, registerForPush } from '@/push'
 import { color } from '@/theme'
 import { useSettings } from '@/timetable'
 
@@ -144,20 +144,13 @@ function Routes() {
     else if (!first) router.replace('/')
   }, [phase, router])
 
-  // A tapped class reminder opens Today (also when it started the app).
-  useEffect(() => {
-    if (phase !== 'app') return
-    const open = (response: Notifications.NotificationResponse | null) => {
-      if (isClassReminder(response)) router.replace('/')
-    }
-    void Notifications.getLastNotificationResponseAsync().then(open, () => undefined)
-    const subscription = Notifications.addNotificationResponseReceivedListener(open)
-    return () => subscription.remove()
-  }, [phase, router])
+  usePushes(phase === 'app')
 
   // Keep this phone's push token fresh at our API on every launch, once notifications are allowed.
   useEffect(() => {
-    if (phase === 'app') void registerForPush({ ask: false }).catch(() => undefined)
+    if (phase !== 'app') return
+    void makeChannels().catch(() => undefined)
+    void registerForPush({ ask: false }).catch(() => undefined)
   }, [phase])
 
   if (!started && phase === 'loading') return null

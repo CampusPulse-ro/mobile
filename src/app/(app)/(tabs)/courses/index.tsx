@@ -24,6 +24,7 @@ import { useConnectNotice } from '@/campusVirtual/ConnectNotice'
 import { refreshAnnouncements } from '@/forums/api'
 import { AnnouncementsLink } from '@/forums/entries'
 import { useDateTimeFormat } from '@/i18n/format'
+import { Bell } from '@/notifications/Bell'
 import { useTabReselect } from '@/tabs/reselect'
 import { color, radius, space, type } from '@/theme'
 
@@ -170,6 +171,7 @@ export default function CoursesScreen() {
                 onPress={() => setSearching(true)}
               />
             ) : null}
+            <Bell />
             <AccountButton />
           </>
         }

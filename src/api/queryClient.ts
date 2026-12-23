@@ -49,7 +49,8 @@ async function restoreThenFetch<T>(
     if (hit) {
       notifyManager.schedule(() => {
         query.setState({ dataUpdatedAt: hit.dataUpdatedAt })
-        if (query.isStale()) void query.fetch()
+        // Its failure is the query's error state.
+        if (query.isStale()) void query.fetch().catch(() => undefined)
       })
       return hit.data as T
     }
