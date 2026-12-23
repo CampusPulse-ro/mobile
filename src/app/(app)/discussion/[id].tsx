@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar, useSnackbarOffset } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import { useConnected } from '@/courses/api'
 import { useFileLinks } from '@/files/links'
 import {
@@ -89,11 +90,11 @@ export default function DiscussionScreen() {
           {t('activity.loadFailedAbout')}
         </Banner>
       ) : (
-        <View style={styles.posts} accessible accessibilityLabel={t('forum.loadingDiscussion')}>
+        <Waiting label={t('forum.loadingDiscussion')} style={styles.posts}>
           <Skeleton style={styles.skFirst} />
           <Skeleton style={styles.skReply} />
           <Skeleton style={styles.skReply} />
-        </View>
+        </Waiting>
       )}
     </Frame>
   )

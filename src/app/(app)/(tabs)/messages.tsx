@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, LargeTitle, TopAppBar } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import { useConnected } from '@/courses/api'
 import { haptic } from '@/design/haptics'
 import {
@@ -124,11 +125,11 @@ export default function MessagesScreen() {
           {t('activity.loadFailedAbout')}
         </Banner>
       ) : (
-        <View style={styles.skeletons} accessible accessibilityLabel={t('msg.loading')}>
+        <Waiting label={t('msg.loading')} style={styles.skeletons}>
           {[0, 1, 2, 3, 4].map((i) => (
             <Skeleton key={i} style={styles.skRow} />
           ))}
-        </View>
+        </Waiting>
       )
   else
     body = (

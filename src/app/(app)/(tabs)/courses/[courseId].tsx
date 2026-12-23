@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import {
   recordVisit,
   useConnected,
@@ -270,12 +271,12 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
     )
   } else if (!data && contents.isPending) {
     body = (
-      <View style={styles.skeleton} accessible accessibilityLabel={t('course.loading')}>
+      <Waiting label={t('course.loading')} style={styles.skeleton}>
         <Skeleton style={styles.skTitle} />
         <Skeleton style={styles.skRow} />
         <Skeleton style={styles.skRow} />
         <Skeleton style={styles.skRow} />
-      </View>
+      </Waiting>
     )
   } else if (!data && contents.isError) {
     body = (

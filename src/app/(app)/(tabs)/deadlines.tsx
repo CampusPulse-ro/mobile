@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, LargeTitle, TopAppBar } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import { CampusVirtualLine } from '@/deadlines/DueSoon'
 import { DeadlineSheet, type Editing } from '@/deadlines/DeadlineSheet'
 import { bucketOf, buckets, isOpen, type Bucket, type DueItem } from '@/deadlines/items'
@@ -333,12 +334,12 @@ function Collapsed({
 
 function ListSkeleton({ label }: { label: string }) {
   return (
-    <View style={styles.skeleton} accessible accessibilityLabel={label}>
+    <Waiting label={label} style={styles.skeleton}>
       <Skeleton style={styles.skTitle} />
       <Skeleton style={[styles.skRow, styles.skFirst]} />
       <Skeleton style={styles.skRow} />
       <Skeleton style={[styles.skRow, styles.skLast]} />
-    </View>
+    </Waiting>
   )
 }
 

@@ -17,6 +17,7 @@ import { useSavedWhen } from '@/components/SavedNotice'
 import { ShapeBadge } from '@/components/Shape'
 import { Skeleton, useSkeletonGate } from '@/components/Skeleton'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import { DueSoon, useDeadlines, useManualDeadlines } from '@/deadlines'
 import { refreshAnnouncements } from '@/forums/api'
 import { NewestAnnouncement } from '@/forums/entries'
@@ -576,12 +577,12 @@ function UpdatedLine({ timetable }: { timetable: MyTimetable }) {
 function DaySkeleton() {
   const { t } = useTranslation()
   return (
-    <View accessible accessibilityLabel={t('today.loading')} style={styles.skeleton}>
+    <Waiting label={t('today.loading')} style={styles.skeleton}>
       <Skeleton style={styles.skeletonCard} />
       <Skeleton style={[styles.skeletonRow, styles.first]} />
       <Skeleton style={styles.skeletonRow} />
       <Skeleton style={[styles.skeletonRow, styles.last]} />
-    </View>
+    </Waiting>
   )
 }
 

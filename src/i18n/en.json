@@ -2326,6 +2326,7 @@
   },
   "saved": {
     "offline": "You're offline. What you see is from {{when}}.",
-    "unreachable": "Couldn't refresh. What you see is from {{when}}."
+    "unreachable": "Couldn't refresh. What you see is from {{when}}.",
+    "missing": "You're offline, and this isn't on your phone yet. It loads when you're back online."
   }
 }

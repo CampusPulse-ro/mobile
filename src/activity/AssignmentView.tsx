@@ -5,6 +5,7 @@ import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
+import { Waiting } from '@/components/Waiting'
 import { space } from '@/theme'
 
 import { Actions } from './assign/Actions'
@@ -65,11 +66,11 @@ export function AssignmentView({
     )
   }
   return (
-    <View style={styles.view} accessibilityLabel={t('activity.loading')} accessible>
+    <Waiting label={t('activity.loading')} style={styles.view}>
       <Skeleton style={styles.card} />
       <Skeleton style={styles.line} />
       <Skeleton style={styles.field} />
-    </View>
+    </Waiting>
   )
 }
 

@@ -32,6 +32,7 @@ import { SavedNotice } from '@/components/SavedNotice'
 import { openLink } from '@/components/openLink'
 import { SubjectAvatar } from '@/components/Shape'
 import { Skeleton } from '@/components/Skeleton'
+import { Waiting } from '@/components/Waiting'
 import { Text } from '@/components/Text'
 import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { campusVirtualUrl } from '@/config'
@@ -368,13 +369,14 @@ function ConnectionBanner({
 }
 
 function Loading() {
+  const { t } = useTranslation()
   return (
-    <View style={styles.loading}>
+    <Waiting label={t('activity.loading')} style={styles.loading}>
       <Skeleton style={styles.skTitle} />
       <Skeleton style={styles.skLine} />
       <Skeleton style={styles.skCard} />
       <Skeleton style={styles.skCard} />
-    </View>
+    </Waiting>
   )
 }
 

@@ -23,6 +23,7 @@ import { Pager } from '@/components/Pager'
 import { SavedNotice } from '@/components/SavedNotice'
 import { Segmented } from '@/components/Segmented'
 import { Skeleton, useSkeletonGate } from '@/components/Skeleton'
+import { Waiting } from '@/components/Waiting'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { haptic } from '@/design/haptics'
 import { fade, springs } from '@/design/motion'
@@ -256,7 +257,13 @@ export default function WeekScreen() {
       </Banner>
     )
   } else if (loading) {
-    body = skeleton ? <Skeleton style={styles.skeleton} /> : <View style={styles.skeleton} />
+    body = skeleton ? (
+      <Waiting label={t('states.loading')}>
+        <Skeleton style={styles.skeleton} />
+      </Waiting>
+    ) : (
+      <View style={styles.skeleton} />
+    )
   } else if (!group) {
     body = (
       <EmptyState icon="calendarViewWeek" shape="softBurst" title={t('week.noGroupTitle')}>

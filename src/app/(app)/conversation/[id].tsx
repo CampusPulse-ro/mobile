@@ -20,6 +20,7 @@ import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar, useSnackbarOffset } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, TopAppBar } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import { useConnected, usePerson } from '@/courses/api'
 import { useFileLinks } from '@/files/links'
 import {
@@ -128,11 +129,11 @@ export default function ConversationScreen() {
           {t('activity.loadFailedAbout')}
         </Banner>
       ) : (
-        <View style={styles.skeletons} accessible accessibilityLabel={t('msg.loading')}>
+        <Waiting label={t('msg.loading')} style={styles.skeletons}>
           {[0, 1, 2, 3, 4].map((i) => (
             <Skeleton key={i} style={[styles.skBubble, i % 2 === 1 && styles.skMine]} />
           ))}
-        </View>
+        </Waiting>
       )}
     </Frame>
   )

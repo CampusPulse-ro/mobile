@@ -13,6 +13,7 @@ import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
 import { TextField } from '@/components/TextField'
+import { Waiting } from '@/components/Waiting'
 import { useFileLinks } from '@/files/links'
 import { color, radius, space, type } from '@/theme'
 
@@ -230,11 +231,11 @@ function DiscussionList({ discussions, now }: { discussions: DiscussionSummary[]
 /** Rows on their way (the first load only). */
 export function Rows({ label, count = 4 }: { label: string; count?: number }) {
   return (
-    <View style={styles.rows} accessible accessibilityLabel={label}>
+    <Waiting label={label} style={styles.rows}>
       {Array.from({ length: count }, (_, i) => (
         <Skeleton key={i} style={styles.row} />
       ))}
-    </View>
+    </Waiting>
   )
 }
 

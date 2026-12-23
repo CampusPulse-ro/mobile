@@ -11,6 +11,7 @@ import { List, ListItem, SectionTitle } from '@/components/List'
 import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
+import { Waiting } from '@/components/Waiting'
 import { HtmlContent } from '@/html/HtmlContent'
 import { useRelativeDue } from '@/i18n/due'
 import { useDateTimeFormat } from '@/i18n/format'
@@ -44,10 +45,10 @@ export function QuizView({ cmid, enabled, now }: { cmid: number; enabled: boolea
         {t('activity.loadFailedAbout')}
       </Banner>
     ) : enabled ? (
-      <View style={styles.view} accessible accessibilityLabel={t('quiz.loading')}>
+      <Waiting label={t('quiz.loading')} style={styles.view}>
         <Skeleton style={styles.skFacts} />
         <Skeleton style={styles.skCard} />
-      </View>
+      </Waiting>
     ) : null
   return (
     <View style={styles.view}>
