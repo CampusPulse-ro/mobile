@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { useMe } from '@/auth'
+import { accountName, useMe } from '@/auth'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
@@ -83,10 +83,10 @@ export default function ProgrammeStep() {
         />
         {body}
         {/* Signed in with another account than they meant: the way out, before anything is set up. */}
-        {settings.data && !settings.data.studyGroup && me.data?.email ? (
+        {settings.data && !settings.data.studyGroup && me.data ? (
           <View style={styles.account}>
             <Text style={[type.bodyM, styles.muted]}>
-              {t('setup.signedInAs', { email: me.data.email })}
+              {t('setup.signedInAs', { email: accountName(me.data) })}
             </Text>
             <Button label={t('setup.notYou')} variant="text" size="sm" onPress={leave} />
           </View>

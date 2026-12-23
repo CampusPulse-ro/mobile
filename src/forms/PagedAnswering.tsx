@@ -8,8 +8,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { moodleText } from '@/activity/html'
-import { ApiError, campusVirtualRefused } from '@/api/client'
-import { leftUntold, sendOnce, type Counted } from '@/api/once'
+import { ApiError, campusVirtualRefused, problemType } from '@/api/client'
+import { leftUntold, sendOnce, type Look } from '@/api/once'
 import { useOnline } from '@/api/online'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
@@ -19,6 +19,7 @@ import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { haptic } from '@/design/haptics'
 import { color, space, type } from '@/theme'
 
+import { changeKept, dropAnswers, keepAnswers, useKept } from './kept'
 import { without, type Problem } from './QuestionCard'
 import { useBack } from './useBack'
 
@@ -30,10 +31,15 @@ export interface AnswerPage {
   page: number
   hasNext: boolean
   hasPrevious: boolean
+  /** Not a page of questions: an answer skipped the rest, and it is sent from here. */
+  end?: boolean
 }
 
 /** What a questionnaire and a feedback do differently. */
 export interface Answerable<P extends AnswerPage, D> {
+  /** What it is, for a send without an answer (`sendOnce`) and the page kept from it (`kept.ts`). */
+  key: string
+  read: (page: number, signal?: AbortSignal) => Promise<P>
   /** What the page holds already. */
   drafts: (page: P) => Drafts<D>
   /** The required questions left without an answer. */
@@ -42,10 +48,12 @@ export interface Answerable<P extends AnswerPage, D> {
   save: (page: P, drafts: Drafts<D>, move: Move) => Promise<P>
   /** Saves the last page and sends it all, for good. */
   send: (page: P, drafts: Drafts<D>) => Promise<unknown>
-  /** What it is, and how many of the student's Campus Virtual has now: one more after a send without
-   * an answer means that it arrived (`sendOnce`). */
-  key: string
-  count: () => Promise<Counted>
+  /** Whether a send without an answer arrived. */
+  look: Look<unknown>
+  /** Campus Virtual takes no answers any more, as last read. */
+  closed: () => boolean
+  /** It was sent, and Campus Virtual shows something else than what was. */
+  differs?: () => boolean
   /** Campus Virtual shows them to the student afterwards. */
   readable: boolean
   questions: (page: P) => number[]
@@ -68,7 +76,8 @@ export interface Answerable<P extends AnswerPage, D> {
  * Answering a page at a time (`courses-ux/03` §3.11; the web's `Answering`): the page's questions,
  * then Previous and Next, or Send on the last page. Each move saves the page on Campus Virtual, so
  * nothing is saved while typing and the page says so. What's wrong is marked on its question, and
- * the answers stay. Sending can't be undone: it asks twice. Leaving with changes asks first.
+ * the answers stay. Sending can't be undone: it asks twice. Leaving with changes asks first. What
+ * was sent stays on the phone until it is known to have arrived (`kept.ts`).
  */
 export function PagedAnswering<P extends AnswerPage, D>({
   title,
@@ -86,7 +95,11 @@ export function PagedAnswering<P extends AnswerPage, D>({
   onSent: () => void
 }) {
   // Every page starts from what it holds: a form of its own.
-  const [at, setAt] = useState({ page: start, n: 0 })
+  const [at, setAt] = useState<{ page: P; n: number; note: string | null }>({
+    page: start,
+    n: 0,
+    note: null,
+  })
   return (
     <PageForm
       key={at.n}
@@ -95,7 +108,8 @@ export function PagedAnswering<P extends AnswerPage, D>({
       page={at.page}
       arrived={at.n > 0}
       kind={kind}
-      onPage={(page) => setAt((was) => ({ page, n: was.n + 1 }))}
+      note={at.note}
+      onPage={(page, note = null) => setAt((was) => ({ page, n: was.n + 1, note }))}
       onLeave={onLeave}
       onSent={onSent}
     />
@@ -107,6 +121,7 @@ function PageForm<P extends AnswerPage, D>({
   cvUrl,
   page,
   arrived,
+  note,
   kind,
   onPage,
   onLeave,
@@ -117,8 +132,10 @@ function PageForm<P extends AnswerPage, D>({
   page: P
   /** Not the page it opened on: said to TalkBack. */
   arrived: boolean
+  /** Why it came to this page by itself. */
+  note: string | null
   kind: Answerable<P, D>
-  onPage: (page: P) => void
+  onPage: (page: P, note?: string | null) => void
   onLeave: () => void
   onSent: () => void
 }) {
@@ -126,10 +143,25 @@ function PageForm<P extends AnswerPage, D>({
   const insets = useSafeAreaInsets()
   const online = useOnline()
   const bar = useAppBarScroll()
-  const [initial] = useState(() => kind.drafts(page))
+  // Sent before without having arrived: the page starts from those answers.
+  const kept = useKept<P, D>(kind.key)
+  const unsent = kept !== null && kept.page.page === page.page
+  const [initial] = useState(() =>
+    unsent
+      ? Object.fromEntries(
+          kind.questions(page).flatMap((id) => (kept.drafts[id] ? [[id, kept.drafts[id]]] : [])),
+        )
+      : kind.drafts(page),
+  )
   const [drafts, setDrafts] = useState(initial)
   const [problems, setProblems] = useState<Record<number, Problem>>({})
-  const [failure, setFailure] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(
+    () =>
+      note ??
+      (unsent ? t(leftUntold(kind.key) ? 'forms.notSent.untold' : 'forms.notSentKept') : null),
+  )
+  /** Nothing went wrong just now: it was so when the page opened. */
+  const [calm, setCalm] = useState(true)
   /** Sent without an answer, and Campus Virtual doesn't show whether it is there. */
   const [untold, setUntold] = useState(() => leftUntold(kind.key))
   /** Moodle would send it all after this page, though it said there was a next one. */
@@ -147,13 +179,14 @@ function PageForm<P extends AnswerPage, D>({
   const last = !page.hasNext || lastHere
   const back = () => {
     if (busy) return
-    if (dirty) setLeaving(true)
+    if (dirty || unsent) setLeaving(true)
     else onLeave()
   }
   useBack(back)
 
   const fail = (text: string) => {
     haptic('reject')
+    setCalm(false)
     setFailure(text)
     scroll.current?.scrollTo({ y: 0, animated: true })
   }
@@ -218,7 +251,9 @@ function PageForm<P extends AnswerPage, D>({
     setFailure(null)
     setBusy(direction)
     try {
-      onPage(await kind.save(page, drafts, direction))
+      const next = await kind.save(page, drafts, direction)
+      if (unsent) dropAnswers(kind.key)
+      onPage(next)
     } catch (error) {
       refused(error, direction)
       setBusy(null)
@@ -231,18 +266,39 @@ function PageForm<P extends AnswerPage, D>({
       const sent = await sendOnce(
         kind.key,
         JSON.stringify(drafts),
-        kind.count,
-        () => kind.send(page, drafts),
+        kind.look,
+        (before) => {
+          const what = JSON.stringify(drafts)
+          keepAnswers(kind.key, { name: title, page, drafts, what, before })
+          return kind.send(page, drafts)
+        },
         () => setLooking(true),
       )
+      if (sent === 'done' || sent === 'earlier') dropAnswers(kind.key)
       if (sent === 'done') {
         setStep(0)
         return onSent()
+      }
+      // Its own screen says so, with what they had answered.
+      if ((sent === 'missing' || sent === 'untold') && kind.closed()) {
+        haptic('reject')
+        setStep(0)
+        return onLeave()
       }
       setUntold(sent === 'untold')
       fail(t(`forms.notSent.${sent}`))
     } catch (error) {
       setUntold(false)
+      // An answer changed on another device, and the last page applies after all.
+      const last =
+        page.end && problemType(error) === 'campus-virtual-not-allowed'
+          ? await kind.read(page.page - 1).catch(() => null)
+          : null
+      if (last) {
+        haptic('reject')
+        dropAnswers(kind.key)
+        return onPage(last, t('forms.endChanged'))
+      }
       refused(error, 'send')
     }
     setLooking(false)
@@ -270,13 +326,13 @@ function PageForm<P extends AnswerPage, D>({
             accessibilityRole="header"
             accessibilityLiveRegion={arrived ? 'polite' : 'none'}
           >
-            {t('forms.page', { page: page.page })}
+            {page.end ? t('forms.end') : t('forms.page', { page: page.page })}
           </Text>
         ) : null}
         {notice ? <Banner tone="info">{notice}</Banner> : null}
         {failure ? (
           <Banner
-            tone={lastHere ? 'info' : 'error'}
+            tone={lastHere ? 'info' : calm ? 'warning' : 'error'}
             action={
               untold ? (
                 <Button
@@ -307,7 +363,9 @@ function PageForm<P extends AnswerPage, D>({
               {kind.render(page, id, {
                 draft: drafts[id],
                 onDraft: (draft) => {
-                  setDrafts((all) => ({ ...all, [id]: draft }))
+                  const next = { ...drafts, [id]: draft }
+                  setDrafts(next)
+                  if (unsent) changeKept(kind.key, next)
                   setProblems((all) => without(all, id))
                 },
                 problem: problems[id] ?? null,
@@ -316,7 +374,7 @@ function PageForm<P extends AnswerPage, D>({
             </View>
           ))}
         </View>
-        {page.hasNext || page.hasPrevious ? (
+        {(page.hasNext || page.hasPrevious) && !page.end ? (
           <Text style={[type.bodyS, styles.muted]}>{t('forms.savedOnMove')}</Text>
         ) : null}
         <View style={styles.moves}>
@@ -406,7 +464,13 @@ function PageForm<P extends AnswerPage, D>({
           </>
         }
       >
-        {t(page.hasNext || page.hasPrevious ? 'forms.leave.body' : 'forms.leave.bodyOnePage')}
+        {t(
+          unsent
+            ? 'forms.leave.bodyKept'
+            : page.hasNext || page.hasPrevious
+              ? 'forms.leave.body'
+              : 'forms.leave.bodyOnePage',
+        )}
       </Dialog>
     </View>
   )

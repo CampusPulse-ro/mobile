@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { moodleText } from '@/activity/html'
 import { ApiError } from '@/api/client'
-import { sendOnce } from '@/api/once'
+import { byCount, sendOnce } from '@/api/once'
 import { useOnline } from '@/api/online'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
@@ -149,7 +149,7 @@ export default function AddEntryScreen() {
       const sent = await sendOnce(
         `database-${cmid}`,
         JSON.stringify(values),
-        async () => ({ count: (await readDatabase(cmid)).myEntries }),
+        byCount(async () => ({ count: (await readDatabase(cmid)).myEntries })),
         () => addEntry(cmid, values),
         () => setLooking(true),
       )

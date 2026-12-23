@@ -747,7 +747,8 @@
       "drafts_one": "{{count}} mesaj sau postare pe care ai început-o",
       "drafts_few": "{{count}} mesaje sau postări pe care le-ai început",
       "drafts_other": "{{count}} de mesaje sau postări pe care le-ai început",
-      "stay": "Rămân"
+      "stay": "Rămân",
+      "answers": "Răspunsurile tale la „{{name}}”, netrimise încă"
     }
   },
   "account": {
@@ -2153,7 +2154,8 @@
       "body": "Ce ai schimbat pe această pagină nu e salvat încă: se salvează când treci la pagina următoare sau anterioară.",
       "stay": "Rămâi",
       "leave": "Pleacă",
-      "bodyOnePage": "Ce ai răspuns aici se salvează doar când trimiți."
+      "bodyOnePage": "Ce ai răspuns aici se salvează doar când trimiți.",
+      "bodyKept": "Răspunsurile acestea nu s-au trimis încă. Rămân pe acest telefon și le găsești aici când deschizi din nou."
     },
     "fieldProblem": {
       "required": "Completează acest câmp.",
@@ -2168,7 +2170,10 @@
       "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
       "untold": "Campus Virtual nu a răspuns și nu arată dacă aceste răspunsuri au ajuns. Sunt încă aici. Înainte să le trimiți din nou, verifică acolo: ar putea ajunge de două ori."
     },
-    "looking": "Campus Virtual nu a răspuns încă. Verificăm dacă a ajuns…"
+    "looking": "Campus Virtual nu a răspuns încă. Verificăm dacă a ajuns…",
+    "notSentKept": "Răspunsurile acestea nu s-au trimis. Verifică-le și trimite din nou.",
+    "end": "Aceasta a fost ultima întrebare pentru tine.",
+    "endChanged": "Pe ultima pagină sunt acum întrebări pentru tine, așa că nu s-a trimis nimic."
   },
   "questionnaire": {
     "loading": "Se încarcă chestionarul…",
@@ -2185,7 +2190,18 @@
       "loading": "Se încarcă răspunsurile…",
       "none": "Fără răspuns"
     },
-    "losesFormatting": "Răspunsul se salvează fără formatarea de pe Campus Virtual."
+    "losesFormatting": "Răspunsul se salvează fără formatarea de pe Campus Virtual.",
+    "hadAnswered": "Ce ai răspuns",
+    "notSentClosed": "Răspunsurile tale nu au fost trimise înainte să se închidă chestionarul.",
+    "notSentBelow": "Mai jos e ce ai răspuns, dacă profesorul le mai primește.",
+    "unknown": "Campus Virtual nu ne spune dacă răspunsurile tale au fost trimise. Poți verifica acolo.",
+    "differs": {
+      "one": "Trimis, dar pe Campus Virtual apare altceva la întrebarea {{number}}. Uită-te acolo la răspunsurile tale.",
+      "several": "Trimis, dar pe Campus Virtual apare altceva la întrebările {{list}}. Uită-te acolo la răspunsurile tale.",
+      "texts": "Trimis, dar pe Campus Virtual apare altceva la: {{list}}. Uită-te acolo la răspunsurile tale.",
+      "quoted": "„{{text}}”",
+      "and": "{{first}} și {{last}}"
+    }
   },
   "feedbackActivity": {
     "loading": "Se încarcă feedbackul…",
@@ -2205,7 +2221,8 @@
     "range": "Un număr de la {{min}} la {{max}}.",
     "maxLength_one": "Cel mult {{count}} caracter.",
     "maxLength_few": "Cel mult {{count}} caractere.",
-    "maxLength_other": "Cel mult {{count}} de caractere."
+    "maxLength_other": "Cel mult {{count}} de caractere.",
+    "notSentClosed": "Răspunsurile tale nu au fost trimise înainte să se închidă."
   },
   "attendance": {
     "loading": "Se încarcă prezența…",

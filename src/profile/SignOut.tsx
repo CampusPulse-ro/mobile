@@ -17,7 +17,12 @@ import { isAnything, unsentWork, type Unsent } from './unsent'
 export function useSignOut() {
   const { t } = useTranslation()
   const [asking, setAsking] = useState(false)
-  const [unsent, setUnsent] = useState<Unsent>({ handIns: [], messages: 0, drafts: 0 })
+  const [unsent, setUnsent] = useState<Unsent>({
+    handIns: [],
+    answers: [],
+    messages: 0,
+    drafts: 0,
+  })
   const leave = () => {
     const now = unsentWork()
     if (!isAnything(now)) return void signOut()
@@ -28,6 +33,7 @@ export function useSignOut() {
     ...unsent.handIns.map((name) =>
       name === null ? t('auth.leaving.handInUnnamed') : t('auth.leaving.handIn', { name }),
     ),
+    ...unsent.answers.map((name) => t('auth.leaving.answers', { name })),
     unsent.messages > 0 ? t('auth.leaving.messages', { count: unsent.messages }) : null,
     unsent.drafts > 0 ? t('auth.leaving.drafts', { count: unsent.drafts }) : null,
   ].filter((line): line is string => line !== null)
