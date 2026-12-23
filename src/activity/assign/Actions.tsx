@@ -390,8 +390,8 @@ export function Actions({
   const router = useRouter()
   const failureText = useFailureText()
   const zipName = safeName(t('assign.zipName', { name: rules.name }))
-  const offer = async (o: Offer) => {
-    if (await runOffer(key, stage, o, zipName))
+  const offer = async (o: Offer, options?: { dropSymbols: boolean }) => {
+    if (await runOffer(key, stage, o, zipName, options))
       AccessibilityInfo.announceForAccessibility(t('assign.convertedNotice'))
     else haptic('reject')
   }
@@ -574,7 +574,13 @@ export function Actions({
                   converting={stage.converting.includes(file.id)}
                   failure={
                     stage.failed?.ids.includes(file.id)
-                      ? failureText(stage.failed.reason, file.name)
+                      ? failureText(stage.failed, file.name)
+                      : null
+                  }
+                  onWithout={
+                    stage.failed?.reason === 'symbols' && stage.failed.ids.includes(file.id)
+                      ? () =>
+                          void offer({ kind: 'textToPdf', ids: [file.id] }, { dropSymbols: true })
                       : null
                   }
                   disabled={busy || stage.converting.length > 0}

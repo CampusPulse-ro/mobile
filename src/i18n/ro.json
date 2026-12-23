@@ -642,6 +642,9 @@
     },
     "changedMeanwhile": "Ce ai predat pe Campus Virtual s-a schimbat între timp, așa că nu s-a trimis nimic. Pagina arată ce e acolo acum, iar ce ai adăugat e tot aici.",
     "refusedPartly": "Campus Virtual nu a acceptat tot: {{message}} Pagina arată ce are acum.",
+    "symbolsMissing": "PDF-ul nu poate afișa aceste caractere: {{symbols}} Fă PDF-ul în aplicația în care ai scris fișierul sau convertește-l fără ele.",
+    "convertWithout": "Convertește fără ele",
+    "checkConverted": "Convertit. Deschide-l și verifică-l înainte să îl predai.",
     "group": {
       "title": "Lucrarea grupului tău",
       "titleOf": "Lucrarea grupului tău: {{group}}",
@@ -2337,6 +2340,12 @@
       "earlier": "Intrarea adăugată mai devreme a ajuns totuși. Aceasta nu s-a adăugat: adaug-o doar dacă le vrei pe amândouă.",
       "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă intrarea s-a adăugat. Ce ai scris e încă aici. Dacă o adaugi din nou, verificăm întâi și nu o adăugăm de două ori."
     }
+  },
+  "crashed": {
+    "title": "Ceva nu a mers aici",
+    "body": "Pornește din nou. Ce nu ai trimis rămâne pe telefon.",
+    "bodyAnew": "S-a întâmplat din nou. Pornește din nou ca să se încarce totul de la zero: până revii online, ce era salvat pentru offline nu va fi aici. Ce nu ai trimis rămâne pe telefon.",
+    "again": "Pornește din nou"
   },
   "saved": {
     "offline": "Ești offline. Ce vezi e de la {{when}}.",

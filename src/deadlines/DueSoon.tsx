@@ -92,7 +92,10 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
       </SectionTitle>
       <View style={styles.body}>
         <SavedNotice query={copy} />
-        <CampusVirtualLine campusVirtual={cv} uptLinked={uptLinked} />
+        {/* With nothing on the phone at all, one line says it for both. */}
+        {cv.line === 'missing' && !own.data ? null : (
+          <CampusVirtualLine campusVirtual={cv} uptLinked={uptLinked} />
+        )}
         {content}
       </View>
     </View>

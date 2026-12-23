@@ -12,7 +12,7 @@ import { FILE_TYPE_ICON, fileTypeOf } from '@/courses/model'
 import { color, radius, space, type } from '@/theme'
 
 import { useAssignmentText } from '../text'
-import { convert } from './convert'
+import { convert, SymbolsMissing } from './convert'
 import type { Offer } from './offers'
 import { convertOnServer, serverFailure } from './serverConvert'
 import {
@@ -21,7 +21,6 @@ import {
   scratchFile,
   setConverting,
   setFailed,
-  type ConvertFailure,
   type Stage,
   type StagedFile,
 } from './staging'
@@ -32,7 +31,13 @@ import type { Source } from './sources'
  * CampusPulse's converter for an office file. The result takes the rows' place (Undo-able); a
  * failure stays on the rows.
  */
-export async function runOffer(key: string, stage: Stage, offer: Offer, zipName: string) {
+export async function runOffer(
+  key: string,
+  stage: Stage,
+  offer: Offer,
+  zipName: string,
+  options?: { dropSymbols: boolean },
+) {
   const files = stage.files.filter((f) => offer.ids.includes(f.id))
   if (files.length === 0) return false
   setConverting(key, offer.ids)
@@ -41,15 +46,18 @@ export async function runOffer(key: string, stage: Stage, offer: Offer, zipName:
     const made =
       offer.kind === 'server'
         ? await convertOnServer(files[0], target)
-        : await convert(offer.kind, files, target, zipName, files[0].from ?? undefined)
+        : await convert(offer.kind, files, target, zipName, files[0].from ?? undefined, options)
     replaceWithResult(key, offer.ids, { uri: target.uri, ...made })
     return true
   } catch (error) {
     if (target.exists) target.delete()
-    setFailed(key, {
-      ids: offer.ids,
-      reason: offer.kind === 'server' ? serverFailure(error) : 'unreadable',
-    })
+    if (error instanceof SymbolsMissing)
+      setFailed(key, { ids: offer.ids, reason: 'symbols', symbols: error.symbols })
+    else
+      setFailed(key, {
+        ids: offer.ids,
+        reason: offer.kind === 'server' ? serverFailure(error) : 'unreadable',
+      })
     return false
   }
 }
@@ -75,11 +83,18 @@ export function useOfferLabel() {
   }
 }
 
+/** As many as fit in a line or two. */
+const SYMBOLS_NAMED = 20
+
 /** Why a conversion failed, in words. */
 export function useFailureText() {
   const { t } = useTranslation()
-  return (reason: ConvertFailure, name: string) => {
+  return ({ reason, symbols = [] }: NonNullable<Stage['failed']>, name: string) => {
     switch (reason) {
+      case 'symbols':
+        return t('assign.symbolsMissing', {
+          symbols: `${symbols.slice(0, SYMBOLS_NAMED).join(' ')}${symbols.length > SYMBOLS_NAMED ? ' …' : '.'}`,
+        })
       case 'passwordProtected':
         return t('file.passwordProtected')
       case 'tooBig':
@@ -110,6 +125,7 @@ export function StagedRow({
   offer,
   converting,
   failure,
+  onWithout,
   disabled,
   onOffer,
   onUndo,
@@ -124,6 +140,8 @@ export function StagedRow({
   offer: Offer | null
   converting: boolean
   failure: string | null
+  /** Converts it all the same, without the characters it can't show. */
+  onWithout: (() => void) | null
   disabled: boolean
   onOffer: (offer: Offer) => void
   onUndo: () => void
@@ -204,12 +222,24 @@ export function StagedRow({
             </Text>
           ))}
           {failure ? <Text style={[type.bodyM, styles.error]}>{failure}</Text> : null}
+          {file.from && !converting ? (
+            <Text style={[type.bodyM, styles.ink]}>{t('assign.checkConverted')}</Text>
+          ) : null}
         </Pressable>
         <MenuButton label={t('assign.fileMenu', { name: file.name })} items={menu} />
       </View>
-      {(offer && !converting) || file.from ? (
+      {(offer && !converting) || file.from || onWithout ? (
         <View style={styles.actions}>
-          {offer && !converting ? (
+          {onWithout ? (
+            <Button
+              label={t('assign.convertWithout')}
+              icon="pictureAsPdf"
+              variant="tonal"
+              size="sm"
+              disabled={disabled}
+              onPress={onWithout}
+            />
+          ) : offer && !converting ? (
             <Button
               label={offerLabel(offer)}
               icon={offer.kind === 'shrink' ? 'aspectRatio' : 'pictureAsPdf'}

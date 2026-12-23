@@ -14,3 +14,6 @@ declare module 'bun:test' {
   export const beforeEach: (run: () => unknown) => void
   export const mock: { module: (path: string, factory: () => unknown) => void }
 }
+declare module 'node:fs' {
+  export const readFileSync: (path: URL) => Uint8Array
+}
