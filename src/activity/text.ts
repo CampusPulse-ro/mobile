@@ -155,6 +155,8 @@ export function useAssignmentText() {
           return t('assignments.reason.locked')
         case 'nothingToSubmit':
           return t('assignments.reason.nothingToSubmit')
+        case 'needsCampusVirtual':
+          return t('assignments.reason.group')
         case 'notAllowed':
           return t('assignments.reason.notAllowed')
       }

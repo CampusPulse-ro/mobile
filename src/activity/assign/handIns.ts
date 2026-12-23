@@ -27,11 +27,12 @@ import {
   type CvAssignmentDetail,
 } from '@/campusVirtual/api'
 import { apiBase } from '@/config'
+import { sameWords } from '@/activity/html'
 import { haptic } from '@/design/haptics'
 import { device, type Subscription, type UploadState } from '@/device'
 
 import { fieldsOf, type Change, type Fields } from './request'
-import { clearStage, stagedFiles, type StagedFile } from './staging'
+import { stagedFiles, takenNow, takeOut, type StagedFile, type Taken } from './staging'
 
 export type HandInStep =
   | 'uploading'
@@ -84,6 +85,10 @@ export interface HandIn {
   tooLate: boolean
   /** New files sent (none: the step list starts at handing in). */
   uploads: number
+  /** What went with it from the stage: a receipt takes out only that. */
+  taken: Taken
+  /** Something was added or changed after it went, and isn't in it (said on the receipt). */
+  leftover: boolean
   /** Through the device module's upload, which Stop can cancel. */
   stoppable: boolean
   failure: HandInFailure | null
@@ -158,7 +163,7 @@ const recordOf = (key: string) => new File(new Directory(stagesRoot(), key), 'ha
 
 type Saved = Pick<
   HandIn,
-  'courseId' | 'assignmentId' | 'cmid' | 'name' | 'drafts' | 'names' | 'hashes' | 'before'
+  'courseId' | 'assignmentId' | 'cmid' | 'name' | 'drafts' | 'names' | 'hashes' | 'before' | 'taken'
 > & {
   /** The device module's upload, or null while there is none (a `fetch`, or not started yet). */
   uploadId: string | null
@@ -219,7 +224,7 @@ function settle(courseId: number, assignmentId: number, next: CvAssignmentDetail
  * What Campus Virtual's re-read says about this hand-in: `receipt` when it holds what was sent (the
  * status a save gives, and the files by name), else why not. `sure` is for after the API answered
  * that it saved; otherwise (a Stop, a dropped connection) only a copy changed since the confirmation
- * counts, and anything else is `unchanged`.
+ * counts, with this text when one went, and anything else is `unchanged`.
  */
 function judge(job: HandIn, next: CvAssignmentDetail, sure: boolean): Verdict {
   const expected = job.drafts ? 'draft' : 'submitted'
@@ -228,8 +233,13 @@ function judge(job: HandIn, next: CvAssignmentDetail, sure: boolean): Verdict {
   const filesMatch =
     listed.length === job.names.length && job.names.every((name) => listed.includes(name))
   const moved = job.before === null || next.submission.modifiedAt !== job.before
-  if (!sure)
-    return moved && next.submission.status === expected && filesMatch ? 'receipt' : 'unchanged'
+  if (!sure) {
+    // Another save of theirs (from a browser) isn't this one: its text would be taken out here.
+    const textMatches = job.taken.text === null || sameWords(job.taken.text, next.submission.text)
+    return moved && next.submission.status === expected && filesMatch && textMatches
+      ? 'receipt'
+      : 'unchanged'
+  }
   if (next.submission.status !== expected) return { kind: 'notRecorded' }
   if (!filesMatch) return { kind: 'filesDiffer' }
   return 'receipt'
@@ -237,13 +247,18 @@ function judge(job: HandIn, next: CvAssignmentDetail, sure: boolean): Verdict {
 
 type Verdict = 'receipt' | 'unchanged' | { kind: 'notRecorded' } | { kind: 'filesDiffer' }
 
-/** The receipt, from the re-read; the stage is cleared. */
+/** The receipt, from the re-read; what went with it leaves the stage. */
 function receive(job: HandIn, next: CvAssignmentDetail, tooLate = false) {
+  keep(job.key, null)
+  const leftover = takeOut(job.key, job.taken)
   update(job, {
     step: 'done',
+    failure: null,
     tooLate,
+    leftover,
     receipt: {
-      at: Date.now(),
+      // Campus Virtual's own time: a late one is found minutes or days after it arrived.
+      at: next.submission.modifiedAt ? Date.parse(next.submission.modifiedAt) : Date.now(),
       status: next.submission.status,
       text: next.submission.text,
       files: next.submission.files.map((f) => ({
@@ -253,8 +268,6 @@ function receive(job: HandIn, next: CvAssignmentDetail, tooLate = false) {
       })),
     },
   })
-  keep(job.key, null)
-  clearStage(job.key)
   haptic('success')
 }
 
@@ -340,6 +353,19 @@ async function interrupted(
     if (seen === 'unread' && again === 'missing') conclude(again)
     if (again === 'missing') seen = again
   }
+}
+
+/**
+ * Campus Virtual read again later (a pull to refresh, the screen opened again) while the form says
+ * that a hand-in isn't there or can't be told: when it is there after all, that's its receipt.
+ */
+export function noticeArrival(key: string, next: CvAssignmentDetail) {
+  const job = handIns.get(key)
+  if (!job) return
+  const open =
+    job.step === 'stopped' ||
+    (job.step === 'failed' && (job.failure?.kind === 'dropped' || job.failure?.kind === 'unknown'))
+  if (open && judge(job, next, false) === 'receipt') receive(job, next, job.step === 'stopped')
 }
 
 function stopped(job: HandIn) {
@@ -453,6 +479,7 @@ const recordFor = (job: HandIn, uploadId: string | null, files: StagedFile[], fi
   names: job.names,
   hashes: current(job)?.hashes ?? job.hashes,
   before: job.before,
+  taken: job.taken,
   uploadId,
   fields,
   fileIds: files.map((f) => f.id),
@@ -526,6 +553,8 @@ export async function handIn(
     hashes: {},
     tooLate: false,
     uploads: files.length,
+    taken: takenNow(key, files),
+    leftover: false,
     stoppable: viaDevice,
     failure: null,
     receipt: null,
@@ -610,6 +639,13 @@ export async function resumeHandIn(key: string) {
     before: record.before ?? null,
     tooLate: false,
     uploads: record.fileIds?.length ?? 0,
+    // A record from an app before `taken` has only the request.
+    taken: record.taken ?? {
+      files: record.fileIds ?? [],
+      text: record.fields?.text ?? null,
+      removed: [],
+    },
+    leftover: false,
     stoppable: record.uploadId !== null,
     failure: null,
     receipt: null,

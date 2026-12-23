@@ -308,6 +308,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/identities/upt-microsoft/unlink/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StartUnlinkUpt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/identities/upt-microsoft/unlink/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VerifyUnlinkUpt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/email/start": {
         parameters: {
             query?: never;
@@ -1897,6 +1929,7 @@ export interface components {
             maxGrade: null | number;
             /** Format: date-time */
             extensionDue: null | string;
+            groupWork: boolean;
         };
         CampusVirtualAssignmentDetail: {
             assignment: components["schemas"]["CampusVirtualAssignment"];
@@ -3744,6 +3777,9 @@ export interface components {
          *     - `identity-in-use` (409): That UPT account belongs to another CampusPulse account.
          *     - `already-linked` (409): The account has another UPT account linked.
          *     - `last-sign-in-method` (409): The account has no verified email, so UPT can't be unlinked.
+         *     - `unlink-code-required` (409): The account's email changed recently: unlinking UPT needs a code from the address it had before (emailHint).
+         *     - `unlink-code-not-needed` (409): UPT can be unlinked without a code, or isn't linked.
+         *     - `unlink-too-soon` (409): The account's email was added recently and there is no earlier address to send a code to: UPT can be unlinked from availableAt.
          *     - `email-already-verified` (409): The account has an email: change it with /me/email/change/*.
          *     - `no-email` (409): The account has no email to change: add one with /me/email/start.
          *     - `email-unchanged` (409): The address is the account's email already.
@@ -3787,7 +3823,7 @@ export interface components {
          *     - `https://tools.ietf.org/html/rfc9110#section-15.6.5` (504): The request took too long and was cancelled (or nginx in front of the API gave up waiting).
          * @enum {string}
          */
-        ProblemType: "invalid-request" | "body-too-large" | "rate-limited" | "account-gone" | "sign-in-unavailable" | "refresh-invalid" | "microsoft-unavailable" | "microsoft-token-invalid" | "upt-previously-linked" | "nothing-to-reconnect" | "account-uses-another-email" | "invalid-email" | "invalid-code" | "code-burned" | "invalid-current-code" | "current-code-burned" | "current-code-required" | "too-many-codes" | "email-unavailable" | "identity-in-use" | "already-linked" | "last-sign-in-method" | "email-already-verified" | "no-email" | "email-unchanged" | "email-in-use" | "email-changed" | "invalid-deadline" | "deadline-limit" | "campus-virtual-not-configured" | "campus-virtual-not-connected" | "campus-virtual-reconnect" | "campus-virtual-token-invalid" | "campus-virtual-needs-upt" | "campus-virtual-wrong-account" | "campus-virtual-unavailable" | "campus-virtual-error" | "campus-virtual-not-allowed" | "campus-virtual-choice-full" | "campus-virtual-review-unavailable" | "campus-virtual-cannot-block-staff" | "campus-virtual-invalid-input" | "campus-virtual-write-refused" | "campus-virtual-no-access" | "campus-virtual-link-expired" | "campus-virtual-quiz-not-in-app" | "campus-virtual-quiz-not-allowed" | "campus-virtual-quiz-password-needed" | "campus-virtual-quiz-password-wrong" | "conversion-unsupported" | "conversion-failed" | "conversion-unavailable" | "campus-virtual-watch-refused" | "conversion-limit" | "campus-virtual-attendance-unsupported" | "campus-virtual-questionnaire-unsupported" | "campus-virtual-feedback-unsupported" | "campus-virtual-quiz-changed" | "https://tools.ietf.org/html/rfc9110#section-15.5.1" | "https://tools.ietf.org/html/rfc9110#section-15.5.5" | "https://tools.ietf.org/html/rfc9110#section-15.6.1" | "https://tools.ietf.org/html/rfc9110#section-15.6.3" | "https://tools.ietf.org/html/rfc9110#section-15.6.5";
+        ProblemType: "invalid-request" | "body-too-large" | "rate-limited" | "account-gone" | "sign-in-unavailable" | "refresh-invalid" | "microsoft-unavailable" | "microsoft-token-invalid" | "upt-previously-linked" | "nothing-to-reconnect" | "account-uses-another-email" | "invalid-email" | "invalid-code" | "code-burned" | "invalid-current-code" | "current-code-burned" | "current-code-required" | "too-many-codes" | "email-unavailable" | "identity-in-use" | "already-linked" | "last-sign-in-method" | "unlink-code-required" | "unlink-code-not-needed" | "unlink-too-soon" | "email-already-verified" | "no-email" | "email-unchanged" | "email-in-use" | "email-changed" | "invalid-deadline" | "deadline-limit" | "campus-virtual-not-configured" | "campus-virtual-not-connected" | "campus-virtual-reconnect" | "campus-virtual-token-invalid" | "campus-virtual-needs-upt" | "campus-virtual-wrong-account" | "campus-virtual-unavailable" | "campus-virtual-error" | "campus-virtual-not-allowed" | "campus-virtual-choice-full" | "campus-virtual-review-unavailable" | "campus-virtual-cannot-block-staff" | "campus-virtual-invalid-input" | "campus-virtual-write-refused" | "campus-virtual-no-access" | "campus-virtual-link-expired" | "campus-virtual-quiz-not-in-app" | "campus-virtual-quiz-not-allowed" | "campus-virtual-quiz-password-needed" | "campus-virtual-quiz-password-wrong" | "conversion-unsupported" | "conversion-failed" | "conversion-unavailable" | "campus-virtual-watch-refused" | "conversion-limit" | "campus-virtual-attendance-unsupported" | "campus-virtual-questionnaire-unsupported" | "campus-virtual-feedback-unsupported" | "campus-virtual-quiz-changed" | "https://tools.ietf.org/html/rfc9110#section-15.5.1" | "https://tools.ietf.org/html/rfc9110#section-15.5.5" | "https://tools.ietf.org/html/rfc9110#section-15.6.1" | "https://tools.ietf.org/html/rfc9110#section-15.6.3" | "https://tools.ietf.org/html/rfc9110#section-15.6.5";
         ProgrammeResponse: {
             code: string;
             name: string;
@@ -3974,6 +4010,29 @@ export interface components {
             refreshTokenExpiresAt: string;
             isNew: boolean;
             user: components["schemas"]["MeResponse"];
+        };
+        /** @description The 409 of unlinking UPT: unlink-code-required has emailHint, unlink-too-soon has availableAt, the others have neither. */
+        UnlinkUptProblem: components["schemas"]["ProblemDetails"] & {
+            /** @description The address the code goes to (the one the account had before its email changed), masked: s***@gmail.com. */
+            emailHint?: string;
+            /**
+             * Format: date-time
+             * @description From when UPT can be unlinked.
+             */
+            availableAt?: string;
+        };
+        UnlinkUptStartRequest: {
+            language?: components["schemas"]["SignInLanguage"];
+        };
+        UnlinkUptStartResponse: {
+            /** Format: int32 */
+            expiresInSeconds: number;
+            /** Format: int32 */
+            resendAfterSeconds: number;
+            emailHint: string;
+        };
+        UnlinkUptVerifyRequest: {
+            code: string;
         };
         UnregisterDeviceRequest: {
             token: string;
@@ -4476,7 +4535,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": components["schemas"]["UnlinkUptProblem"];
                 };
             };
             /** @description Too Many Requests */
@@ -6010,6 +6069,205 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    StartUnlinkUpt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlinkUptStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnlinkUptStartResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["UnlinkUptProblem"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    VerifyUnlinkUpt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlinkUptVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["UnlinkUptProblem"];
                 };
             };
             /** @description Payload Too Large */

@@ -73,12 +73,9 @@ const device = {
   getUpload: async () => null,
   cancelUpload: () => undefined,
   startUpload: async ({ id, fields, files }: Upload) => {
-    server.save(
-      'device',
-      fields,
-      files.map((f) => f.name),
-    )
-    heard({ id, state: 'succeeded', sent: 1, total: 1, status: 200, body: '' })
+    const names = files.map((f) => f.name)
+    const status = server.receive('device', fields, names) ? 200 : 504
+    heard({ id, state: 'succeeded', sent: 1, total: 1, status, body: '' })
   },
 }
 
