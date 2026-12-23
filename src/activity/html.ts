@@ -2,6 +2,9 @@
 export const hasContent = (html: string) =>
   /<(img|video|audio)/i.test(html) || htmlToText(html) !== ''
 
+/** Whether plain text would lose something: a picture (a formula is one), a table. */
+export const hasPicture = (html: string) => /<(img|table|video|audio)/i.test(html)
+
 /**
  * Campus Virtual's HTML (as the API cleaned it) as plain text, for what isn't shown as HTML (a post
  * being edited, a line about it; `HtmlContent` shows the rest): one line per paragraph, break or

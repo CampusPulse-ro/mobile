@@ -22,7 +22,7 @@ import {
 import { color, type } from '@/theme'
 
 import type { Semester } from './api'
-import { useTimetableText } from './hooks'
+import { isOnline, useTimetableText } from './hooks'
 import { openDirections, useLocationText } from './location'
 
 /**
@@ -79,6 +79,11 @@ function ClassDetail({
           ? t('timetable.detail.startsIn', { left: text.duration(c.start - now.minutes) })
           : text.relativeDay(c.date, now.date)
   const where = place(c.o.roomLocation)
+  const room = !c.o.room
+    ? t('timetable.noRoom')
+    : isOnline(c.o.room)
+      ? c.o.room
+      : t('timetable.detail.roomCode', { room: c.o.room })
   const building = c.o.roomLocation?.building
   const url = c.o.campusVirtualUrl
 
@@ -118,7 +123,7 @@ function ClassDetail({
         <ListItem
           icon="locationOn"
           headline={
-            c.o.room ? t('timetable.detail.roomCode', { room: c.o.room }) : t('timetable.noRoom')
+            room
           }
           supporting={
             where && building ? (
@@ -138,7 +143,7 @@ function ClassDetail({
             ) : undefined
           }
           accessibilityLabel={[
-            c.o.room ? t('timetable.detail.roomCode', { room: c.o.room }) : t('timetable.noRoom'),
+            room,
             where,
           ]
             .filter(Boolean)

@@ -8,6 +8,7 @@ import { useDateTimeFormat } from '@/i18n/format'
 import { useMyTimetable, useSettings, type Occurrence } from '@/timetable/api'
 import { addDays, campusInstant, campusToday } from '@/timetable/dates'
 import { useNow } from '@/timetable/classes'
+import { useTimetableText } from '@/timetable/hooks'
 
 /** The course id in a Campus Virtual course link (`…/course/view.php?id=123`). */
 function courseIdOf(url: string | null | undefined): number | null {
@@ -22,6 +23,7 @@ function courseIdOf(url: string | null | undefined): number | null {
 export function useCourseFacts() {
   const { t } = useTranslation()
   const format = useDateTimeFormat()
+  const text = useTimetableText()
   const relative = useRelativeDue()
   const label = useDueLabel()
   const now = useNow().getTime()
@@ -59,15 +61,11 @@ export function useCourseFacts() {
     const kind = o.kinds[0] ? t(`classKind.${o.kinds[0]}`).toLowerCase() : ''
     if (start <= now) {
       const end = format.time(campusInstant(o.date, o.endsAt))
-      return o.room
-        ? t('courses.classNow', { kind, room: o.room, end })
-        : t('courses.classNowNoRoom', { kind, end })
+      return t('courses.classNow', { kind, place: text.place(o.room), end })
     }
     const day = o.date === today ? t('time.today') : format.weekdayShort(start)
     const time = format.time(start)
-    return o.room
-      ? t('courses.classLine', { day, time, kind, room: o.room })
-      : t('courses.classLineNoRoom', { day, time, kind })
+    return t('courses.classLine', { day, time, kind, place: text.place(o.room) })
   }
 
   /** "Lab 2 report, in 3 days" / "…, 15 h late". */

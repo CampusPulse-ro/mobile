@@ -35,7 +35,9 @@ import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { campusVirtualUrl } from '@/config'
 import { useLandingFade } from '@/flight/FlightHost'
 import { useFlightScreen } from '@/flight/useFlightScreen'
+import { FeedbackView } from '@/feedback/FeedbackView'
 import { ForumView } from '@/forums/ForumView'
+import { QuestionnaireView } from '@/questionnaire/QuestionnaireView'
 import { QuizView } from '@/quiz/QuizView'
 import { color, space, type } from '@/theme'
 import { useNow } from '@/timetable/classes'
@@ -174,6 +176,10 @@ export default function ActivityScreen() {
           <QuizView cmid={cmid} enabled={info.connected} now={now} />
         ) : (modName === 'choice' || modName === 'choicegroup') && cmid !== null ? (
           <ChoiceView cmid={cmid} enabled={info.connected} />
+        ) : modName === 'questionnaire' && cmid !== null ? (
+          <QuestionnaireView cmid={cmid} enabled={info.connected} now={now} />
+        ) : modName === 'feedback' && cmid !== null ? (
+          <FeedbackView cmid={cmid} enabled={info.connected} now={now} />
         ) : activity.data || deadline ? (
           <CvOnlyCard modName={modName} cvUrl={cvUrl} />
         ) : null}
