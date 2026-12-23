@@ -23,7 +23,11 @@ export const targetOfPush = (notification: Notifications.Notification): string |
 Notifications.setNotificationHandler({
   handleNotification: async (notification) => {
     const chat = openChat()?.conversationId
-    const seen = chat != null && targetOfPush(notification) === `conversation:${chat}`
+    const target = targetOfPush(notification)
+    const seen = chat != null && target === `conversation:${chat}`
+    // The latest message takes the place of the one before it, as Android does by itself (the push's
+    // tag) while the app is closed.
+    if (target?.startsWith('conversation:')) await dismissAbout(target)
     return {
       shouldShowBanner: !seen,
       shouldShowList: !seen,
@@ -115,8 +119,10 @@ export async function unregisterPush(): Promise<void> {
 /** Takes away the notifications shown about something the student is looking at now. */
 export async function dismissAbout(target: string): Promise<void> {
   const shown = await Notifications.getPresentedNotificationsAsync().catch(() => [])
+  // One that Android showed itself, while the app was closed, has only its tag to go by.
+  const tag = `tag=${encodeURIComponent(target)}&`
   for (const notification of shown)
-    if (targetOfPush(notification) === target)
+    if (targetOfPush(notification) === target || notification.request.identifier.includes(tag))
       await Notifications.dismissNotificationAsync(notification.request.identifier).catch(
         () => undefined,
       )
