@@ -21,6 +21,7 @@ import { useActivityInfo } from '@/activity/useActivityInfo'
 import { ApiError } from '@/api/client'
 import { useMe } from '@/auth/account'
 import { ConnectProblemSheet } from '@/campusVirtual/ConnectProblemSheet'
+import { ChoiceView } from '@/choice/ChoiceView'
 import { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
 import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
@@ -169,6 +170,8 @@ export default function ActivityScreen() {
           <ForumView cmid={cmid} enabled={info.connected} now={now} />
         ) : modName === 'quiz' && cmid !== null ? (
           <QuizView cmid={cmid} enabled={info.connected} now={now} />
+        ) : (modName === 'choice' || modName === 'choicegroup') && cmid !== null ? (
+          <ChoiceView cmid={cmid} enabled={info.connected} />
         ) : activity.data || deadline ? (
           <CvOnlyCard modName={modName} cvUrl={cvUrl} />
         ) : null}
