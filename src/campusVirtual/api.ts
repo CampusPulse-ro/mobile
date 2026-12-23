@@ -138,16 +138,30 @@ export function useCampusVirtualAssignments({ enabled = true }: { enabled?: bool
   })
 }
 
+/** The list of courses: up to ten minutes old, or read again now (`fresh`; its deadlines always are). */
+const coursesQuery = (fresh: boolean) => ({
+  queryKey: coursesKey,
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    read(async () =>
+      unwrap(await api.GET('/me/campus-virtual/courses', { params: { query: { fresh } }, signal })),
+    ),
+})
+
 /** The student's Campus Virtual courses, by year and semester (their names and codes). */
 export function useCampusVirtualCourses({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
-    queryKey: coursesKey,
-    queryFn: ({ signal }) =>
-      read(async () => unwrap(await api.GET('/me/campus-virtual/courses', { signal }))),
+    ...coursesQuery(false),
     enabled,
     staleTime: 10 * 60_000,
     retry: retryOnce,
   })
+}
+
+/** Pull to refresh: a course they just enrolled in shows at once. */
+export async function refreshCourses() {
+  // One on its way may be answered with the older list.
+  await queryClient.cancelQueries({ queryKey: coursesKey, exact: true })
+  await queryClient.fetchQuery({ ...coursesQuery(true), staleTime: 0, retry: retryOnce })
 }
 
 /** One assignment: its rules, the student's submission, and what the student may do now. */

@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetMyLanguage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/identities/upt-microsoft": {
         parameters: {
             query?: never;
@@ -1845,6 +1861,8 @@ export interface components {
             email: string;
             language?: components["schemas"]["SignInLanguage"];
         };
+        /** @enum {unknown} */
+        AppLanguage: "en" | "ro" | null;
         BreakResponse: {
             /** Format: date */
             from: string;
@@ -3665,6 +3683,9 @@ export interface components {
             /** Format: date-time */
             linkedAt: string;
         };
+        LanguageRequest: {
+            language: components["schemas"]["AppLanguage"];
+        };
         /** @enum {unknown} */
         LocationConfidence: "confirmed" | "likely";
         MeResponse: {
@@ -3675,6 +3696,7 @@ export interface components {
             identities: components["schemas"]["IdentityResponse"][];
             uptLinked: boolean;
             emailIsUpt: boolean;
+            language?: null | components["schemas"]["AppLanguage"];
         };
         MicrosoftReconnectStartRequest: {
             accessToken: string;
@@ -3916,6 +3938,7 @@ export interface components {
             token: string;
             platform: components["schemas"]["PushPlatform"];
             channels?: null | string[];
+            language?: null | components["schemas"]["AppLanguage"];
         };
         ReminderSettingsResponse: {
             /** Format: int32 */
@@ -4406,6 +4429,91 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SetMyLanguage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
             /** @description Too Many Requests */
             429: {
@@ -9474,7 +9582,9 @@ export interface operations {
     };
     GetCampusVirtualCourses: {
         parameters: {
-            query?: never;
+            query?: {
+                fresh?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -9496,6 +9606,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
             /** @description Unauthorized */
             401: {
