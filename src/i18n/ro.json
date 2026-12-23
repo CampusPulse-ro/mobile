@@ -2383,5 +2383,12 @@
     "offline": "Ești offline. Ce vezi e de la {{when}}.",
     "unreachable": "Nu s-a putut actualiza. Ce vezi e de la {{when}}.",
     "missing": "Ești offline, iar asta nu e încă pe telefon. Se încarcă când revii online."
+  },
+  "upNext": {
+    "signup": "{{name}}, deschisă acum",
+    "signupCloses": "{{name}}, deschisă până {{when}}",
+    "andMore_one": "și încă {{count}}",
+    "andMore_few": "și încă {{count}}",
+    "andMore_other": "și încă {{count}}"
   }
 }

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { useDueItems } from '@/deadlines/useDueItems'
-import { isOpen, type DueItem } from '@/deadlines/items'
+import { nextDueOf, type DueItem } from '@/deadlines/items'
 import { useDueLabel, useRelativeDue } from '@/i18n/due'
 import type { Cls } from '@/shared/timetable/model'
 import { useSettings } from '@/timetable/api'
@@ -36,10 +36,7 @@ export function useCourseFacts() {
         (course.code.code !== null && o.shortName === course.code.code),
     ) ?? null
 
-  const nextDue = (courseId: number): DueItem | null =>
-    items.find(
-      (item) => isOpen(item) && item.source === 'cv' && item.deadline.course?.id === courseId,
-    ) ?? null
+  const nextDue = (courseId: number): DueItem | null => nextDueOf(items, courseId, now)
 
   /** "Lab 2 report, in 3 days" / "…, 15 h late". */
   const dueLine = (item: DueItem) =>
