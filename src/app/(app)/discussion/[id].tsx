@@ -34,6 +34,7 @@ import { AttachButton, Attachments } from '@/forums/Attachments'
 import { PostCard } from '@/forums/PostCard'
 import { usePosting } from '@/forums/usePosting'
 import { isPlainHtml } from '@/html/plain'
+import { useSeen } from '@/notifications/useSeen'
 import { color, radius, space, type } from '@/theme'
 import { useNow } from '@/timetable/classes'
 
@@ -137,6 +138,7 @@ function Posts({
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const snackbar = useSnackbar()
+  useSeen(`discussion:${discussion.id}`)
   // Over the composer.
   useSnackbarOffset(discussion.canReply ? COMPOSER : 0)
   const bar = useAppBarScroll()

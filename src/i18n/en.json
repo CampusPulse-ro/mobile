@@ -904,7 +904,15 @@
     "leadOff": "Off",
     "leadMinutes": "{{n}} min",
     "leadAbout": "A notification {{n}} minutes before each of your classes.",
-    "leadOffAbout": "No reminders before classes."
+    "leadOffAbout": "No reminders before classes.",
+    "channel": {
+      "reminders": "Class reminders",
+      "messages": "Messages",
+      "grades": "Grades and feedback",
+      "courses": "Announcements",
+      "campusVirtual": "Campus Virtual",
+      "activityReminders": "Quiz and sign-up reminders"
+    }
   },
   "deleteAccount": {
     "about": "Deleting your account removes your group, your subjects, your deadlines and this phone from CampusPulse.",
@@ -1817,5 +1825,49 @@
     "show": "Show",
     "connectAbout": "Connect it to read and write your messages here.",
     "textOnlyMore": "Campus Virtual messages carry text only: no files, images, GIFs or voice notes. Moodle doesn't say when a message is read or when someone is typing, and it can't start group chats (teachers make those). To send your teacher a file about an assignment, use Comments to your teacher on that assignment."
+  },
+  "notif": {
+    "title": "Notifications",
+    "bellUnread_one": "Notifications, {{count}} unread",
+    "bellUnread_few": "Notifications, {{count}} unread",
+    "bellUnread_other": "Notifications, {{count}} unread",
+    "loading": "Loading notifications…",
+    "failed": "Couldn't load your notifications.",
+    "tryAgain": "Try again",
+    "unread": "unread",
+    "showMore": "Show more",
+    "markAll": "Mark all as read",
+    "markedRead": "Marked as read",
+    "markFailed": "Couldn't mark them as read. Try again.",
+    "settingsLink": "Notification settings",
+    "empty": {
+      "title": "Nothing new",
+      "body": "Replies, grades and announcements from Campus Virtual show up here."
+    },
+    "settings": {
+      "title": "Notifications",
+      "loadFailed": "Couldn't load your notification settings.",
+      "saveFailed": "Couldn't save that. Try again.",
+      "messages": "New messages",
+      "messagesBody": "Who wrote, and the message (muted conversations stay quiet)",
+      "grades": "Grades",
+      "gradesBody": "A grade released or changed",
+      "announcements": "Announcements",
+      "announcementsBody": "Your courses' announcements",
+      "campusVirtual": "Campus Virtual",
+      "campusVirtualBody": "Campus Virtual's own notifications: replies, sign-ups, reminders",
+      "reminders": "Quiz and sign-up reminders",
+      "remindersBody": "When a quiz or a sign-up you asked about opens",
+      "sounds": "Sounds and vibration",
+      "soundsBody": "For each kind, in Android's settings"
+    },
+    "off": "Notifications are off for CampusPulse in Android's settings.",
+    "later": "Not now",
+    "turnOn": "Turn on notifications",
+    "why": "New messages, grades and announcements can reach this phone as soon as Campus Virtual has them.",
+    "whyReply": "Get a notification when {{name}} replies?",
+    "messages_one": "Sent you a message",
+    "messages_few": "Sent you {{count}} messages",
+    "messages_other": "Sent you {{count}} messages"
   }
 }

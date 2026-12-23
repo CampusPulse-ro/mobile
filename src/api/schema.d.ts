@@ -3833,6 +3833,7 @@ export interface components {
         RegisterDeviceRequest: {
             token: string;
             platform: components["schemas"]["PushPlatform"];
+            channels?: null | string[];
         };
         ReminderSettingsResponse: {
             /** Format: int32 */

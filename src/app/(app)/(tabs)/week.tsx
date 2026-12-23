@@ -25,6 +25,7 @@ import { Skeleton, useSkeletonGate } from '@/components/Skeleton'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { haptic } from '@/design/haptics'
 import { fade, springs } from '@/design/motion'
+import { Bell } from '@/notifications/Bell'
 import { addDays, isWeekend, mondayOf } from '@/shared/timetable/dates'
 import {
   classesOn,
@@ -408,6 +409,7 @@ export default function WeekScreen() {
               onPress={() => goWeek(offset + 1)}
               disabled={offset >= maxOffset}
             />
+            <Bell />
             <AccountButton />
           </>
         }

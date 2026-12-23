@@ -904,7 +904,15 @@
     "leadOff": "Oprit",
     "leadMinutes": "{{n}} min",
     "leadAbout": "O notificare cu {{n}} minute înainte de fiecare curs.",
-    "leadOffAbout": "Fără mementouri înainte de cursuri."
+    "leadOffAbout": "Fără mementouri înainte de cursuri.",
+    "channel": {
+      "reminders": "Mementouri pentru ore",
+      "messages": "Mesaje",
+      "grades": "Note și feedback",
+      "courses": "Anunțuri",
+      "campusVirtual": "Campus Virtual",
+      "activityReminders": "Mementouri pentru teste și înscrieri"
+    }
   },
   "deleteAccount": {
     "about": "Ștergerea contului elimină grupa, materiile tale, termenele tale și acest telefon din CampusPulse.",
@@ -1817,5 +1825,49 @@
     "show": "Arată",
     "connectAbout": "Conectează-l ca să-ți citești și să-ți scrii mesajele aici.",
     "textOnlyMore": "Mesajele Campus Virtual conțin doar text: fără fișiere, imagini, GIF-uri sau mesaje vocale. Moodle nu arată când e citit un mesaj sau când scrie cineva și nu poate crea grupuri (le fac profesorii). Ca să-i trimiți profesorului un fișier despre o temă, folosește Comentarii pentru profesor la tema respectivă."
+  },
+  "notif": {
+    "title": "Notificări",
+    "bellUnread_one": "Notificări, {{count}} necitită",
+    "bellUnread_few": "Notificări, {{count}} necitite",
+    "bellUnread_other": "Notificări, {{count}} de necitite",
+    "loading": "Se încarcă notificările…",
+    "failed": "Notificările nu s-au putut încărca.",
+    "tryAgain": "Încearcă din nou",
+    "unread": "necitită",
+    "showMore": "Arată mai multe",
+    "markAll": "Marchează tot ca citit",
+    "markedRead": "Marcate ca citite",
+    "markFailed": "Nu s-au putut marca drept citite. Încearcă din nou.",
+    "settingsLink": "Setări pentru notificări",
+    "empty": {
+      "title": "Nimic nou",
+      "body": "Aici apar răspunsurile, notele și anunțurile de pe Campus Virtual."
+    },
+    "settings": {
+      "title": "Notificări",
+      "loadFailed": "Setările pentru notificări nu s-au putut încărca.",
+      "saveFailed": "Nu s-a putut salva. Încearcă din nou.",
+      "messages": "Mesaje noi",
+      "messagesBody": "Cine a scris și mesajul (conversațiile fără sunet rămân liniștite)",
+      "grades": "Note",
+      "gradesBody": "O notă publicată sau schimbată",
+      "announcements": "Anunțuri",
+      "announcementsBody": "Anunțurile cursurilor tale",
+      "campusVirtual": "Campus Virtual",
+      "campusVirtualBody": "Notificările Campus Virtual: răspunsuri, înscrieri, mementouri",
+      "reminders": "Mementouri pentru teste și înscrieri",
+      "remindersBody": "Când se deschide un test sau o înscriere pentru care ai cerut un memento",
+      "sounds": "Sunete și vibrații",
+      "soundsBody": "Pentru fiecare tip, în setările Android"
+    },
+    "off": "Notificările CampusPulse sunt oprite în setările Android.",
+    "later": "Nu acum",
+    "turnOn": "Pornește notificările",
+    "why": "Mesajele, notele și anunțurile noi pot ajunge pe acest telefon imediat ce apar pe Campus Virtual.",
+    "whyReply": "Vrei o notificare când răspunde {{name}}?",
+    "messages_one": "Ți-a trimis un mesaj",
+    "messages_few": "Ți-a trimis {{count}} mesaje",
+    "messages_other": "Ți-a trimis {{count}} de mesaje"
   }
 }

@@ -39,6 +39,7 @@ import { ConfirmDialog } from '@/messages/Confirm'
 import { ConversationRows } from '@/messages/ConversationRows'
 import { otherOf, useConversationName } from '@/messages/model'
 import { MessageSearch } from '@/messages/SearchView'
+import { Bell } from '@/notifications/Bell'
 import { useTabReselect } from '@/tabs/reselect'
 import { color, radius, space, type } from '@/theme'
 import { useNow } from '@/timetable/classes'
@@ -251,6 +252,7 @@ export default function MessagesScreen() {
                 onPress={() => setSearching('search')}
               />
             ) : null}
+            <Bell />
             <AccountButton />
           </>
         }

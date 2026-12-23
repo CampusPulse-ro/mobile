@@ -50,6 +50,8 @@ import {
 import { useOpenChat } from '@/messages/openChat'
 import { discard, reconcile, send, tryAgain, useOutbox, type Recipient } from '@/messages/outbox'
 import { PeopleSheet } from '@/messages/PeopleSheet'
+import { mayAsk, neverAsk, TurnOnCard } from '@/notifications/TurnOnCard'
+import { useSeen } from '@/notifications/useSeen'
 import { color, radius, space, type } from '@/theme'
 import { useNow } from '@/timetable/classes'
 
@@ -193,6 +195,7 @@ function Chat({
   }
   const pending = useOutbox(key)
   useOpenChat(key, conversation?.id ?? null)
+  useSeen(conversation ? `conversation:${conversation.id}` : null)
   const draftKey = `chat-${key}`
   const text = useStage(draftKey).text ?? ''
   const [confirming, setConfirming] = useState<Confirming | null>(null)
@@ -262,6 +265,8 @@ function Chat({
   }, [newestMessage, current, conversation, name, t])
 
   // --- writing ---
+  // After the first message sent: notifications when they answer. Not now is for good.
+  const [offering, setOffering] = useState(false)
   const bytes = messageBytes(text)
   const tooLong = bytes > MAX_MESSAGE_BYTES
   const recipientName = conversation?.kind === 'self' ? t('msg.yourself') : name
@@ -270,6 +275,9 @@ function Chat({
     if (!message || tooLong || !online || !key) return
     setText(draftKey, null)
     send(to, message)
+    void mayAsk().then((may) => {
+      if (may) setOffering(true)
+    })
     list.current?.toEnd()
   }
 
@@ -344,6 +352,17 @@ function Chat({
   return (
     <View style={styles.screen}>
       <View style={[styles.fill, { paddingTop: insets.top + BAR }]}>
+        {offering && conversation?.kind !== 'self' ? (
+          <View style={styles.notice}>
+            <TurnOnCard
+              why={t('notif.whyReply', { name })}
+              onLater={() => {
+                setOffering(false)
+                neverAsk()
+              }}
+            />
+          </View>
+        ) : null}
         {failed ? (
           <View style={styles.notice}>
             <Banner

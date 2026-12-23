@@ -53,6 +53,7 @@ import { removeSavedOf, savedOf, useFilesVersion, useSavedIds } from '@/files/st
 import { useLandingFade } from '@/flight/FlightHost'
 import { useFlightScreen } from '@/flight/useFlightScreen'
 import { refreshAnnouncements } from '@/forums/api'
+import { useSeen } from '@/notifications/useSeen'
 import { CourseAnnouncements } from '@/forums/entries'
 import { color, radius, space, type } from '@/theme'
 
@@ -68,9 +69,10 @@ type View_ = 'content' | 'grades'
  */
 /**
  * Where to go once the contents are on screen (a search result): `section` (its name, as on the
- * web) or `at` (an item's cmid); `n` makes each trip new, so the same result goes there again.
+ * web) or `at` (an item's cmid), or its Grades (`view`, a grade's notification); `n` makes each trip
+ * new, so the same result goes there again.
  */
-type Place = { section?: string; at?: string; n?: string }
+type Place = { section?: string; at?: string; view?: string; n?: string }
 
 export default function CourseScreen() {
   const params = useLocalSearchParams<{ courseId: string } & Place>()
@@ -79,7 +81,7 @@ export default function CourseScreen() {
     <CoursePage
       key={courseId}
       courseId={courseId}
-      place={{ section: params.section, at: params.at, n: params.n }}
+      place={{ section: params.section, at: params.at, view: params.view, n: params.n }}
     />
   ) : null
 }
@@ -103,6 +105,12 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
   const detail = useCourse(courseId, { enabled: connected })
   const contents = useContents(courseId, { enabled: connected })
   const [view, setView] = useState<View_>('content')
+  const [cameBy, setCameBy] = useState<string | undefined>(undefined)
+  if (place.n !== cameBy) {
+    setCameBy(place.n)
+    if (place.view === 'grades') setView('grades')
+  }
+  useSeen(view === 'grades' ? `grades:${courseId}` : null)
   const grades = useGrades(courseId, { enabled: connected && view === 'grades' })
   const [part, setPart] = useState<Part | 'all'>('all')
   const [person, setPerson] = useState<StaffMember | null>(null)
