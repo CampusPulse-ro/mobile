@@ -50,6 +50,8 @@ export let cv: Settings & {
   started: number
 }
 export let log: { call: Call; sent: unknown; got: string }[] = []
+/** These answers take this long to come back, after the request was done. */
+export let slowAnswers: Partial<Record<Call, number>> = {}
 /** The next answers that get lost after the request was done, and the next requests that never arrive. */
 export let loseAnswers: Partial<Record<Call, number>> = {}
 export let loseRequests: Partial<Record<Call, number>> = {}
@@ -81,6 +83,7 @@ export function openQuiz(settings: Partial<Settings> = {}) {
     started: 1,
   }
   log = []
+  slowAnswers = {}
   loseAnswers = {}
   loseRequests = {}
   slow = {}
@@ -232,6 +235,7 @@ async function call<T>(name: Call, sent: unknown, work: () => T): Promise<T> {
     throw new TypeError('Network request failed')
   }
   entry.got = 'ok'
+  if (slowAnswers[name]) await new Promise((resolve) => setTimeout(resolve, slowAnswers[name]))
   return answer
 }
 

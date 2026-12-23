@@ -136,9 +136,10 @@ export const readSummary = (cmid: number, attemptId: number) =>
   )
 
 /**
- * Hands the attempt in (`confirm`), or ends it as the quiz says when its time ran out (`timeUp`).
- * `leftOut` in the answer: the questions whose answers in it didn't get in. Asked again after a lost
- * answer, it says how it ended.
+ * Hands the attempt in (`confirm`), or ends it as the quiz says when its time ran out (`timeUp`):
+ * then the last answers go before anything reads the attempt, which would end it without them. Both
+ * together: handed in by the student in the last seconds. `leftOut` in the answer: the questions
+ * whose answers here didn't get in. Asked again after a lost answer, it says how it ended.
  */
 export async function finishAttempt(
   cmid: number,

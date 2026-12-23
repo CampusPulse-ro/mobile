@@ -310,7 +310,7 @@ export class AttemptSession {
       let pause = Math.min(15_000, 1000 * 2 ** tries)
       const slots = bare ? [] : this.sendable(true)
       try {
-        const finished = await this.send(slots, { timeUp: true })
+        const finished = await this.send(slots, { confirm: false, timeUp: true })
         if (this.disposed) break
         if (finished.state === 'overdue') {
           this.arrived(slots, finished)
@@ -391,7 +391,8 @@ export class AttemptSession {
    * an essay's spaces and tags) while it says the same. `replace`: shown as they are there now.
    */
   private take(info: AttemptInfo, read: Question[], replace: Iterable<number> = []) {
-    if (this.disposed) return
+    // The answer to an earlier read can come after the end.
+    if (this.disposed || this.state.ended) return
     const questions = new Map(this.state.questions)
     const drafts = new Map(this.state.drafts)
     const waiting = new Set(this.state.waiting)
@@ -462,6 +463,7 @@ export class AttemptSession {
 
   private takePage(read: AttemptPage) {
     this.take(read.attempt, read.questions)
+    if (this.state.ended) return
     if (read.page !== this.state.page) this.shownAt = Date.now()
     this.set({
       page: read.page,
@@ -726,7 +728,7 @@ export class AttemptSession {
       if (closed) await this.readAgain(bad)
       return this.put(still(), again)
     }
-    if (this.disposed) return
+    if (this.disposed || this.state.ended) return
     // Only what didn't change again on its way is saved; that goes on from here.
     this.set({
       waiting: without(
@@ -954,9 +956,8 @@ export class AttemptSession {
       return readSummary(this.cmid, this.id)
     })
 
-  private send(slots: number[], { timeUp }: { timeUp: boolean }) {
-    const answers = this.answers(slots)
-    return finishAttempt(this.cmid, this.id, { confirm: !timeUp, timeUp, answers })
+  private send(slots: number[], how: { confirm: boolean; timeUp: boolean }) {
+    return finishAttempt(this.cmid, this.id, { ...how, answers: this.answers(slots) })
   }
 
   /** The last question before handing in is on screen: `finish` counts from a moment after this. */
@@ -983,14 +984,16 @@ export class AttemptSession {
 
   private async handIn(): Promise<'done' | 'changed'> {
     const { replaced } = this
+    /** So near the end that a read could end it first: as at the end itself, nothing reads it. */
+    const late = () => this.left < LAST_SAVE
     // Also finds out which answers aren't taken: they are left out.
-    await this.save()
+    if (!late()) await this.save()
     for (let tries = 0; ; tries++) {
       if (this.state.ended) return 'done'
       if (this.replaced > replaced) return 'changed'
       const slots = this.sendable()
       try {
-        this.end(await this.send(slots, { timeUp: false }), slots)
+        this.end(await this.send(slots, { confirm: true, timeUp: late() }), slots)
         return 'done'
       } catch (error) {
         const { type, refusal, slots: named } = problemOf(error)

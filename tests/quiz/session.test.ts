@@ -22,7 +22,16 @@ import {
 import { pass, resetTime, settle } from '../clock'
 import { appState, storage } from '../setup'
 import * as server from './server'
-import { calls, cv, elsewhere, loseAnswers, loseRequests, makeSlow, openQuiz } from './server'
+import {
+  calls,
+  cv,
+  elsewhere,
+  loseAnswers,
+  loseRequests,
+  makeSlow,
+  openQuiz,
+  slowAnswers,
+} from './server'
 
 const MINUTE = 60_000
 /** A request takes 50 ms here; long enough for a few of them. */
@@ -514,6 +523,31 @@ describe('when the time runs out', () => {
     )
     expect(cv.state).toBe('finished')
     expect(cv.questions[1].text).toBe('late')
+  })
+
+  test('submitted by the student in the last second: it counts, with the last answer', async () => {
+    const session = await open({ overdue: 'autoAbandon', limit: MINUTE, takes: 800 })
+    await untilLeft(3000)
+    type(session, 1, 'late')
+    session.askFinish()
+    await untilLeft(500)
+    const pressed = session.finish()
+    await pass(10_000)
+    expect(await pressed).toBe('done')
+    expect(cv.state).toBe('finished')
+    expect(cv.questions[1].text).toBe('late')
+  })
+
+  test('an answer to an earlier read does not bring an ended attempt back', async () => {
+    const session = await open({ limit: MINUTE })
+    await untilLeft(3000)
+    slowAnswers.read = 10_000
+    const opened = session.goTo(1).catch(() => undefined)
+    await pass(30_000)
+    await opened
+    expect(session.state.attempt.state).toBe('finished')
+    expect(session.state.ended?.state).toBe('finished')
+    expect(runningQuizzes()).toEqual([])
   })
 
   test('a gateway error does not end the handing in', async () => {
