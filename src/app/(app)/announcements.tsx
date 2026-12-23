@@ -6,8 +6,9 @@ import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { shortCodeOf } from '@/activity/course'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Banner } from '@/components/Banner'
-import { Button, IconButton } from '@/components/Button'
+import { IconButton } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { EmptyState } from '@/components/EmptyState'
 import { List, SectionTitle } from '@/components/List'
@@ -56,7 +57,7 @@ export default function AnnouncementsScreen() {
   const only = Number(params.course) > 0 ? Number(params.course) : null
   const [picked, setPicked] = useState<number | null>(null)
   const course = only ?? picked
-  const { connected, status } = useConnected()
+  const { connected, ended, status } = useConnected()
   const feed = useAnnouncements(course, { enabled: connected })
   // The chips come from the whole feed, whichever course is shown.
   const all = useAnnouncements(null, { enabled: connected && only === null })
@@ -90,24 +91,13 @@ export default function AnnouncementsScreen() {
   }
 
   let body
-  if (!connected && !status.isPending)
+  if (!connected && !ended && !status.isPending)
     body = (
       <Banner tone="info" icon="linkOff" title={t('activity.notConnected')}>
         {t('courses.connectAbout')}
       </Banner>
     )
-  else if (!feed.data && feed.isError)
-    body = (
-      <Banner
-        tone="error"
-        title={t('activity.loadFailed')}
-        action={
-          <Button label={t('activity.retry')} variant="text" onPress={() => void feed.refetch()} />
-        }
-      >
-        {t('activity.loadFailedAbout')}
-      </Banner>
-    )
+  else if (!feed.data && feed.isError) body = <LoadFailed onRetry={() => void feed.refetch()} />
   else if (!feed.data) body = <Rows label={t('news.loading')} count={5} />
   else if (items.length === 0) body = <EmptyState icon="campaign" title={t('news.empty')} />
   else

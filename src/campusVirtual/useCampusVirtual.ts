@@ -17,20 +17,29 @@ export type CampusVirtualState =
   | { status: 'loading' }
   | { status: 'disconnected' }
   | { status: 'connecting' }
-  | { status: 'connected'; fullname: string | null }
-  /** The API's connection stopped working (Moodle refused the token): connect again. */
-  | { status: 'expired' }
+  /** `until` (ms): the access lasts no longer. */
+  | { status: 'connected'; fullname: string | null; until: number | null }
+  /** The access has ended (Moodle refused the token), at `at` (ms) if known: connect again. */
+  | { status: 'expired'; at: number | null }
   /** CampusPulse couldn't be asked. */
   | { status: 'error' }
 
 /** Why the student's Disconnect didn't happen: CampusPulse unreachable, or another failure. */
 export type DisconnectProblem = 'unreachable' | 'failed'
 
+const ms = (at: string | null) => (at ? Date.parse(at) : null)
+
 function stateOf(status: CampusVirtualStatus): CampusVirtualState {
   if (status.status === 'connected') {
-    return { status: 'connected', fullname: status.moodleUser?.fullName ?? null }
+    return {
+      status: 'connected',
+      fullname: status.moodleUser?.fullName ?? null,
+      until: ms(status.expiresAt),
+    }
   }
-  return status.status === 'reconnect' ? { status: 'expired' } : { status: 'disconnected' }
+  return status.status === 'reconnect'
+    ? { status: 'expired', at: ms(status.refusedAt) }
+    : { status: 'disconnected' }
 }
 
 /**

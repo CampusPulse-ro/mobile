@@ -233,7 +233,6 @@
     "connected": "Cont conectat",
     "connectedAs": "Cont conectat: {{name}}",
     "disconnect": "Deconectează",
-    "expired": "Conexiunea cu Campus Virtual a expirat. Conectează-te din nou ca datele să rămână la zi.",
     "reconnect": "Reconectează",
     "errorUnreachable": "Campus Virtual nu răspunde. Verifică conexiunea la internet și încearcă din nou.",
     "retry": "Încearcă din nou",
@@ -299,7 +298,17 @@
         }
       }
     },
-    "connectingAfterUpt": "Se conectează Campus Virtual…"
+    "connectingAfterUpt": "Se conectează Campus Virtual…",
+    "notice": {
+      "ended": "Accesul tău la Campus Virtual s-a încheiat.",
+      "endedOn": "Accesul tău la Campus Virtual s-a încheiat pe {{date}}.",
+      "endedSaved": "Ce vezi e de la {{when}}.",
+      "endedNothing": "Conectează din nou Campus Virtual ca să vezi asta.",
+      "reconnect": "Conectează din nou"
+    },
+    "until": "Cel mult până pe {{date}}",
+    "untilWhy": "Se poate încheia și mai devreme. Atunci conectezi din nou Campus Virtual.",
+    "expiredBody": "Conexiunile cu Campus Virtual expiră după 12 săptămâni. Conectează din nou ca să ai cursurile și termenele la zi."
   },
   "deadlines": {
     "title": "Termene",
@@ -307,7 +316,6 @@
     "failed": "Nu s-au putut încărca termenele din Campus Virtual.",
     "retry": "Încearcă din nou",
     "connect": "Conectează Campus Virtual din Profil ca să-ți vezi aici termenele.",
-    "expired": "Conexiunea cu Campus Virtual a expirat. Reconectează-te din Profil.",
     "own": {
       "gone": "Termenul nu mai există. Poate a fost șters de pe alt dispozitiv.",
       "unreachable": "CampusPulse nu răspunde. Verifică conexiunea la internet și încearcă din nou."
@@ -1184,11 +1192,8 @@
     "retry": "Încearcă din nou",
     "notConnected": "Campus Virtual nu e conectat",
     "notConnectedAbout": "Conectează-l ca să vezi activitatea și să predai de aici.",
-    "expired": "Accesul la Campus Virtual a expirat",
-    "expiredAbout": "Conectează din nou ca să vezi activitatea și să predai de aici.",
     "needsUpt": "Campus Virtual se conectează prin contul tău UPT. Asociază-l mai întâi din Profil.",
     "connect": "Conectează Campus Virtual",
-    "connectAgain": "Conectează din nou",
     "goToProfile": "Mergi la Profil",
     "restricted": "Nu e încă disponibilă pentru tine",
     "cutoff": "Limită: după ea nu se mai primește nimic",
@@ -2050,7 +2055,8 @@
       "limit": "Ai deja câte mementouri păstrează CampusPulse. Oprește unul mai întâi."
     },
     "failed": "Mementoul nu s-a putut schimba. Încearcă din nou.",
-    "here": "O notificare pe acest telefon"
+    "here": "O notificare pe acest telefon",
+    "accessEnds": "Accesul tău la Campus Virtual se încheie pe {{date}}, înainte să se deschidă. Conectează din nou Campus Virtual până atunci, altfel mementoul nu poate veni."
   },
   "choice": {
     "loading": "Se încarcă înscrierea…",

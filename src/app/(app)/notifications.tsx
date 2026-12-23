@@ -155,7 +155,7 @@ export default function NotificationsScreen() {
               {t('activity.loadFailedAbout')}
             </Banner>
           ) : (
-            <Rows label={t('notif.loading')} count={5} />
+            <Rows own label={t('notif.loading')} count={5} />
           )
         ) : items.length === 0 ? (
           <EmptyState icon="notifications" title={t('notif.empty.title')}>
@@ -163,7 +163,7 @@ export default function NotificationsScreen() {
           </EmptyState>
         ) : (
           <>
-            <SavedNotice query={inbox} />
+            <SavedNotice own query={inbox} />
             {BUCKETS.map((bucket) => {
               const group = entriesOf(items.filter((item) => bucketOf(item) === bucket))
               return group.length === 0 ? null : (

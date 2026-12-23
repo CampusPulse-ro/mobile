@@ -2,9 +2,10 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { useOnline } from '@/api/online'
-import { useDateTimeFormat } from '@/i18n/format'
+import { useAccessEnd } from '@/campusVirtual/access'
+import { AccessEnded } from '@/campusVirtual/AccessEnded'
+import { useSavedWhen } from '@/i18n/savedWhen'
 import { color, radius, space, type } from '@/theme'
-import { campusToday } from '@/timetable/dates'
 
 import { Button } from './Button'
 import { Icon } from './Icon'
@@ -31,30 +32,30 @@ export function oldestOf(...queries: SavedQuery[]): SavedQuery {
   }
 }
 
-/** "14:32", or with its day when that isn't today. */
-export function useSavedWhen() {
-  const format = useDateTimeFormat()
-  return (at: number) =>
-    campusToday(new Date(at)) === campusToday(new Date()) ? format.time(at) : format.dateTime(at)
-}
-
 /**
  * One quiet line (the web's `SavedDataNotice`) while a screen shows the phone's copy instead of a
  * fresh one: offline, where a refresh pauses and never fails, or when the refresh failed. It says
- * when the copy is from: a grade or a deadline of six days ago mustn't look like today's.
+ * when the copy is from: a grade or a deadline of six days ago mustn't look like today's. Once
+ * Campus Virtual's access has ended, it says that instead.
  */
 export function SavedNotice({
   query,
   readAt = query.dataUpdatedAt,
+  own = false,
 }: {
   query: SavedQuery
   /** When it was read on Campus Virtual, where the API's answer can be older than itself. */
   readAt?: number
+  /** CampusPulse's own data, not Campus Virtual's. */
+  own?: boolean
 }) {
   const { t } = useTranslation()
   const online = useOnline()
   const savedWhen = useSavedWhen()
-  if (query.data === undefined || !query.dataUpdatedAt || (online && !query.isError)) return null
+  const ended = useAccessEnd({ enabled: !own }) !== null
+  if (query.data === undefined || !query.dataUpdatedAt) return null
+  if (ended) return <AccessEnded savedAt={readAt} />
+  if (online && !query.isError) return null
   const when = savedWhen(readAt)
   return (
     <View style={styles.line} accessibilityLiveRegion="polite">

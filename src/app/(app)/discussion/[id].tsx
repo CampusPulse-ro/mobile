@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ApiError } from '@/api/client'
 import { seedText } from '@/activity/assign/staging'
 import { htmlToText, sameWords, wasEdited } from '@/activity/html'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
 import { Composer } from '@/components/Composer'
@@ -76,19 +77,7 @@ export default function DiscussionScreen() {
       {gone ? (
         <EmptyState icon="forum" title={t('forum.discussionGone')} />
       ) : discussion.isError || (!connected && !status.isPending) ? (
-        <Banner
-          tone="error"
-          title={t('activity.loadFailed')}
-          action={
-            <Button
-              label={t('activity.retry')}
-              variant="text"
-              onPress={() => void (connected ? discussion.refetch() : status.refetch())}
-            />
-          }
-        >
-          {t('activity.loadFailedAbout')}
-        </Banner>
+        <LoadFailed onRetry={() => void (connected ? discussion.refetch() : status.refetch())} />
       ) : (
         <Waiting label={t('forum.loadingDiscussion')} style={styles.posts}>
           <Skeleton style={styles.skFirst} />

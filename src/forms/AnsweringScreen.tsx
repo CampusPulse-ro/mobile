@@ -8,8 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AnswerCard } from '@/activity/AnswerCard'
 import { ApiError } from '@/api/client'
 import { retryOnce } from '@/campusVirtual/api'
-import { Banner } from '@/components/Banner'
-import { Button } from '@/components/Button'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar } from '@/components/Snackbar'
 import { BAR, TopAppBar } from '@/components/TopAppBar'
@@ -92,19 +91,7 @@ export function AnsweringScreen<P extends AnswerPage, D>({
         ) : problem === 'campus-virtual-not-allowed' ? (
           <AnswerCard lines={[t('forms.notAllowed')]} action={null} cvUrl={cvUrl} />
         ) : (
-          <Banner
-            tone="error"
-            title={t('activity.loadFailed')}
-            action={
-              <Button
-                label={t('activity.retry')}
-                variant="text"
-                onPress={() => void start.refetch()}
-              />
-            }
-          >
-            {t('activity.loadFailedAbout')}
-          </Banner>
+          <LoadFailed onRetry={() => void start.refetch()} />
         )}
       </ScrollView>
       <TopAppBar title={title} onBack={close} backLabel={t('nav.back')} />

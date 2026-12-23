@@ -14,7 +14,7 @@ import { pickFrom, type Source } from '@/activity/assign/sources'
 import { useAssignmentText } from '@/activity/text'
 import { ApiError, fateOf, tooManyUntil, turnedDown } from '@/api/client'
 import { LOOK_AFTER, wait } from '@/api/once'
-import { useOnline } from '@/api/online'
+import { useCanSend } from '@/campusVirtual/access'
 import { haptic } from '@/design/haptics'
 import { trimLines } from '@/html/plain'
 import { useDateTimeFormat } from '@/i18n/format'
@@ -58,7 +58,7 @@ export function usePosting(
   const { t } = useTranslation()
   const format = useDateTimeFormat()
   const text = useAssignmentText()
-  const online = useOnline()
+  const online = useCanSend()
   const stage = useStage(key)
   const [sending, setSending] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)

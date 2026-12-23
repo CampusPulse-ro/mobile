@@ -224,7 +224,7 @@ export default function DeadlinesScreen() {
           onBottom={setTitleBottom}
         />
         <View style={styles.list}>
-          <SavedNotice query={copy} />
+          <SavedNotice own query={copy} />
           {cv.line === 'missing' && !own.data ? null : (
             <CampusVirtualLine campusVirtual={cv} uptLinked={me.data?.uptLinked} />
           )}
@@ -336,7 +336,7 @@ function Collapsed({
 
 function ListSkeleton({ label }: { label: string }) {
   return (
-    <Waiting label={label} style={styles.skeleton}>
+    <Waiting own label={label} style={styles.skeleton}>
       <Skeleton style={styles.skTitle} />
       <Skeleton style={[styles.skRow, styles.skFirst]} />
       <Skeleton style={styles.skRow} />

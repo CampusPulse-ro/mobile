@@ -6,7 +6,7 @@ import { AnswerCard } from '@/activity/AnswerCard'
 import { moodleText } from '@/activity/html'
 import { Loaded } from '@/activity/Loaded'
 import { ApiError, fateOf } from '@/api/client'
-import { useOnline } from '@/api/online'
+import { useCanSend } from '@/campusVirtual/access'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Chip } from '@/components/Chip'
@@ -264,7 +264,7 @@ function SessionCard({
   const { t } = useTranslation()
   const format = useDateTimeFormat()
   const snackbar = useSnackbar()
-  const online = useOnline()
+  const online = useCanSend()
   const [statusId, setStatusId] = useState<number | null>(null)
   const [password, setPassword] = useState('')
   const [problem, setProblem] = useState<string | null>(null)

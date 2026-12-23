@@ -233,7 +233,6 @@
     "connected": "Connected",
     "connectedAs": "Connected as {{name}}",
     "disconnect": "Disconnect",
-    "expired": "Your Campus Virtual connection has expired. Connect again to keep your data up to date.",
     "reconnect": "Reconnect",
     "errorUnreachable": "Couldn't reach Campus Virtual. Check your internet connection and try again.",
     "retry": "Try again",
@@ -299,7 +298,17 @@
         }
       }
     },
-    "connectingAfterUpt": "Connecting Campus Virtual…"
+    "connectingAfterUpt": "Connecting Campus Virtual…",
+    "notice": {
+      "ended": "Your Campus Virtual access has ended.",
+      "endedOn": "Your Campus Virtual access ended on {{date}}.",
+      "endedSaved": "What you see is from {{when}}.",
+      "endedNothing": "Connect again to see this.",
+      "reconnect": "Connect again"
+    },
+    "until": "Until {{date}} at the latest",
+    "untilWhy": "Campus Virtual can end it sooner. Then you connect again.",
+    "expiredBody": "Connections to Campus Virtual end after 12 weeks. Connect again to keep your courses and deadlines up to date."
   },
   "deadlines": {
     "title": "Deadlines",
@@ -307,7 +316,6 @@
     "failed": "Couldn't load your Campus Virtual deadlines.",
     "retry": "Try again",
     "connect": "Connect Campus Virtual on Profile to see your deadlines here.",
-    "expired": "Your Campus Virtual connection has expired. Reconnect it on Profile.",
     "own": {
       "gone": "This deadline isn't there any more. It may have been deleted on another device.",
       "unreachable": "Couldn't reach CampusPulse. Check your internet connection and try again."
@@ -1184,11 +1192,8 @@
     "retry": "Try again",
     "notConnected": "Campus Virtual isn't connected",
     "notConnectedAbout": "Connect it to see this activity and hand in from here.",
-    "expired": "Your Campus Virtual access expired",
-    "expiredAbout": "Connect again to see this activity and hand in from here.",
     "needsUpt": "Campus Virtual connects through your UPT account. Link it on Profile first.",
     "connect": "Connect Campus Virtual",
-    "connectAgain": "Connect again",
     "goToProfile": "Go to Profile",
     "restricted": "Not available to you yet",
     "cutoff": "Cut-off: nothing is accepted after it",
@@ -2050,7 +2055,8 @@
       "limit": "You have as many reminders as CampusPulse keeps. Turn one off first."
     },
     "failed": "Couldn't change the reminder. Try again.",
-    "here": "A notification on this phone"
+    "here": "A notification on this phone",
+    "accessEnds": "Your Campus Virtual access ends on {{date}}, before this opens. Connect again before then, or this reminder can't come."
   },
   "choice": {
     "loading": "Loading the sign-up…",
