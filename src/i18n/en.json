@@ -2114,9 +2114,9 @@
       "card": "Your teacher set a secure window: in the attempt, copying, pasting, and sharing or saving pictures are off."
     },
     "running": {
-      "line": "{{name}}: attempt in progress",
-      "lineLeft": "{{name}}, {{time}} left",
-      "lineTimeUp": "{{name}}: time's up",
+      "inProgress": "In progress",
+      "left": "{{time}} left",
+      "timeUp": "Time's up",
       "notification": "Your quiz attempt is still running. Tap to go back to it.",
       "channel": "Running quiz"
     },

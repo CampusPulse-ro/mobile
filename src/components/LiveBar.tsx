@@ -95,13 +95,14 @@ export function LiveBar() {
               : t(item.drafts ? 'assign.send.liveDraft' : 'assign.send.live', { name: item.name })
       : t('assign.send.liveSaving', { name: item.name, done: item.done, total: item.total })
   const left = quiz?.endsAt == null ? null : Math.max(0, quiz.endsAt - now)
-  const quizLine = !quiz
+  // Beside the name, never cut off with it: how long it still runs.
+  const quizState = !quiz
     ? null
     : left === null
-      ? t('quiz.running.line', { name: quiz.name })
+      ? t('quiz.running.inProgress')
       : left === 0
-        ? t('quiz.running.lineTimeUp', { name: quiz.name })
-        : t('quiz.running.lineLeft', { name: quiz.name, time: countdown(left) })
+        ? t('quiz.running.timeUp')
+        : t('quiz.running.left', { time: countdown(left) })
   const others = [hand, save].filter((job) => job !== undefined)
   const first = quiz ?? others[0] ?? null
   const second = others.find((job) => job !== first) ?? null
@@ -119,9 +120,9 @@ export function LiveBar() {
             params: { courseId: String(first.courseId) },
           })
   const inTabs = segments.includes('(tabs)')
-  const line = 'attemptId' in first ? (quizLine ?? '') : lineOf(first)
+  const line = 'attemptId' in first ? first.name : lineOf(first)
   // Not read again every second: TalkBack hears the minutes.
-  const said = 'attemptId' in first && left ? `${first.name}, ${spoken(left)}` : line
+  const said = 'attemptId' in first ? `${line}, ${left ? spoken(left) : quizState}` : line
   return (
     // Its place is the plain view's: a view that came in with a layout animation keeps the place
     // it came in at.
@@ -148,9 +149,15 @@ export function LiveBar() {
             <LoadingIndicator size={28} contained={false} tint={color.primary} />
           )}
           <View style={styles.flex}>
-            <Text style={[type.labelL, quiz ? styles.live : styles.ink]} numberOfLines={1}>
-              {line}
-            </Text>
+            <View style={styles.line}>
+              <Text
+                style={[type.labelL, styles.shrink, quiz ? styles.live : styles.ink]}
+                numberOfLines={1}
+              >
+                {line}
+              </Text>
+              {quizState ? <Text style={[type.labelL, styles.live]}>{quizState}</Text> : null}
+            </View>
             {second ? (
               <Animated.View entering={FadeIn}>
                 <Text style={[type.bodyS, styles.muted]} numberOfLines={1}>
@@ -182,6 +189,8 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
   },
   flex: { flex: 1 },
+  line: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },
+  shrink: { flexShrink: 1 },
   ink: { color: color.onSurface },
   live: { color: color.live, fontVariant: ['tabular-nums'] },
   muted: { color: color.onSurfaceVariant },

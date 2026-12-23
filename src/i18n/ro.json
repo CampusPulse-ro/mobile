@@ -2114,9 +2114,9 @@
       "card": "Profesorul a setat o fereastră securizată: în încercare, copierea, lipirea și trimiterea sau salvarea imaginilor sunt oprite."
     },
     "running": {
-      "line": "{{name}}: încercare în desfășurare",
-      "lineLeft": "{{name}}, {{time}} rămas",
-      "lineTimeUp": "{{name}}: timpul a expirat",
+      "inProgress": "În desfășurare",
+      "left": "Mai ai {{time}}",
+      "timeUp": "Timpul a expirat",
       "notification": "Încercarea ta la test continuă. Atinge ca să te întorci la ea.",
       "channel": "Test în desfășurare"
     },
