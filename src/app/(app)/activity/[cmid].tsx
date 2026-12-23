@@ -22,6 +22,7 @@ import { useActivityInfo } from '@/activity/useActivityInfo'
 import { ApiError } from '@/api/client'
 import { useMe } from '@/auth/account'
 import { ConnectProblemSheet } from '@/campusVirtual/ConnectProblemSheet'
+import { AttendanceView } from '@/attendance/AttendanceView'
 import { ChoiceView } from '@/choice/ChoiceView'
 import { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
 import { Banner } from '@/components/Banner'
@@ -35,6 +36,7 @@ import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { campusVirtualUrl } from '@/config'
 import { useLandingFade } from '@/flight/FlightHost'
 import { useFlightScreen } from '@/flight/useFlightScreen'
+import { DatabaseView } from '@/database/DatabaseView'
 import { FeedbackView } from '@/feedback/FeedbackView'
 import { ForumView } from '@/forums/ForumView'
 import { QuestionnaireView } from '@/questionnaire/QuestionnaireView'
@@ -180,6 +182,10 @@ export default function ActivityScreen() {
           <QuestionnaireView cmid={cmid} enabled={info.connected} now={now} />
         ) : modName === 'feedback' && cmid !== null ? (
           <FeedbackView cmid={cmid} enabled={info.connected} now={now} />
+        ) : modName === 'attendance' && cmid !== null ? (
+          <AttendanceView cmid={cmid} enabled={info.connected} />
+        ) : modName === 'data' && cmid !== null ? (
+          <DatabaseView cmid={cmid} enabled={info.connected} now={now} />
         ) : activity.data || deadline ? (
           <CvOnlyCard modName={modName} cvUrl={cvUrl} />
         ) : null}
