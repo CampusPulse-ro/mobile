@@ -8,6 +8,7 @@ import { List, SectionTitle } from '@/components/List'
 import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
+import { NotHere, Waiting } from '@/components/Waiting'
 import { color, radius, space, type } from '@/theme'
 
 import type { CampusVirtualDeadlines } from './api'
@@ -29,7 +30,12 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
 
   let content
   if ((own.isPending && !own.data) || (next.length === 0 && cv.pending && uptLinked)) {
-    content = <Skeleton style={styles.skeleton} />
+    content =
+      cv.line === 'missing' && own.data ? null : (
+        <Waiting label={t('deadlines.loading')}>
+          <Skeleton style={styles.skeleton} />
+        </Waiting>
+      )
   } else if (own.isError && !own.data && next.length === 0) {
     content = (
       <Banner
@@ -41,6 +47,9 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
         {t('deadlines.loadFailed')}
       </Banner>
     )
+  } else if (next.length === 0 && cv.unread) {
+    // Not "Nothing due": the line above says what is missing.
+    content = null
   } else if (next.length === 0) {
     content = <Text style={[type.bodyM, styles.muted]}>{t('today.nothingDue')}</Text>
   } else {
@@ -92,7 +101,8 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
 
 /**
  * Campus Virtual's state when it adds nothing to the list: not connected (Profile connects it;
- * left out while UPT isn't linked, where the UPT banner says it), expired, or failing.
+ * left out while UPT isn't linked, where the UPT banner says it), expired, failing, or never read on
+ * this phone while it is offline: a list that is short without a word would look complete.
  */
 export function CampusVirtualLine({
   campusVirtual,
@@ -122,6 +132,7 @@ export function CampusVirtualLine({
       </Banner>
     )
   }
+  if (line === 'missing' && uptLinked !== false) return <NotHere>{t('deadlines.missing')}</NotHere>
   if (line === 'failed') {
     return (
       <Banner

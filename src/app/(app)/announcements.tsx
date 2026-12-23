@@ -16,7 +16,12 @@ import { useSnackbar } from '@/components/Snackbar'
 import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { useConnected, useCourseList } from '@/courses/api'
 import { AnnouncementRow } from '@/forums/AnnouncementRow'
-import { markAnnouncementsRead, useAnnouncements, type Announcement } from '@/forums/api'
+import {
+  markAnnouncementsRead,
+  refreshAnnouncements,
+  useAnnouncements,
+  type Announcement,
+} from '@/forums/api'
 import { Rows } from '@/forums/ForumView'
 import { daysFrom } from '@/shared/timetable/dates'
 import { color, space } from '@/theme'
@@ -49,7 +54,8 @@ export default function AnnouncementsScreen() {
   const now = useNow().getTime()
   const params = useLocalSearchParams<{ course?: string }>()
   const only = Number(params.course) > 0 ? Number(params.course) : null
-  const [course, setCourse] = useState<number | null>(only)
+  const [picked, setPicked] = useState<number | null>(null)
+  const course = only ?? picked
   const { connected, status } = useConnected()
   const feed = useAnnouncements(course, { enabled: connected })
   // The chips come from the whole feed, whichever course is shown.
@@ -61,13 +67,15 @@ export default function AnnouncementsScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'))
 
   const items = feed.data?.items ?? []
+  // The API's own copy can be older than its answer. A copy an older version stored has no time.
+  const readAt = Date.parse(feed.data?.asOf ?? '') || undefined
   const chips = only === null ? (all.data?.courses ?? []) : []
   const anyNew = items.some((item) => item.isNew)
   const onlyCourse = only === null ? null : names.get(only)
 
   const refresh = async () => {
     setRefreshing(true)
-    await Promise.all([feed.refetch(), all.refetch()]).catch(() => undefined)
+    await refreshAnnouncements().catch(() => undefined)
     setRefreshing(false)
   }
   const markAll = async () => {
@@ -105,7 +113,7 @@ export default function AnnouncementsScreen() {
   else
     body = (
       <>
-        <SavedNotice query={feed} />
+        <SavedNotice query={feed} readAt={readAt} />
         {BUCKETS.map((bucket) => {
           const group = items.filter((item) => bucketOf(item, now) === bucket)
           return group.length === 0 ? null : (
@@ -157,7 +165,7 @@ export default function AnnouncementsScreen() {
               kind="filter"
               label={t('news.all')}
               selected={course === null}
-              onPress={() => setCourse(null)}
+              onPress={() => setPicked(null)}
             />
             {chips.map((c) => (
               <Chip
@@ -171,7 +179,7 @@ export default function AnnouncementsScreen() {
                   .filter(Boolean)
                   .join(', ')}
                 selected={course === c.courseId}
-                onPress={() => setCourse(c.courseId)}
+                onPress={() => setPicked(c.courseId)}
               />
             ))}
           </ScrollView>

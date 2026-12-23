@@ -143,7 +143,7 @@ export default function DeadlinesScreen() {
         {t('deadlines.own.unreachable')}
       </EmptyState>
     )
-  } else if (items.length === 0 && ended.length === 0 && !cv.pending) {
+  } else if (items.length === 0 && ended.length === 0 && !cv.pending && !cv.unread) {
     body = (
       <EmptyState
         icon="checklist"
@@ -162,10 +162,10 @@ export default function DeadlinesScreen() {
   } else {
     body = (
       <>
-        {linked && cv.pending && !cvShown ? (
+        {linked && cv.pending && !cvShown && cv.line !== 'missing' ? (
           <ListSkeleton label={t('deadlines.loadingCv')} />
         ) : null}
-        {open.length === 0 && !(linked && cv.pending) ? (
+        {open.length === 0 && !cv.unread && !(linked && cv.pending) ? (
           <EmptyState icon="celebration" shape="sunny" title={t('deadlines.allDone')} />
         ) : null}
         {buckets.map((bucket) => {
@@ -230,7 +230,7 @@ export default function DeadlinesScreen() {
           <View style={styles.about}>
             <Icon name="info" size={16} color={color.onSurfaceVariant} />
             <Text style={[type.bodyS, styles.muted, styles.flex]}>
-              {cvShown ? t('deadlines.aboutBoth') : t('deadlines.aboutOwn')}
+              {cvShown || cv.unread ? t('deadlines.aboutBoth') : t('deadlines.aboutOwn')}
             </Text>
           </View>
           <UptNudge />

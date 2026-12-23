@@ -377,7 +377,8 @@
     "doneCheckbox": "Done",
     "openHint": "Opens it to change or delete it",
     "goToProfile": "Profile",
-    "showMore": "Show {{count}} more"
+    "showMore": "Show {{count}} more",
+    "missing": "You're offline, and Campus Virtual's deadlines aren't on your phone yet: there may be more than you see here."
   },
   "assignments": {
     "back": "Back",
