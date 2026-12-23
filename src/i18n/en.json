@@ -2087,6 +2087,7 @@
     },
     "submitFailed": "Couldn't submit. Your answers are still here: try again.",
     "timeUp": {
+      "ending": "Time's up. Submitting your answers…",
       "auto": "Time's up. Your answers were submitted.",
       "grace_one": "Time's up. You have {{count}} minute to submit.",
       "grace_few": "Time's up. You have {{count}} minutes to submit.",

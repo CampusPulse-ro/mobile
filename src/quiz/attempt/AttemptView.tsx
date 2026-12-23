@@ -192,6 +192,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
     setBusySlot(null)
   }
 
+  const noMore = timeUp === 'ending' || timeUp === 'abandon' || timeUp === 'offline'
   const canNext = attempt.sequential ? online : canOpen(page + 1)
   const unanswered = summary?.notAnswered ?? 0
   const openHere = questions.some(
@@ -215,12 +216,15 @@ export function AttemptView({ session }: { session: AttemptSession }) {
             </Banner>
           ) : null}
           {timeUp && timeUp !== 'auto' && !ended ? (
-            <Banner tone={timeUp === 'grace' ? 'warning' : 'error'} alert>
+            <Banner
+              tone={timeUp === 'ending' ? 'info' : timeUp === 'grace' ? 'warning' : 'error'}
+              alert
+            >
               {timeUp === 'grace'
                 ? t('quiz.timeUp.grace', {
                     count: Math.max(1, Math.round((quiz.rules.graceSeconds ?? 0) / 60)),
                   })
-                : t(timeUp === 'abandon' ? 'quiz.timeUp.abandon' : 'quiz.timeUp.offline')}
+                : t(`quiz.timeUp.${timeUp}`)}
             </Banner>
           ) : null}
           {ended ? (
@@ -292,7 +296,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                 <Button
                   label={t('quiz.submitAll')}
                   icon="send"
-                  disabled={timeUp === 'abandon' || timeUp === 'offline' || !online}
+                  disabled={noMore || !online}
                   onPress={() => setSubmitting(1)}
                 />
               </>
@@ -327,9 +331,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                   <Button
                     label={t('quiz.finish')}
                     loading={busy === 'summary'}
-                    disabled={
-                      busy !== null || !online || timeUp === 'abandon' || timeUp === 'offline'
-                    }
+                    disabled={busy !== null || !online || noMore}
                     onPress={openSummary}
                   />
                 ) : (

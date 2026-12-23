@@ -3,9 +3,10 @@ import { useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
 
 import { ApiError, mayHaveHappened } from '@/api/client'
+import { queryClient } from '@/api/queryClient'
 import type { PickedFile } from '@/campusVirtual/api'
 
-import type { Quiz } from '../api'
+import { quizKey, type Quiz } from '../api'
 import {
   checkQuestion,
   finishAttempt,
@@ -57,8 +58,11 @@ export interface AttemptState {
   offset: number
   /** An answer was changed somewhere else, and that one is shown now. */
   changedElsewhere: boolean
-  /** Its time ran out: handed in by the quiz, time left to hand it in, too late, or no internet to ask. */
-  timeUp: 'auto' | 'grace' | 'abandon' | 'offline' | null
+  /**
+   * Its time ran out: being handed in, handed in by the quiz, time left to hand it in, too late, or
+   * no internet to ask.
+   */
+  timeUp: 'ending' | 'auto' | 'grace' | 'abandon' | 'offline' | null
   /** It is over, here or elsewhere. */
   ended: Finished | null
 }
@@ -200,6 +204,7 @@ export class AttemptSession {
       return
     }
     this.ending = true
+    this.set({ timeUp: 'ending' })
     for (let i = 0; i < 6; i++) {
       if (!onlineManager.isOnline()) break
       try {
@@ -611,6 +616,8 @@ export async function openSession(quiz: Quiz, start: AttemptPage) {
   if (current && current.cmid !== quiz.cmid) await current.flush().catch(() => undefined)
   const session = new AttemptSession(quiz, start, await readWaiting(start.attempt.id))
   setCurrent(session)
+  // The quiz's own screen, under this one, offers to go on instead of to start.
+  void queryClient.invalidateQueries({ queryKey: quizKey(quiz.cmid), exact: true })
   return session
 }
 
