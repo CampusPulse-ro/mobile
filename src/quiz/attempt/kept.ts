@@ -7,7 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useSyncExternalStore } from 'react'
 
 import type { Answer } from './api'
-import type { Base, Draft } from './draft'
+import type { Draft } from './draft'
 
 const PREFIX = 'campuspulse.quiz.'
 const RUNNING_KEY = `${PREFIX}running`
@@ -30,20 +30,25 @@ const keepJson = (key: string, value: unknown) =>
 export interface SaidAnswer {
   slot: number
   number: string | null
-  text: string
+  /** Null: only its files didn't get in. */
+  text: string | null
+  /** An essay's files that didn't get in, or may not have. */
+  files?: string[]
 }
 
 /** What the phone holds of one question that Campus Virtual doesn't have. */
 export interface KeptAnswer {
-  /** The answer that waits to be saved. */
+  /** The answer that waits to be saved, and when the student gave it (the server's clock). */
   draft?: Draft
-  /** What Campus Virtual had when the student began it (missing: kept by an older version). */
-  base?: Base
-  /** Sent without hearing back since then: found there, it is ours, not somebody else's. */
-  sent?: Draft[]
+  typedAt?: string
   /** The answer as it is sent and as it is read, for when the attempt's time ran out meanwhile. */
   answer?: Answer
   said?: SaidAnswer
+  /** It went with the move to this page, and no answer came: it is in when the attempt is there. */
+  wentTo?: number
+  /** An essay's files that were on their way, and whether the API has them for the hand-in. */
+  files?: string[]
+  filesKept?: boolean
   /** The student's own, which a newer one from elsewhere replaced: theirs to use again. */
   aside?: Draft
 }
@@ -64,11 +69,24 @@ export interface UnsavedAnswers {
 
 const unsaved = new Map<number, UnsavedAnswers | null>()
 
-export function keepUnsaved(cmid: number, answers: UnsavedAnswers | null) {
+/** They stay until the student removes them (null), or another attempt loses some. */
+export async function keepUnsaved(cmid: number, answers: UnsavedAnswers | null) {
   unsaved.set(cmid, answers)
   changed()
-  return keepJson(unsavedKey(cmid), answers)
+  await keepJson(unsavedKey(cmid), answers)
 }
+
+/** Those of this attempt, also the ones from before the app was closed. */
+export async function readUnsaved(cmid: number, attemptId: number): Promise<SaidAnswer[]> {
+  const kept = unsaved.get(cmid) ?? (await readJson<UnsavedAnswers>(unsavedKey(cmid)))
+  return kept?.attemptId === attemptId ? kept.answers : []
+}
+
+/** Both lists, by question; the later one says how it is. */
+export const mergeSaid = (before: SaidAnswer[], now: SaidAnswer[]) =>
+  [...before.filter((one) => !now.some((other) => other.slot === one.slot)), ...now].sort(
+    (a, b) => a.slot - b.slot,
+  )
 
 /** Kept on the phone until the student removes them. */
 export function useUnsaved(cmid: number): UnsavedAnswers | null {
@@ -106,6 +124,12 @@ export const countsDown = (quiz: { endsAt: number | null; timed: boolean }, now:
 
 /** The one that ends first comes first. */
 let running: RunningQuiz[] = []
+/** What the app was closed on, read once at its start; nothing is written before that. */
+let recalled: Promise<RunningQuiz[]> | null = null
+let isRecalled = false
+/** Ended before it was read. */
+const endedEarly = new Set<number>()
+let forgetting: Promise<void> = Promise.resolve()
 const listeners = new Set<() => void>()
 const subscribe = (listener: () => void) => {
   listeners.add(listener)
@@ -120,32 +144,52 @@ function setAll(next: RunningQuiz[]) {
   if (JSON.stringify(sorted) === JSON.stringify(running)) return
   running = sorted
   changed()
-  void keepJson(RUNNING_KEY, sorted.length > 0 ? sorted : null)
+  if (isRecalled) void keepJson(RUNNING_KEY, sorted.length > 0 ? sorted : null)
 }
 
-export const setRunning = (quiz: RunningQuiz) =>
+export function setRunning(quiz: RunningQuiz) {
+  endedEarly.delete(quiz.cmid)
   setAll([...running.filter((other) => other.cmid !== quiz.cmid), quiz])
+}
 
 /** The attempt of this quiz ended, or was never running. */
-export const notRunning = (cmid: number) => setAll(running.filter((quiz) => quiz.cmid !== cmid))
+export function notRunning(cmid: number) {
+  if (!isRecalled) endedEarly.add(cmid)
+  setAll(running.filter((quiz) => quiz.cmid !== cmid))
+}
 
-/** At the app's start: the attempts it was closed on. */
-export async function recallRunning(): Promise<RunningQuiz[]> {
-  const saved = await readJson<RunningQuiz[]>(RUNNING_KEY)
-  if (saved && running.length === 0) setAll(saved)
-  return running
+/** The attempts the app was closed on, and those opened since (they are the newer). */
+export function recallRunning(): Promise<RunningQuiz[]> {
+  recalled ??= forgetting
+    .then(() => readJson<RunningQuiz[]>(RUNNING_KEY))
+    .then((saved) => {
+      const since = running
+      const other = (saved ?? []).filter(
+        ({ cmid }) => !endedEarly.has(cmid) && !since.some((quiz) => quiz.cmid === cmid),
+      )
+      isRecalled = true
+      endedEarly.clear()
+      running = saved ?? []
+      setAll([...since, ...other])
+      changed()
+      return running
+    })
+  return recalled
 }
 
 export const runningQuizzes = () => running
 export const useRunningQuizzes = () => useSyncExternalStore(subscribe, () => running)
 
 /** Sign-out: nothing of an attempt stays for the next student. */
-export async function forgetKept() {
+export function forgetAttempts(): Promise<void> {
   running = []
+  recalled = null
+  isRecalled = false
+  endedEarly.clear()
   unsaved.clear()
   changed()
-  const keys = await AsyncStorage.getAllKeys().catch(() => [])
-  await AsyncStorage.multiRemove(keys.filter((key) => key.startsWith(PREFIX))).catch(
-    () => undefined,
-  )
+  forgetting = AsyncStorage.getAllKeys()
+    .then((keys) => AsyncStorage.multiRemove(keys.filter((key) => key.startsWith(PREFIX))))
+    .catch(() => undefined)
+  return forgetting
 }

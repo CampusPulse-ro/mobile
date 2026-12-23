@@ -13,14 +13,6 @@ export interface Draft {
   order?: string[]
 }
 
-/** What a waiting answer was made on: the question as it was read then. */
-export interface Base {
-  sequenceCheck: number
-  savedAt: string | null
-  /** What Campus Virtual had. */
-  answer: Draft
-}
-
 /** The answer Campus Virtual has now. */
 export function draftOf({ input }: Question): Draft {
   switch (input?.kind) {
@@ -47,10 +39,15 @@ export function draftOf({ input }: Question): Draft {
   }
 }
 
-/** What the API takes for it: always the question's whole answer, with what it was read with. */
-export function answerOf(question: Question, draft: Draft): Answer {
+/**
+ * What the API takes for it: always the question's whole answer, with what it was read with.
+ * `typedAt`: when the student gave it, on the server's clock; the answer given last counts, wherever
+ * and however late it arrives. None: they didn't change it, so an essay's text is left as it is (its
+ * formatting isn't all shown here).
+ */
+export function answerOf(question: Question, draft: Draft, typedAt: string | null): Answer {
   const { slot, sequenceCheck, savedAt } = question
-  const base: Answer = { slot, sequenceCheck, savedAt }
+  const base: Answer = { slot, sequenceCheck, savedAt, ...(typedAt !== null && { typedAt }) }
   switch (question.input?.kind) {
     case 'oneChoice':
       return { ...base, choice: draft.choice ?? null }
@@ -59,7 +56,7 @@ export function answerOf(question: Question, draft: Draft): Answer {
     case 'text':
       return { ...base, text: draft.text ?? '', unit: draft.unit ?? null }
     case 'essay':
-      return { ...base, text: draft.text ?? '' }
+      return { ...base, text: typedAt === null ? null : (draft.text ?? '') }
     case 'matching':
     case 'gaps':
       return { ...base, parts: draft.parts ?? {} }
@@ -76,7 +73,7 @@ export const essayText = (question: Question, draft: Draft) =>
 
 /**
  * Whether two answers say the same: an essay by its words, since Moodle tidies its HTML, and no
- * text by the spaces around it, which Moodle drops while the student may still be typing.
+ * text or blank by the spaces around it, which Moodle drops while the student may still be typing.
  */
 export function sameAnswer(question: Question, a: Draft, b: Draft): boolean {
   if (question.input?.kind === 'essay')
@@ -87,56 +84,20 @@ export function sameAnswer(question: Question, a: Draft, b: Draft): boolean {
       sequenceCheck: _check,
       savedAt: _at,
       ...answer
-    } = answerOf(question, draft)
+    } = answerOf(question, draft, null)
     if (answer.parts)
       answer.parts = Object.fromEntries(
-        Object.entries(answer.parts as Record<string, string[]>).sort(([x], [y]) =>
-          x < y ? -1 : 1,
-        ),
+        Object.entries(answer.parts as Record<string, string[]>)
+          // A blank left empty, or never touched.
+          .map(([id, values]) => [id, values.map((v) => v.trim()).filter(Boolean)] as const)
+          .filter(([, values]) => values.length > 0)
+          .sort(([x], [y]) => (x < y ? -1 : 1)),
       ) as never
     if (answer.choices) answer.choices = [...answer.choices].sort()
     if (answer.text) answer.text = answer.text.trim()
     return JSON.stringify(answer)
   }
   return said(a) === said(b)
-}
-
-export const baseOf = (question: Question): Base => ({
-  sequenceCheck: question.sequenceCheck,
-  savedAt: question.savedAt,
-  answer: draftOf(question),
-})
-
-/**
- * What becomes of an answer that waits here when its question is read again (the web decides the
- * same way): `gone` (it can't be answered any more), `there` (Campus Virtual has it), `waits` (go on
- * from this read), `elsewhere` (somebody else's is newer: another device's, or a browser's).
- * Decided by what Campus Virtual had, not by the time alone: that moves from none to some when a
- * question is first read, with nothing saved.
- */
-export function standingOf(
-  question: Question,
-  { draft, base, sent = [] }: { draft: Draft; base?: Base; sent?: Draft[] },
-): 'gone' | 'there' | 'waits' | 'elsewhere' {
-  if (!question.input || question.input.readOnly) return 'gone'
-  const theirs = draftOf(question)
-  if (sameAnswer(question, theirs, draft)) return 'there'
-  if (base) {
-    // The same answer, saved again since: changed there and back, so it's newer all the same.
-    const again =
-      base.savedAt !== null &&
-      question.savedAt !== null &&
-      Date.parse(question.savedAt) > Date.parse(base.savedAt)
-    if (
-      question.sequenceCheck === base.sequenceCheck &&
-      sameAnswer(question, theirs, base.answer) &&
-      !again
-    )
-      return 'waits'
-  }
-  if (sent.some((mine) => sameAnswer(question, theirs, mine))) return 'waits'
-  if (!base && question.state === 'notAnswered') return 'waits'
-  return 'elsewhere'
 }
 
 /** Whether it says anything (the question map's "answered"). */

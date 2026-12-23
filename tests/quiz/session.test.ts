@@ -5,22 +5,10 @@
 import { onlineManager } from '@tanstack/react-query'
 import { beforeEach, describe, expect, test } from 'bun:test'
 
-import {
-  forgetKept,
-  recallRunning,
-  runningQuizzes,
-  type UnsavedAnswers,
-} from '../../src/quiz/attempt/kept'
-import {
-  dropSessions,
-  openSession,
-  resumeSession,
-  sendKept,
-  sessionOf,
-  type AttemptSession,
-} from '../../src/quiz/attempt/session'
-import { pass, resetTime, settle } from '../clock'
-import { appState, storage } from '../setup'
+import type { UnsavedAnswers } from '../../src/quiz/attempt/kept'
+import type { AttemptSession } from '../../src/quiz/attempt/session'
+import { correctClock, pass, realNow, resetTime, settle } from '../clock'
+import { appState, storage } from './phone'
 import * as server from './server'
 import {
   calls,
@@ -33,6 +21,13 @@ import {
   slowAnswers,
 } from './server'
 
+const { forgetAttempts, recallRunning, runningQuizzes } =
+  await import('../../src/quiz/attempt/kept')
+const { dropSessions, foundOver, openSession, resumeSession, sendKept, sessionOf } =
+  await import('../../src/quiz/attempt/session')
+
+const { steady } = await import('../../src/quiz/attempt/time')
+
 const MINUTE = 60_000
 /** A request takes 50 ms here; long enough for a few of them. */
 const MOMENT = 700
@@ -42,16 +37,17 @@ async function open(settings: Parameters<typeof openQuiz>[0] = {}): Promise<Atte
   return start()
 }
 async function start(cmid = 1) {
+  const askedAt = steady()
   const started = server.startAttempt(cmid, null, true)
   await pass(cv.takes)
-  const session = await openSession(server.theQuiz(cmid), (await started).page as never)
+  const session = (await openSession(server.theQuiz(cmid), (await started).page as never, askedAt))!
   await pass(MOMENT)
   return session
 }
 const type = (session: AttemptSession, slot: number, text: string) =>
   session.setDraft(slot, { text })
 /** Lets the time pass until the attempt has only this much left. */
-const untilLeft = (ms: number) => pass(cv.endsAt! - Date.now() - ms)
+const untilLeft = (ms: number) => pass(cv.endsAt! - realNow() - ms)
 const shown = (session: AttemptSession, slot: number) => session.state.drafts.get(slot)?.text
 const online = async (on: boolean) => {
   onlineManager.setOnline(on)
@@ -62,7 +58,7 @@ async function restart() {
   await pass(1000)
   dropSessions()
   const kept = new Map(storage)
-  await forgetKept()
+  await forgetAttempts()
   for (const [key, value] of kept) storage.set(key, value)
   await recallRunning()
   const stop = sendKept()
@@ -88,9 +84,11 @@ async function submit(session: AttemptSession) {
 beforeEach(async () => {
   onlineManager.setOnline(true)
   dropSessions()
-  await forgetKept()
+  await forgetAttempts()
   storage.clear()
   resetTime()
+  // The app's start.
+  await recallRunning()
 })
 
 describe('saving', () => {
@@ -218,15 +216,6 @@ describe('an answer that was changed elsewhere', () => {
     stop()
   })
 
-  test('is not overwritten by one from an older version, which has no base', async () => {
-    openQuiz()
-    elsewhere(1, 'theirs')
-    storage.set('campuspulse.quiz.waiting.7', JSON.stringify({ 1: { draft: { text: 'mine' } } }))
-    const session = await start()
-    expect(shown(session, 1)).toBe('theirs')
-    expect(cv.questions[1].text).toBe('theirs')
-  })
-
   test('there and back again is newer all the same', async () => {
     const session = await open()
     type(session, 1, 'true')
@@ -286,7 +275,7 @@ describe('an answer that was changed elsewhere', () => {
     await pass(3000 + MOMENT)
     elsewhere(1, 'theirs')
     void session.flag(1, true)
-    await pass(3000 + MOMENT)
+    await pass(MINUTE)
     expect(cv.questions[1].text).toBe('theirs')
     expect(session.state.changedElsewhere).toBe(true)
   })
@@ -334,7 +323,7 @@ describe("an essay's files", () => {
     await pass(3000 + MOMENT)
     expect(cv.questions[2].text).toBe('two')
     // Nor is it handed in without them.
-    expect(await submit(session)).toBeNull()
+    expect(await submit(session)).toBe('uploading')
   })
 })
 
@@ -420,10 +409,10 @@ describe('a sequential quiz', () => {
 describe('handing in', () => {
   test('needs the last question on screen for a moment: a double tap is no answer', async () => {
     const session = await open()
-    expect(await session.finish()).toBeNull()
+    expect(await session.finish()).toBe('notYet')
     session.askFinish()
     await pass(200)
-    expect(await session.finish()).toBeNull()
+    expect(await session.finish()).toBe('notYet')
     expect(calls('finish').length).toBe(0)
   })
 
@@ -433,7 +422,7 @@ describe('handing in', () => {
     await pass(1000)
     const pressed = Promise.all([session.finish(), session.finish()])
     await pass(MOMENT)
-    expect(await pressed).toEqual(['done', null])
+    expect(await pressed).toEqual(['done', 'notYet'])
     expect(calls('finish').length).toBe(1)
   })
 
@@ -512,12 +501,14 @@ describe('when the time runs out', () => {
     const before = server.log.length
     appState('background')
     appState('active')
-    void session.goTo(1)
+    const refused = [session.goTo(1), session.check(1)].map((job) =>
+      job.catch((error: Error) => error.name),
+    )
     void session.goTo(0)
     void session.refresh()
-    void session.check(1)
     void session.flag(1, true)
     await pass(20_000)
+    expect(await Promise.all(refused)).toEqual(['Closing', 'Closing'])
     expect(new Set(server.log.slice(before).map((entry) => entry.call))).toEqual(
       new Set(['finish']),
     )
@@ -728,7 +719,11 @@ describe('coming back', () => {
     type(second, 2, 'two')
     await pass(3000 + MOMENT)
     expect([cv.questions[1].text, cv.questions[2].text]).toEqual(['one', 'two'])
-    expect(runningQuizzes().map((quiz) => quiz.cmid)).toEqual([1, 2])
+    expect(
+      runningQuizzes()
+        .map((quiz) => quiz.cmid)
+        .sort(),
+    ).toEqual([1, 2])
     expect(sessionOf(1)).toBe(first)
   })
 
@@ -738,7 +733,7 @@ describe('coming back', () => {
     type(session, 1, 'mine')
     await pass(3500)
     dropSessions()
-    await forgetKept()
+    await forgetAttempts()
     await pass(5000)
     expect([...storage.keys()]).toEqual([])
     expect(runningQuizzes()).toEqual([])
@@ -750,3 +745,515 @@ async function resumeAndPass() {
   await pass(2000)
   return resumed
 }
+
+/** What the API refused because the attempt could only be handed in: the app should know by itself. */
+const refusals = () => server.log.filter((entry) => entry.got === 'hand-in').length
+const caught = (job: Promise<unknown>) => job.catch((error: Error) => error.name)
+const essay = async (session: AttemptSession, slot = 1) => {
+  cv.questions[slot].kind = 'essay'
+  void session.refresh()
+  await pass(MOMENT)
+}
+const upload = (session: AttemptSession, name = 'photo.jpg') =>
+  caught(session.attach(1, [], [{ name } as never]))
+/** Android ends the app at once, and the student opens it again. */
+async function reopen() {
+  dropSessions()
+  const kept = new Map(storage)
+  await forgetAttempts()
+  for (const [key, value] of kept) storage.set(key, value)
+  return sendKept()
+}
+
+describe('seconds before the end', () => {
+  const taps: [string, (session: AttemptSession) => Promise<unknown>][] = [
+    ['Finish', (session) => session.summary()],
+    ['a page that was not read yet', (session) => session.goTo(1)],
+    ['a flag', (session) => session.flag(1, true)],
+    ['leaving the screen', (session) => session.flush()],
+    ['a check', (session) => session.check(1)],
+    ['the app comes back', async () => (appState('background'), appState('active'))],
+  ]
+  for (const overdue of ['autoAbandon', 'autoSubmit'] as const)
+    for (const [name, tap] of taps)
+      test(`${name}: the last answers and the attempt count (${overdue})`, async () => {
+        const session = await open({ overdue, limit: MINUTE, takes: 1500 })
+        await untilLeft(4000)
+        type(session, 1, 'late')
+        await untilLeft(1000)
+        void caught(tap(session))
+        await pass(20_000)
+        expect(cv.state).toBe('finished')
+        expect(cv.questions[1].text).toBe('late')
+        expect(session.state.unsaved).toEqual([])
+        expect(refusals()).toBe(0)
+      })
+
+  test('the next page of a sequential quiz: its answers go with the hand-in', async () => {
+    const session = await open({ overdue: 'autoAbandon', limit: MINUTE, sequential: true })
+    await untilLeft(4000)
+    type(session, 1, 'late')
+    await untilLeft(500)
+    expect(await caught(session.moveOn(0))).toBe('Closing')
+    await pass(20_000)
+    expect(cv.state).toBe('finished')
+    expect(cv.questions[1].text).toBe('late')
+  })
+
+  test('slow answers make it earlier', async () => {
+    const session = await open({ overdue: 'autoAbandon', limit: 5 * MINUTE, takes: 12_000 })
+    await untilLeft(11_000)
+    expect(await caught(session.goTo(1))).toBe('Closing')
+    await pass(MINUTE)
+    expect(cv.state).toBe('finished')
+    expect(refusals()).toBe(0)
+  })
+
+  test('only the API knows that it is that late: the same', async () => {
+    const session = await open({ overdue: 'autoAbandon', limit: 5 * MINUTE })
+    // The teacher closes the quiz earlier.
+    cv.endsAt = realNow() + 6000
+    type(session, 1, 'last')
+    expect(await caught(Promise.all([session.goTo(1), pass(MOMENT)]))).toBe('Closing')
+    await pass(20_000)
+    expect(cv.state).toBe('finished')
+    expect(cv.questions[1].text).toBe('last')
+  })
+})
+
+describe('the clock', () => {
+  for (const overdue of ['autoAbandon', 'autoSubmit'] as const)
+    test(`an answer that took 25 s says nothing about the time left (${overdue})`, async () => {
+      const session = await open({ overdue, limit: 2 * MINUTE })
+      await untilLeft(70_000)
+      slowAnswers.save = 25_000
+      type(session, 1, 'a')
+      await pass(30_000)
+      slowAnswers.save = 0
+      expect(Math.abs(session.left - (cv.endsAt! - realNow()))).toBeLessThan(100)
+      await untilLeft(2000)
+      type(session, 1, 'ab')
+      await pass(MINUTE)
+      expect(cv.state).toBe('finished')
+      expect(cv.questions[1].text).toBe('ab')
+    })
+
+  test("the phone's clock is corrected past the end: the student goes on", async () => {
+    const session = await open({ limit: 30 * MINUTE })
+    correctClock(60 * MINUTE)
+    type(session, 1, 'typed')
+    await pass(5000)
+    expect(cv.questions[1].text).toBe('typed')
+    expect(session.state.timeUp).toBeNull()
+    appState('background')
+    appState('active')
+    await pass(5000)
+    expect(session.state.timeUp).toBeNull()
+  })
+
+  test("the phone's clock is set back: Next still works", async () => {
+    const session = await open({ sequential: true })
+    await pass(1000)
+    correctClock(-60 * MINUTE)
+    const moved = session.moveOn(0)
+    await pass(MOMENT)
+    expect(await moved).toBe(true)
+  })
+
+  test('the phone slept: its time went on', async () => {
+    const session = await open({ limit: 30 * MINUTE })
+    appState('background')
+    // What `performance.now` doesn't count while the phone sleeps.
+    const { now } = performance
+    const stood = now()
+    performance.now = () => stood
+    await pass(10 * MINUTE)
+    performance.now = () => now() - 10 * MINUTE
+    appState('active')
+    expect(Math.abs(session.left - (cv.endsAt! - realNow()))).toBeLessThan(1000)
+  })
+})
+
+describe('after the app was closed', () => {
+  test('an attempt with everything saved is handed in on time all the same', async () => {
+    const session = await open({ overdue: 'autoAbandon', limit: 5 * MINUTE })
+    type(session, 1, 'saved')
+    await pass(5000)
+    const stop = await reopen()
+    await untilLeft(-MINUTE + 5000)
+    server.expire()
+    expect(cv.state).toBe('finished')
+    stop()
+  })
+
+  test('opened within the minute after the end: handed in, nothing reads it first', async () => {
+    const session = await open({ overdue: 'autoAbandon', limit: MINUTE })
+    type(session, 1, 'saved')
+    await pass(5000)
+    dropSessions()
+    await untilLeft(-20_000)
+    const stop = await reopen()
+    // The countdown's notification, tapped at the same moment.
+    const resumed = resumeSession(1, null)
+    await pass(5000)
+    expect(await resumed).toBe(false)
+    expect(cv.state).toBe('finished')
+    expect(cv.questions[1].text).toBe('saved')
+    expect(runningQuizzes()).toEqual([])
+    stop()
+  })
+
+  test('opened in its last seconds: handed in once they are over, with what waited', async () => {
+    const session = await open({ overdue: 'autoAbandon', limit: MINUTE })
+    await online(false)
+    type(session, 1, 'offline')
+    await pass(1000)
+    dropSessions()
+    await untilLeft(7000)
+    await online(true)
+    const stop = await reopen()
+    await pass(12_000)
+    expect(cv.state).toBe('finished')
+    expect(cv.questions[1].text).toBe('offline')
+    expect(unsaved()).toEqual([])
+    stop()
+  })
+
+  test('two quizzes, one opened from a link before the phone has read what it kept', async () => {
+    const first = await open()
+    await start(2)
+    await online(false)
+    type(first, 1, 'first quiz')
+    await pass(1000)
+    dropSessions()
+    const kept = new Map(storage)
+    await forgetAttempts()
+    for (const [key, value] of kept) storage.set(key, value)
+    await online(true)
+    const resumed = resumeSession(2, null)
+    const stop = sendKept()
+    await pass(5000)
+    expect(await resumed).toBe(true)
+    expect(new Set(runningQuizzes().map((quiz) => quiz.cmid))).toEqual(new Set([1, 2]))
+    expect(cv.questions[1].text).toBe('first quiz')
+    stop()
+  })
+
+  test("a copy of the quiz from before the attempt doesn't say that it is over", async () => {
+    const session = await open()
+    await online(false)
+    type(session, 1, 'offline')
+    await pass(1000)
+    const stop = await reopen()
+    await foundOver({ ...(server.theQuiz() as object), attempts: [] } as never)
+    expect(unsaved()).toEqual([])
+    await online(true)
+    await pass(MOMENT)
+    expect(cv.questions[1].text).toBe('offline')
+    stop()
+  })
+
+  test('answers lost twice in one attempt are all kept to read', async () => {
+    const session = await open({ sequential: true })
+    await online(false)
+    type(session, 1, 'on page 1')
+    await pass(1000)
+    cv.current = 1
+    let stop = await reopen()
+    await online(true)
+    await pass(MOMENT)
+    expect(unsaved().map((one) => one.text)).toEqual(['on page 1'])
+    stop()
+    await online(false)
+    type(sessionOf(1)!, 2, 'on page 2')
+    await pass(1000)
+    cv.current = 2
+    stop = await reopen()
+    await online(true)
+    await pass(MOMENT)
+    expect(unsaved().map((one) => one.text)).toEqual(['on page 1', 'on page 2'])
+    stop()
+  })
+
+  test('signed out while an attempt is being resumed: nothing of it comes back', async () => {
+    const session = await open()
+    await online(false)
+    type(session, 1, 'mine')
+    await pass(1000)
+    await online(true)
+    const stop = await reopen()
+    await pass(70)
+    dropSessions()
+    stop()
+    await forgetAttempts()
+    await pass(5000)
+    expect(sessionOf(1)).toBeNull()
+    expect(runningQuizzes()).toEqual([])
+    expect([...storage.keys()]).toEqual([])
+  })
+})
+
+describe('the answer given last counts', () => {
+  test('a save of ours without an answer, a newer one from the laptop, then the end', async () => {
+    const session = await open({ limit: 5 * MINUTE })
+    await untilLeft(40_000)
+    loseRequests.save = 1
+    type(session, 1, 'older, on the phone')
+    await pass(3100)
+    await online(false)
+    await pass(5000)
+    elsewhere(1, 'newer, on the laptop')
+    await untilLeft(-5000)
+    await online(true)
+    await pass(5000)
+    expect(cv.questions[1].text).toBe('newer, on the laptop')
+    expect(session.state.unsaved.map((one) => one.text)).toEqual(['older, on the phone'])
+  })
+
+  test('typed on after a save without an answer, and opened again after the end', async () => {
+    const session = await open({ limit: MINUTE })
+    await untilLeft(20_000)
+    loseAnswers.save = 1
+    type(session, 1, 'a')
+    await pass(3100)
+    await online(false)
+    type(session, 1, 'ab, all of it')
+    await pass(1000)
+    dropSessions()
+    await untilLeft(-20_000)
+    await online(true)
+    const stop = await reopen()
+    await pass(5000)
+    expect(cv.questions[1].text).toBe('ab, all of it')
+    expect(unsaved()).toEqual([])
+    stop()
+  })
+
+  test('typed while an upload was on its way, whose answer is lost', async () => {
+    const session = await open()
+    await essay(session)
+    type(session, 1, 'First.')
+    await pass(3000 + MOMENT)
+    makeSlow('attach', 20_000)
+    loseAnswers.attach = 1
+    void upload(session)
+    await pass(2000)
+    type(session, 1, 'First. Second.')
+    await pass(30_000)
+    expect(shown(session, 1)).toBe('First. Second.')
+    expect(cv.questions[1]).toMatchObject({ text: 'First. Second.', files: ['photo.jpg'] })
+    expect(session.state.changedElsewhere).toBe(false)
+    expect(session.state.unsaved).toEqual([])
+  })
+
+  test('the same, and another answer on that page is saved first', async () => {
+    const session = await open({ pages: [[1, 2]] })
+    await essay(session)
+    type(session, 1, 'First.')
+    await pass(3000 + MOMENT)
+    slowAnswers.attach = 5000
+    void upload(session)
+    await pass(500)
+    type(session, 1, 'First. Second.')
+    type(session, 2, 'two')
+    await pass(20_000)
+    expect(cv.questions[1]).toMatchObject({ text: 'First. Second.', files: ['photo.jpg'] })
+    expect(session.state.changedElsewhere).toBe(false)
+  })
+
+  test('the same, and the app is closed meanwhile', async () => {
+    const session = await open()
+    await essay(session)
+    type(session, 1, 'First.')
+    await pass(3000 + MOMENT)
+    makeSlow('attach', 5000)
+    void upload(session)
+    await pass(2000)
+    type(session, 1, 'First. Second.')
+    await pass(1000)
+    dropSessions()
+    await pass(5000)
+    const stop = await reopen()
+    await pass(3000)
+    expect(cv.questions[1]).toMatchObject({ text: 'First. Second.', files: ['photo.jpg'] })
+    expect(sessionOf(1)!.state.changedElsewhere).toBe(false)
+    expect(unsaved()).toEqual([])
+    stop()
+  })
+})
+
+describe('what Campus Virtual did not confirm is not called saved', () => {
+  test('the attempt moved on elsewhere: the answer that never got in is named', async () => {
+    const session = await open({ sequential: true })
+    loseRequests.save = 1
+    type(session, 1, 'typed on the phone')
+    await pass(3000 + MOMENT)
+    cv.current = 1
+    const moved = session.moveOn(0)
+    await pass(MOMENT)
+    expect(await moved).toBe(true)
+    expect(session.state.page).toBe(1)
+    expect(cv.questions[1].text).toBe('')
+    expect(unsaved().map((one) => one.text)).toEqual(['typed on the phone'])
+  })
+
+  test('a move whose answer was lost was made: its answers are in, also after coming back', async () => {
+    const session = await open({ sequential: true })
+    type(session, 1, 'one')
+    await pass(1000)
+    loseAnswers.move = 1
+    loseRequests.read = 1
+    void caught(session.moveOn(0))
+    await pass(2000)
+    void session.refresh()
+    await pass(MOMENT)
+    expect(session.state.page).toBe(1)
+    expect(cv.questions[1].text).toBe('one')
+    expect(session.state.unsaved).toEqual([])
+  })
+
+  test('the same after a restart', async () => {
+    const session = await open({ sequential: true })
+    type(session, 1, 'one')
+    await pass(1000)
+    loseAnswers.move = 1
+    loseRequests.read = 1
+    void caught(session.moveOn(0))
+    await pass(2000)
+    const stop = await reopen()
+    await pass(3000)
+    expect(cv.questions[1].text).toBe('one')
+    expect(unsaved()).toEqual([])
+    stop()
+  })
+
+  test('an API that says nothing about the answers: they may be missing', async () => {
+    const session = await open({ limit: MINUTE })
+    await untilLeft(5000)
+    type(session, 1, 'late')
+    server.saysNoLeftOut()
+    await pass(10_000)
+    expect(cv.state).toBe('finished')
+    expect(unsaved().map((one) => one.text)).toEqual(['late'])
+  })
+})
+
+describe('files at the end', () => {
+  test('still on their way: named, on the result and on the card', async () => {
+    const session = await open({ limit: MINUTE })
+    await essay(session)
+    await untilLeft(30_000)
+    makeSlow('attach', 2 * MINUTE)
+    void upload(session)
+    await pass(5 * MINUTE)
+    expect(cv.state).toBe('finished')
+    expect(cv.questions[1].files).toEqual([])
+    const missing = [{ slot: 1, number: '1', text: null, files: ['photo.jpg'] }]
+    expect(session.state.unsaved).toEqual(missing)
+    expect(unsaved()).toEqual(missing)
+  })
+
+  test('arrived in the last seconds: they go in with the hand-in, and so does the text', async () => {
+    const session = await open({ limit: MINUTE })
+    await essay(session)
+    await untilLeft(30_000)
+    makeSlow('attach', 25_000)
+    void upload(session)
+    await untilLeft(3000)
+    type(session, 1, 'typed meanwhile')
+    await pass(20_000)
+    expect(cv.questions[1]).toMatchObject({ text: 'typed meanwhile', files: ['photo.jpg'] })
+    expect(session.state.unsaved).toEqual([])
+  })
+
+  test('arriving just after the end: waited for', async () => {
+    const session = await open({ limit: MINUTE })
+    await essay(session)
+    await untilLeft(30_000)
+    makeSlow('attach', 32_000)
+    void upload(session)
+    await pass(MINUTE)
+    expect(cv.state).toBe('finished')
+    expect(cv.questions[1].files).toEqual(['photo.jpg'])
+    expect(session.state.unsaved).toEqual([])
+  })
+
+  test('the app was closed while they were on their way: what is missing is said', async () => {
+    const session = await open()
+    await essay(session)
+    loseRequests.attach = 1
+    makeSlow('attach', 5000)
+    void upload(session)
+    await pass(1000)
+    const stop = await reopen()
+    // Nothing waits and it has no end: the student opens it.
+    void resumeSession(1, null)
+    await pass(MOMENT)
+    expect(sessionOf(1)!.state.unsaved[0]?.files).toEqual(['photo.jpg'])
+    // Added again: nothing is missing.
+    makeSlow('attach', 50)
+    loseRequests.attach = 0
+    void upload(sessionOf(1)!)
+    await pass(MOMENT)
+    expect(cv.questions[1].files).toEqual(['photo.jpg'])
+    expect(unsaved()).toEqual([])
+    stop()
+  })
+
+  test('Finish pressed while the text is still being saved: Submit says that they are coming', async () => {
+    const session = await open()
+    await essay(session)
+    type(session, 1, 'text')
+    makeSlow('save', 3000)
+    makeSlow('attach', MINUTE)
+    void upload(session)
+    expect(session.state.uploading.has(1)).toBe(true)
+    await pass(5000)
+    expect(await submit(session)).toBe('uploading')
+    expect(cv.state).toBe('inProgress')
+  })
+})
+
+describe('blanks', () => {
+  const blank = (value: string) => ({ parts: { sub1: [value] } })
+  const open1 = async () => {
+    const session = await open()
+    cv.questions[1].kind = 'gaps'
+    void session.refresh()
+    await pass(MOMENT)
+    return session
+  }
+  test('a space at the end stays while typing goes on', async () => {
+    const session = await open1()
+    makeSlow('save', 1000)
+    session.setDraft(1, blank('red '))
+    await pass(3300)
+    session.setDraft(1, blank('red fox'))
+    await pass(1000)
+    expect(session.state.drafts.get(1)).toEqual(blank('red fox'))
+    await pass(10_000)
+    expect(cv.questions[1].text).toBe('red fox')
+    expect(session.state.changedElsewhere).toBe(false)
+  })
+
+  test('it stays in the field after the save too, and Check works at once', async () => {
+    const session = await open1()
+    session.setDraft(1, blank('red '))
+    await pass(4000)
+    expect(session.state.drafts.get(1)).toEqual(blank('red '))
+    void session.check(1)
+    await pass(MOMENT)
+    expect(calls('check').length).toBe(1)
+  })
+})
+
+test("an essay on the page that wasn't changed stays as it is there", async () => {
+  const session = await open({ sequential: true })
+  await essay(session)
+  cv.questions[1].text = '<table>…</table>'
+  await pass(1000)
+  void session.moveOn(0)
+  await pass(MOMENT)
+  expect(cv.current).toBe(1)
+  expect(cv.questions[1].text).toBe('<table>…</table>')
+})

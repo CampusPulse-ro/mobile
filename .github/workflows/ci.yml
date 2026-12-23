@@ -45,8 +45,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run typecheck
 
-      # What can lose a student's work, without a phone: quiz attempts against the API's rules in
-      # memory and in virtual time (tests/).
+      # What can lose a student's work, without a phone, against the API's rules in memory (tests/).
       - name: Tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun test

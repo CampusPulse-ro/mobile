@@ -6,7 +6,7 @@ import { ApiError, mayHaveHappened } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import type { PickedFile } from '@/campusVirtual/api'
 
-import { quizKey, type Quiz } from '../api'
+import { quizKey, takenHere, type Quiz, type QuizAttempt } from '../api'
 import {
   checkQuestion,
   finishAttempt,
@@ -21,6 +21,7 @@ import {
   saveAttachments,
   startAttempt,
   tryAgain,
+  type Answer,
   type AttemptInfo,
   type AttemptPage,
   type AttemptSummary,
@@ -28,45 +29,59 @@ import {
   type Finished,
   type Question,
 } from './api'
-import {
-  answerOf,
-  baseOf,
-  draftOf,
-  isAnswered,
-  saidIn,
-  sameAnswer,
-  standingOf,
-  type Base,
-  type Draft,
-} from './draft'
+import { answerOf, draftOf, isAnswered, saidIn, sameAnswer, type Draft } from './draft'
 import {
   keepUnsaved,
   keepWaiting,
+  mergeSaid,
   notRunning,
+  readUnsaved,
   readWaiting,
+  recallRunning,
   runningQuizzes,
   setRunning,
   type KeptAnswer,
   type RunningQuiz,
   type SaidAnswer,
 } from './kept'
+import { ServerClock, steady } from './time'
 
 /** Saved this long after the last change, and every minute while something waits. */
 const SAVE_AFTER = 3000
 const SAVE_EVERY = 60_000
 /**
- * The last save before the end, and none starts after it: a save reads the attempt, and a read once
- * the time has passed ends it on Campus Virtual before the last answers are in. What is typed after
- * it goes with the end itself.
+ * From this long before its end an attempt can only be handed in: whatever else reaches Campus
+ * Virtual after the end would end it without its last answers, or for nothing at all. The API
+ * refuses from the same moment (`campus-virtual-quiz-hand-in`); here it is as much earlier as the
+ * slowest answer took, up to a limit. What is typed after it goes with the hand-in.
  */
-const LAST_SAVE = 10_000
-/** At the end, a save that is still on its way gets this long to arrive first. */
+const HAND_IN = 8000
+const HAND_IN_AT_MOST = 30_000
+/** The last save, this long before that. */
+const LAST_SAVE = 2000
+/** At the end, a save and an essay's files that are still on their way get this long to arrive. */
 const SAVE_ARRIVES = 1000
+const FILES_ARRIVE = 5000
+/** The API lets an attempt end this much early, by its own clock. */
+const EARLY = 5000
 /** A final button counts only once it has been on screen this long: a double tap isn't an answer. */
 export const STEADY = 500
 
 const CHANGED = 'campus-virtual-quiz-changed'
+const ONLY_HAND_IN = 'campus-virtual-quiz-hand-in'
+const WRITTEN = 'campus-virtual-written'
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/** Not done: the attempt ends any moment now, and what the student answered goes with its hand-in. */
+export class Closing extends Error {
+  constructor(
+    /** For an essay's files: the API has them, and they go in with it. */
+    readonly filesKept = false,
+  ) {
+    super('the attempt can only be handed in')
+    this.name = 'Closing'
+  }
+}
 
 export interface AttemptState {
   attempt: AttemptInfo
@@ -77,13 +92,11 @@ export interface AttemptState {
   /** The pages read so far: their slots, and the page after each. */
   pages: ReadonlyMap<number, { slots: number[]; next: number | null }>
   drafts: ReadonlyMap<number, Draft>
-  /** Changed here, not on Campus Virtual yet. */
+  /** Changed here, not known to be on Campus Virtual yet. */
   waiting: ReadonlySet<number>
   /** Of those, the ones Campus Virtual doesn't take: not sent again until the student changes them. */
   refused: ReadonlySet<number>
   save: { kind: 'saved'; at: number | null } | { kind: 'saving' | 'offline' | 'failed' }
-  /** The server's clock minus this phone's: the attempt is timed by the server's. */
-  offset: number
   /** An answer was changed somewhere else, and that one is shown now. */
   changedElsewhere: boolean
   /** The student's own answers that a newer one from elsewhere replaced: theirs to use again. */
@@ -95,7 +108,7 @@ export interface AttemptState {
    * no internet to ask.
    */
   timeUp: 'ending' | 'auto' | 'grace' | 'abandon' | 'offline' | null
-  /** Answers that may not have got in before the time ran out. */
+  /** Answers and files that didn't get in, or may not have. */
   unsaved: SaidAnswer[]
   /** It is over, here or elsewhere. */
   ended: Finished | null
@@ -107,33 +120,44 @@ const pageOf = (read: AttemptPage) => ({
 })
 const without = (from: ReadonlySet<number>, ...slots: number[]) =>
   new Set([...from].filter((slot) => !slots.includes(slot)))
+/** Answers as they were sent: one that changed since isn't among them any more. */
+type Sent = ReadonlyMap<number, Draft>
 
 /**
  * An attempt in progress (`mobile-d/05` §5.1; the web's `useAttempt`), outside any screen: the
  * student can go elsewhere in the app, and it goes on saving and ends on time. Tested in
- * `tests/quiz/session.test.ts`.
+ * `tests/quiz/session.test.ts`; how it ends is agreed with the API (CampusPulse-ro/api#146).
  *
  * - Answers are saved 3 s after a change, on a page change, when the app goes to the background and
- *   every minute while any waits. What waits is kept on the phone too, with what it was based on.
- * - An answer that is newer elsewhere is never overwritten: it is shown, and the student's own is
- *   put aside for them (`standingOf`). One Campus Virtual doesn't take holds up no other.
+ *   every minute while any waits. What waits is kept on the phone too.
+ * - Every answer carries when the student gave it. The API decides by that which one is the last;
+ *   one given later somewhere else is shown, and the student's own is put aside for them. One
+ *   Campus Virtual doesn't take holds up no other.
  * - What can't be undone (the next page of a sequential quiz, handing in) happens once, whatever is
  *   pressed twice.
- * - The server's clock times it. At the end the last answers go with the end itself, and whatever
- *   may not have got in is said, and kept to read.
+ * - The server's clock times it. Near the end every request but the hand-in stops (`ask`): the last
+ *   answers go with that, and whatever may not have got in is said, and kept to read.
  * - Writes go one after the other, but an essay's files, which can take minutes, hold nothing up.
  */
 export class AttemptSession {
   state: AttemptState
+  readonly clock: ServerClock
   private listeners = new Set<() => void>()
   /** The writes, one after the other. */
   private last: Promise<unknown> = Promise.resolve()
-  /** What Campus Virtual had when a waiting answer was begun. */
-  private bases = new Map<number, Base>()
-  /** What was sent for a question without hearing back, oldest first. */
-  private sent = new Map<number, Draft[]>()
-  /** Kept answers in words, of questions that aren't read yet. */
+  /** When the answers that wait were given, on the server's clock. */
+  private typedAt = new Map<number, string>()
+  /** Kept answers of questions that aren't read yet: in words, and as they are sent. */
   private keptSaid = new Map<number, SaidAnswer>()
+  private keptAnswers = new Map<number, Answer>()
+  /** The answers that went with a move to another page, while it isn't known whether it was made. */
+  private went: { to: number; sent: Sent } | null = null
+  /** Essays' files that aren't known to be in: their names, and those that the API has. */
+  private files = new Map<number, string[]>()
+  private filesKept = new Set<number>()
+  private uploads = new Set<Promise<void>>()
+  /** The slowest answer so far. */
+  private slowest = 0
   /** How many answers were replaced by newer ones from elsewhere. */
   private replaced = 0
   private saveTimer: ReturnType<typeof setTimeout> | undefined
@@ -154,18 +178,25 @@ export class AttemptSession {
     readonly quiz: Quiz,
     start: AttemptPage,
     kept: Record<number, KeptAnswer>,
+    unsaved: SaidAnswer[],
+    /** When the attempt was asked for (`steady`). */
+    askedAt: number,
   ) {
     const drafts = new Map<number, Draft>()
     const aside = new Map<number, Draft>()
-    for (const [key, { draft, base, sent, said, aside: mine }] of Object.entries(kept)) {
+    for (const [key, one] of Object.entries(kept)) {
       const slot = Number(key)
-      if (mine) aside.set(slot, mine)
-      if (!draft) continue
-      drafts.set(slot, draft)
-      if (base) this.bases.set(slot, base)
-      if (sent) this.sent.set(slot, sent)
-      if (said) this.keptSaid.set(slot, said)
+      if (one.aside) aside.set(slot, one.aside)
+      if (one.said) this.keptSaid.set(slot, one.said)
+      if (one.files) this.files.set(slot, one.files)
+      if (one.filesKept) this.filesKept.add(slot)
+      if (!one.draft || (one.wentTo !== undefined && one.wentTo === start.page)) continue
+      drafts.set(slot, one.draft)
+      if (one.typedAt) this.typedAt.set(slot, one.typedAt)
+      if (one.answer) this.keptAnswers.set(slot, one.answer)
     }
+    this.clock = new ServerClock(start.attempt.serverTime, askedAt)
+    this.slowest = steady() - askedAt
     this.state = {
       attempt: start.attempt,
       page: start.page,
@@ -176,24 +207,25 @@ export class AttemptSession {
       waiting: new Set(drafts.keys()),
       refused: new Set(),
       save: { kind: 'saved', at: null },
-      offset: Date.parse(start.attempt.serverTime) - Date.now(),
       changedElsewhere: false,
       aside,
       uploading: new Set(),
       timeUp: null,
-      unsaved: [],
+      unsaved,
       ended: null,
     }
     this.every = setInterval(() => {
       if (this.state.waiting.size > 0) void this.flush()
     }, SAVE_EVERY)
     const app = AppState.addEventListener('change', (next) => {
-      if (next === 'active') this.watchClock()
-      else {
+      if (next === 'active') {
+        this.watchClock()
+        this.tellRunning()
+      } else {
         clearTimeout(this.keepTimer)
         void this.keepNow()
       }
-      void this.flush(next !== 'active')
+      void this.flush()
     })
     this.stops = [
       () => app.remove(),
@@ -256,8 +288,8 @@ export class AttemptSession {
   }
 
   /** How long until it ends, by the server's clock. */
-  private get left() {
-    return this.endsAt === null ? Infinity : this.endsAt - (Date.now() + this.state.offset)
+  get left() {
+    return this.endsAt === null ? Infinity : this.endsAt - this.clock.now()
   }
 
   /** Its time ran out, and it can only be handed in as it is. */
@@ -265,9 +297,47 @@ export class AttemptSession {
     return this.state.attempt.state === 'overdue'
   }
 
-  /** From the end on nothing but the end itself goes to Campus Virtual: a read would end it first. */
+  /** Its time is up, or it is over: nothing can be answered any more. */
   private get over() {
     return this.disposed || this.state.ended !== null || this.ending || this.left <= 0
+  }
+
+  private get handInFrom() {
+    return Math.min(HAND_IN_AT_MOST, Math.max(HAND_IN, this.slowest))
+  }
+
+  /** The end is seconds away, or was: only the hand-in goes to Campus Virtual now. */
+  get closing() {
+    return this.over || this.left <= this.handInFrom
+  }
+
+  /**
+   * Every request that looks at the attempt goes through here, the hand-in alone doesn't: near the
+   * end nothing is sent (`Closing`). When only the API knows that it is that late, it says so.
+   */
+  private async ask<T extends { attempt: AttemptInfo }>(
+    request: () => Promise<T>,
+    { withFiles = false } = {},
+  ): Promise<T> {
+    if (this.closing) throw new Closing()
+    const askedAt = steady()
+    try {
+      const answer = await request()
+      this.clock.heard(answer.attempt.serverTime, askedAt)
+      // How long files take says nothing about the rest.
+      if (!withFiles) this.slowest = Math.max(this.slowest, steady() - askedAt)
+      return answer
+    } catch (error) {
+      const { type, endsAt, filesKept } = problemOf(error)
+      if (type !== ONLY_HAND_IN) throw error
+      if (endsAt) {
+        const at = Date.parse(endsAt)
+        this.clock.atLeast(at - HAND_IN)
+        if (Math.abs(at - (this.endsAt ?? 0)) > 1000) await this.isOver()
+        this.watchClock()
+      }
+      throw new Closing(filesKept)
+    }
   }
 
   private watchClock() {
@@ -277,19 +347,20 @@ export class AttemptSession {
     if (this.disposed || this.state.ended || this.ending || left > 2_147_000_000) return
     if (left <= 0 && (this.state.timeUp === 'offline' || this.state.timeUp === 'abandon')) return
     this.endTimer = setTimeout(() => void this.outOfTime(), Math.max(0, left))
-    if (this.state.attempt.state === 'inProgress' && left > LAST_SAVE)
-      this.lastSaveTimer = setTimeout(() => void this.flush(), left - LAST_SAVE)
+    const save = left - this.handInFrom - LAST_SAVE
+    if (!this.inGrace && save > 0) this.lastSaveTimer = setTimeout(() => void this.flush(), save)
   }
 
   /**
    * Time's up: locked, then ended as the quiz says (handed in, a grace period, or not counted), with
    * the answers that waited: Campus Virtual takes them for a minute after the end, unless something
-   * reads the attempt first. It goes on trying for as long as there is a connection; asked again
+   * looks at the attempt first. It goes on trying for as long as there is a connection; asked again
    * after a lost answer, it says how it ended. When the teacher gave more time meanwhile, the
    * student goes on.
    */
   private async outOfTime() {
     if (this.ending || this.disposed || this.state.ended) return
+    if (this.left > 0) return this.watchClock()
     if (this.inGrace) {
       // The grace period ran out too.
       this.set({ timeUp: 'abandon' })
@@ -300,6 +371,7 @@ export class AttemptSession {
     clearTimeout(this.saveTimer)
     this.set({ timeUp: 'ending' })
     await Promise.race([this.last, wait(SAVE_ARRIVES)])
+    await this.filesArrive()
     /** An answer was refused: the attempt ends without them. */
     let bare = false
     for (let tries = 0; !this.disposed && !this.state.ended; tries++) {
@@ -309,33 +381,24 @@ export class AttemptSession {
       }
       let pause = Math.min(15_000, 1000 * 2 ** tries)
       const slots = bare ? [] : this.sendable(true)
+      const sent = this.sending(slots)
       try {
         const finished = await this.send(slots, { confirm: false, timeUp: true })
         if (this.disposed) break
         if (finished.state === 'overdue') {
-          this.arrived(slots, finished)
-          await this.startGrace()
-          break
-        }
-        if (finished.state !== 'inProgress') {
-          this.end(finished, slots)
-          break
-        }
-        // The answers are in, but by Campus Virtual's clock its time isn't up yet.
-        this.arrived(slots, finished)
-        pause = 1000
+          this.arrived(sent, finished)
+          this.startGrace(finished.quiz)
+        } else this.end(finished, sent)
+        break
       } catch (error) {
-        const { refusal } = problemOf(error)
-        if (refusal === 'overdue') {
-          await this.startGrace()
-          break
-        }
+        const { refusal, endsAt } = problemOf(error)
         if (refusal === 'timeNotUp') {
-          // The end has moved, or its grace period began already.
-          await this.readCurrent().catch(() => null)
-          if (this.inGrace || this.left > 1000) break
+          // By Campus Virtual's clock it goes on, or the teacher gave more time.
+          if (endsAt) this.goesOnUntil(endsAt)
+          else await this.isOver()
+          if (this.inGrace || this.left > 0) break
           pause = 1000
-        } else if (refusal === 'notInProgress') {
+        } else if (refusal === 'overdue' || refusal === 'notInProgress') {
           if (await this.isOver()) break
         } else if (error instanceof ApiError && [400, 409, 422].includes(error.status)) {
           if (!bare) pause = 0
@@ -350,26 +413,33 @@ export class AttemptSession {
     if (this.state.timeUp !== 'offline') this.watchClock()
   }
 
-  /** In its grace period no answer can change any more: it can only be handed in. */
-  private async startGrace() {
-    const { attempt } = this.state
-    const grace = (this.quiz.rules.graceSeconds ?? 0) * 1000
-    const graceEndsAt =
-      attempt.graceEndsAt ??
-      (attempt.endsAt && new Date(Date.parse(attempt.endsAt) + grace).toISOString())
-    this.take({ ...attempt, state: 'overdue', graceEndsAt, serverTime: this.serverTime() }, [])
-    // Read again: Campus Virtual says exactly when the grace period ends.
-    await this.readCurrent().catch(() => null)
+  /** An essay's files on their way get a moment: the API keeps those that have arrived. */
+  private async filesArrive() {
+    if (this.uploads.size > 0)
+      await Promise.race([Promise.all([...this.uploads]), wait(FILES_ARRIVE)])
   }
 
-  private serverTime() {
-    return new Date(Date.now() + this.state.offset).toISOString()
+  private goesOnUntil(endsAt: string) {
+    this.clock.atMost(Date.parse(endsAt) - EARLY)
+    this.take({ ...this.state.attempt, endsAt }, [])
+  }
+
+  /** In its grace period no answer can change any more: it can only be handed in. */
+  private startGrace(quiz: Quiz) {
+    const { attempt } = this.state
+    const listed = quiz.attempts.find((a) => a.id === this.id)
+    const grace = (this.quiz.rules.graceSeconds ?? 0) * 1000
+    const graceEndsAt =
+      (listed?.state === 'overdue' ? listed.endsAt : null) ??
+      attempt.graceEndsAt ??
+      (attempt.endsAt && new Date(Date.parse(attempt.endsAt) + grace).toISOString())
+    this.take({ ...attempt, state: 'overdue', graceEndsAt }, [])
   }
 
   /** Says there is an attempt to come back to, until it is over. */
   private tellRunning() {
     if (this.disposed) return
-    const { attempt, ended, timeUp, offset, page, waiting } = this.state
+    const { attempt, ended, timeUp, page, waiting } = this.state
     const runs = attempt.state === 'inProgress' || attempt.state === 'overdue'
     if (!runs || ended || timeUp === 'abandon') return notRunning(this.cmid)
     setRunning({
@@ -377,7 +447,8 @@ export class AttemptSession {
       attemptId: attempt.id,
       name: this.quiz.name,
       page,
-      endsAt: this.endsAt === null ? null : this.endsAt - offset,
+      // To the second: each answer moves the clocks by a few milliseconds.
+      endsAt: this.endsAt === null ? null : Math.round((Date.now() + this.left) / 1000) * 1000,
       timed: attempt.timed || attempt.state === 'overdue',
       waiting: waiting.size,
     })
@@ -386,11 +457,17 @@ export class AttemptSession {
   // --- what is known ---
 
   /**
-   * Takes what Campus Virtual answered. An answer that waits here goes on from it, unless there is a
-   * newer one from elsewhere (`standingOf`). Any other stays as the student typed it (Moodle tidies
-   * an essay's spaces and tags) while it says the same. `replace`: shown as they are there now.
+   * Takes what Campus Virtual answered. An answer that waits here goes on waiting: when it is sent,
+   * the API knows which was given last. `newer`: the answers for which it said that another one was;
+   * that one is shown, and the student's own put aside, unless they changed it again since. Any
+   * other stays as the student typed it (Moodle tidies an essay's spaces and tags) while it says the
+   * same. `replace`: shown as they are there now.
    */
-  private take(info: AttemptInfo, read: Question[], replace: Iterable<number> = []) {
+  private take(
+    info: AttemptInfo,
+    read: Question[],
+    { newer, replace = [] }: { newer?: Sent; replace?: number[] } = {},
+  ) {
     // The answer to an earlier read can come after the end.
     if (this.disposed || this.state.ended) return
     const questions = new Map(this.state.questions)
@@ -399,57 +476,34 @@ export class AttemptSession {
     const refused = new Set(this.state.refused)
     const aside = new Map(this.state.aside)
     const gone: SaidAnswer[] = []
-    const over = new Set(replace)
     let { changedElsewhere } = this.state
-    const settled = (slot: number) => {
-      waiting.delete(slot)
-      refused.delete(slot)
-      this.bases.delete(slot)
-      this.sent.delete(slot)
-    }
     for (const q of read) {
       const { slot } = q
       questions.set(slot, q)
+      this.keptAnswers.delete(slot)
+      if (!this.state.uploading.has(slot)) gone.push(...this.missingFiles(q))
       const mine = drafts.get(slot)
       const theirs = draftOf(q)
-      if (!mine || over.has(slot)) {
-        drafts.set(slot, theirs)
-        settled(slot)
-        continue
-      }
+      const same = mine !== undefined && sameAnswer(q, mine, theirs)
       if (!waiting.has(slot)) {
-        if (!sameAnswer(q, mine, theirs)) drafts.set(slot, theirs)
+        if (!same || replace.includes(slot)) drafts.set(slot, theirs)
         continue
       }
-      const sent = this.sent.get(slot) ?? []
-      const standing = standingOf(q, { draft: mine, base: this.bases.get(slot), sent })
-      if (standing === 'waits') {
-        this.bases.set(slot, baseOf(q))
-        // What was sent before the one that is there now can't arrive any more.
-        const arrived = sent.map((one) => sameAnswer(q, theirs, one)).lastIndexOf(true)
-        this.sent.set(slot, sent.slice(arrived + 1))
-        continue
-      }
-      settled(slot)
-      if (standing === 'there') continue
+      const closed = !q.input || q.input.readOnly
+      const elsewhere = newer?.get(slot) === mine
+      if (!same && !closed && !elsewhere && !replace.includes(slot)) continue
+      waiting.delete(slot)
+      refused.delete(slot)
+      this.typedAt.delete(slot)
+      if (same) continue
       drafts.set(slot, theirs)
-      if (sameAnswer(q, mine, theirs)) continue
       changedElsewhere = true
       this.replaced++
-      if (standing === 'elsewhere' && isAnswered(q, mine)) aside.set(slot, mine)
       // It can't be answered any more: the student's own stays to be read.
-      if (standing === 'gone') gone.push(this.said(q, mine))
+      if (closed) gone.push(this.said(q, mine!))
+      else if (isAnswered(q, mine!)) aside.set(slot, mine!)
     }
-    this.set({
-      attempt: info,
-      offset: Date.parse(info.serverTime) - Date.now(),
-      questions,
-      drafts,
-      waiting,
-      refused,
-      aside,
-      changedElsewhere,
-    })
+    this.set({ attempt: info, questions, drafts, waiting, refused, aside, changedElsewhere })
     this.lose(gone)
     const { left } = this
     if (info.state === 'overdue') {
@@ -461,47 +515,76 @@ export class AttemptSession {
     this.tellRunning()
   }
 
+  /** Files that were on their way when the app was closed: the ones this essay doesn't have. */
+  private missingFiles(q: Question): SaidAnswer[] {
+    const names = this.files.get(q.slot)
+    if (!names) return []
+    this.files.delete(q.slot)
+    const there = (q.input?.essay?.files ?? []).map((file) => file.name)
+    const files = names.filter((name) => !there.includes(name))
+    return files.length > 0 ? [{ slot: q.slot, number: q.number, text: null, files }] : []
+  }
+
+  /** The page the attempt is on; a sequential quiz's earlier ones are closed. */
   private takePage(read: AttemptPage) {
+    const moved = read.attempt.sequential && read.page !== this.state.page
+    if (moved) {
+      // The move that had no answer was made, and its answers with it.
+      if (this.went?.to === read.page) this.saved(this.went.sent)
+      this.went = null
+    }
     this.take(read.attempt, read.questions)
-    if (this.state.ended) return
-    if (read.page !== this.state.page) this.shownAt = Date.now()
+    if (this.disposed || this.state.ended) return
+    if (read.page !== this.state.page) this.shownAt = steady()
     this.set({
       page: read.page,
       nextPage: read.nextPage,
       pages: new Map(this.state.pages).set(read.page, pageOf(read)),
     })
+    if (moved) this.giveUpClosedPages()
     this.tellRunning()
   }
 
-  private takeBehind(read: AttemptPage) {
-    this.take(read.attempt, read.questions)
+  private takeBehind(read: AttemptPage, newer?: Sent) {
+    this.take(read.attempt, read.questions, { newer })
     this.set({ pages: new Map(this.state.pages).set(read.page, pageOf(read)) })
+  }
+
+  /** Answers of pages that a sequential quiz doesn't go back to. */
+  private giveUpClosedPages() {
+    const { waiting, questions, page } = this.state
+    this.giveUp([...waiting].filter((slot) => questions.get(slot)?.page !== page))
   }
 
   /** The attempt where it is now, on its own page (a sequential quiz's may have moved). */
   private async readCurrent(): Promise<AttemptPage> {
-    const read = await readPage(this.cmid, this.id, null)
+    const read = await this.ask(() => readPage(this.cmid, this.id, null))
     if (read.attempt.sequential && read.questions.length > 0) this.takePage(read)
     else this.take(read.attempt, read.questions)
     return read
   }
 
   /**
-   * After a write was refused or got no answer: how the attempt stands. It may be over (handed in
-   * elsewhere, or by Campus Virtual itself), or in its grace period. Says whether answering is over.
+   * How the attempt stands, by the quiz's own page: reading that ends nothing. It may be over (handed
+   * in elsewhere, or by Campus Virtual itself), in its grace period, or have more time. Says whether
+   * answering is over.
    */
   private async isOver(): Promise<boolean> {
     const quiz = await readQuiz(this.cmid).catch(() => null)
-    const attempt = quiz?.attempts.find((a) => a.id === this.id)
-    if (!quiz || !attempt || this.disposed) return false
-    if (attempt.state === 'finished' || attempt.state === 'abandoned') {
+    const listed = quiz?.attempts.find((a) => a.id === this.id)
+    if (!quiz || !listed || this.disposed || this.state.ended) return this.state.ended !== null
+    if (listed.state === 'finished' || listed.state === 'abandoned') {
       keepQuiz(quiz)
-      this.end({ attemptId: this.id, state: attempt.state, quiz, leftOut: [] }, [])
+      this.end({ attemptId: this.id, state: listed.state, quiz, leftOut: [] }, new Map())
       return true
     }
-    if (attempt.state !== 'overdue') return false
-    if (!this.inGrace) await this.startGrace()
-    return true
+    if (listed.state === 'overdue') {
+      this.startGrace(quiz)
+      return true
+    }
+    if (listed.endsAt && listed.endsAt !== this.state.attempt.endsAt)
+      this.take({ ...this.state.attempt, endsAt: listed.endsAt }, [])
+    return false
   }
 
   private said(q: Question, draft: Draft): SaidAnswer {
@@ -519,47 +602,61 @@ export class AttemptSession {
           ? this.said(q, drafts.get(slot) ?? {})
           : (this.keptSaid.get(slot) ?? { slot, number: null, text: '' })
       })
-    for (const slot of slots) {
-      this.bases.delete(slot)
-      this.sent.delete(slot)
-    }
+    for (const slot of slots) this.typedAt.delete(slot)
     this.set({ waiting: without(waiting, ...slots), refused: without(refused, ...slots) })
     this.lose(lost)
   }
 
   private lose(lost: SaidAnswer[]) {
     if (lost.length === 0 || this.disposed) return
-    const unsaved = [
-      ...this.state.unsaved.filter((one) => !lost.some((other) => other.slot === one.slot)),
-      ...lost,
-    ].sort((a, b) => a.slot - b.slot)
+    this.keepLost(mergeSaid(this.state.unsaved, lost))
+  }
+
+  private keepLost(unsaved: SaidAnswer[]) {
     this.set({ unsaved })
-    void keepUnsaved(this.cmid, { attemptId: this.id, answers: unsaved })
+    void keepUnsaved(
+      this.cmid,
+      unsaved.length > 0 ? { attemptId: this.id, answers: unsaved } : null,
+    )
   }
 
-  /** These answers went with a write that was answered; `leftOut` says which of them aren't in. */
-  private arrived(slots: number[], { leftOut }: Pick<Finished, 'leftOut'>) {
-    // An API from before `leftOut` doesn't say.
-    this.giveUp(slots.filter((slot) => leftOut?.includes(slot)))
-    this.settle(slots)
-  }
-
-  private settle(slots: number[]) {
-    for (const slot of slots) {
-      this.bases.delete(slot)
-      this.sent.delete(slot)
-    }
-    const { waiting, refused } = this.state
+  /** These answers are in, but one that was changed again since goes on waiting. */
+  private saved(sent: Sent) {
+    const { drafts, waiting, refused } = this.state
+    const slots = [...sent]
+      .filter(([slot, draft]) => drafts.get(slot) === draft)
+      .map(([slot]) => slot)
+    for (const slot of slots) this.typedAt.delete(slot)
     this.set({ waiting: without(waiting, ...slots), refused: without(refused, ...slots) })
   }
 
-  /** It is over. `slots`: the answers that went with the end; any other that waited didn't get in. */
-  private end(finished: Finished, slots: number[]) {
-    if (this.disposed) return
+  private sending = (slots: number[]): Sent =>
+    new Map(slots.map((slot) => [slot, this.state.drafts.get(slot)!]))
+
+  /**
+   * These answers went with a hand-in that was answered. `leftOut` says which of them aren't in; an
+   * API that doesn't say it doesn't know.
+   */
+  private arrived(sent: Sent, { leftOut }: Pick<Finished, 'leftOut'>) {
+    this.giveUp([...sent.keys()].filter((slot) => !leftOut || leftOut.includes(slot)))
+    this.saved(sent)
+    for (const [slot, files] of this.files) {
+      if (this.filesKept.has(slot) && leftOut && !leftOut.includes(slot)) continue
+      const known = this.state.unsaved.find((one) => one.slot === slot)
+      const number = this.state.questions.get(slot)?.number ?? this.keptSaid.get(slot)?.number
+      this.lose([{ slot, number: number ?? null, text: known?.text ?? null, files }])
+    }
+    this.files.clear()
+    this.filesKept.clear()
+  }
+
+  /** It is over. `sent`: the answers that went with the end; any other that waits didn't get in. */
+  private end(finished: Finished, sent: Sent) {
+    if (this.disposed || this.state.ended) return
     clearTimeout(this.saveTimer)
     clearTimeout(this.lastSaveTimer)
     clearTimeout(this.endTimer)
-    this.arrived(slots, finished)
+    this.arrived(sent, finished)
     this.giveUp([...this.state.waiting])
     this.set({
       attempt: { ...this.state.attempt, state: finished.state },
@@ -573,31 +670,37 @@ export class AttemptSession {
 
   // --- saving ---
 
-  /** On the phone: what waits, with what it was based on, and what was put aside. */
+  /** On the phone: what waits and when it was given, files on their way, and what was put aside. */
   private keepNow(): Promise<void> {
     if (this.disposed) return Promise.resolve()
-    const { waiting, drafts, questions, aside } = this.state
+    const { waiting, drafts, questions, aside, ended } = this.state
     const kept: Record<number, KeptAnswer> = {}
     for (const slot of waiting) {
       const draft = drafts.get(slot) ?? {}
+      const typedAt = this.typedAt.get(slot)
       const q = questions.get(slot)
       kept[slot] = {
         draft,
-        base: this.bases.get(slot),
-        sent: this.sent.get(slot),
-        answer: q && answerOf(q, draft),
+        typedAt,
+        answer: q ? answerOf(q, draft, typedAt ?? null) : this.keptAnswers.get(slot),
         said: q ? this.said(q, draft) : this.keptSaid.get(slot),
+        ...(this.went?.sent.get(slot) === draft && { wentTo: this.went.to }),
       }
     }
     for (const [slot, mine] of aside) kept[slot] = { ...kept[slot], aside: mine }
+    if (!ended)
+      for (const [slot, files] of this.files) {
+        const q = questions.get(slot)
+        const said = q ? this.said(q, drafts.get(slot) ?? {}) : this.keptSaid.get(slot)
+        kept[slot] = { said, ...kept[slot], files, filesKept: this.filesKept.has(slot) }
+      }
     this.tellRunning()
     return keepWaiting(this.id, kept)
   }
 
   setDraft(slot: number, draft: Draft) {
-    if (this.over || this.state.attempt.state !== 'inProgress') return
-    const question = this.state.questions.get(slot)
-    if (question && !this.state.waiting.has(slot)) this.bases.set(slot, baseOf(question))
+    if (this.over || this.inGrace) return
+    this.typedAt.set(slot, new Date(this.clock.now()).toISOString())
     this.set({
       drafts: new Map(this.state.drafts).set(slot, draft),
       waiting: new Set(this.state.waiting).add(slot),
@@ -610,8 +713,8 @@ export class AttemptSession {
 
   private saveSoon() {
     clearTimeout(this.saveTimer)
-    // Later than this it goes with the end itself.
-    if (this.left > LAST_SAVE + SAVE_AFTER)
+    // Later than this it goes with the last save, or with the end itself.
+    if (this.left > this.handInFrom + LAST_SAVE + SAVE_AFTER)
       this.saveTimer = setTimeout(() => void this.flush(), SAVE_AFTER)
   }
 
@@ -627,44 +730,54 @@ export class AttemptSession {
 
   dismissChanged = () => this.set({ changedElsewhere: false })
 
-  /** The answers that wait and can go now; at the end also an essay's whose files are on their way. */
+  /**
+   * The answers that wait and can go now. At the end also an essay's whose files are on their way,
+   * and those of pages that weren't read again since the app was closed, as they were kept.
+   */
   private sendable(atTheEnd = false): number[] {
-    const { waiting, refused, uploading, questions, attempt, page } = this.state
-    if (attempt.state !== 'inProgress') return []
+    const { waiting, refused, uploading, questions, page } = this.state
+    if (this.inGrace) return []
     return [...waiting].filter((slot) => {
       const q = questions.get(slot)
+      if (!q) return atTheEnd && !this.state.attempt.sequential && this.keptAnswers.has(slot)
       return (
-        q &&
         !refused.has(slot) &&
         (atTheEnd || !uploading.has(slot)) &&
-        (!attempt.sequential || q.page === page)
+        (!this.state.attempt.sequential || q.page === page)
       )
     })
   }
 
-  private answers = (slots: number[]) =>
-    slots.map((slot) =>
-      answerOf(this.state.questions.get(slot)!, this.state.drafts.get(slot) ?? {}),
-    )
+  private answers = (slots: number[]): Answer[] =>
+    slots.map((slot) => {
+      const q = this.state.questions.get(slot)
+      // A page handed in takes every answer on it: the ones that don't wait are as they were.
+      const typedAt = this.state.waiting.has(slot) ? (this.typedAt.get(slot) ?? null) : null
+      return q
+        ? answerOf(q, this.state.drafts.get(slot) ?? {}, typedAt)
+        : this.keptAnswers.get(slot)!
+    })
 
-  /** Sends what waits. `now`: in the last seconds too, when the end may not come with this app open. */
-  flush = (now = false): Promise<void> => this.queue(() => this.save(now))
+  /** Sends what waits. */
+  flush = (): Promise<void> => this.queue(() => this.save())
 
-  private async save(now = true): Promise<void> {
-    if (this.over || this.state.attempt.state !== 'inProgress') return
-    if (!now && this.left < LAST_SAVE - SAVE_ARRIVES) return
+  private async save(): Promise<void> {
+    // Too late: it is kept on the phone, and goes with the hand-in.
+    if (this.closing || this.inGrace) return
     if ([...this.state.waiting].every((slot) => this.state.refused.has(slot))) {
       // Nothing is left to save: also when what waited was handed in with its page.
       if (this.state.save.kind !== 'saved') this.set({ save: { kind: 'saved', at: Date.now() } })
       return
     }
     if (!onlineManager.isOnline()) return this.set({ save: { kind: 'offline' } })
+    const { save } = this.state
     this.set({ save: { kind: 'saving' } })
     try {
       await this.readKept()
       await this.put(this.sendable())
       this.set({ save: { kind: 'saved', at: Date.now() } })
     } catch (error) {
+      if (error instanceof Closing) return this.set({ save })
       if (!mayHaveHappened(error) && (await this.isOver())) return
       this.set({ save: { kind: onlineManager.isOnline() ? 'failed' : 'offline' } })
     }
@@ -675,44 +788,33 @@ export class AttemptSession {
    * has to be read before its answer can be sent. A sequential quiz's earlier pages are closed.
    */
   private async readKept() {
-    const { attempt, page } = this.state
+    if (this.state.attempt.sequential) return this.giveUpClosedPages()
     const unread = () => [...this.state.waiting].filter((slot) => !this.state.questions.has(slot))
-    if (attempt.sequential)
-      return this.giveUp(
-        [...this.state.waiting].filter((slot) => this.state.questions.get(slot)?.page !== page),
-      )
     if (unread().length === 0) return
-    const { questions } = await readSummary(this.cmid, this.id)
+    const { questions } = await this.ask(() => readSummary(this.cmid, this.id))
     const slots = unread()
     const pages = new Set(questions.filter((q) => slots.includes(q.slot)).map((q) => q.page))
-    for (const at of pages) this.takeBehind(await readPage(this.cmid, this.id, at))
+    for (const at of pages) this.takeBehind(await this.ask(() => readPage(this.cmid, this.id, at)))
   }
 
   /** Saves these answers. One that isn't taken is marked, and the others go without it. */
   private async put(slots: number[], again = true): Promise<void> {
     if (slots.length === 0) return
-    const { drafts } = this.state
-    const sending = new Map(slots.map((slot) => [slot, drafts.get(slot) ?? {}]))
-    // Kept before it goes: found there after a restart, it is ours.
-    for (const [slot, draft] of sending)
-      this.sent.set(slot, [...(this.sent.get(slot) ?? []), draft])
-    await this.keepNow()
+    const sent = this.sending(slots)
     let update: AttemptUpdate
     try {
-      update = await saveAnswers(this.cmid, this.id, this.answers(slots))
+      update = await this.ask(() => saveAnswers(this.cmid, this.id, this.answers(slots)))
     } catch (error) {
-      if (mayHaveHappened(error)) throw error
-      // Refused: it isn't there.
-      for (const [slot, draft] of sending)
-        this.sent.set(
-          slot,
-          (this.sent.get(slot) ?? []).filter((one) => one !== draft),
-        )
       const { type, refusal, slots: named } = problemOf(error)
-      const still = () => this.sendable().filter((slot) => sending.has(slot))
+      if (type === WRITTEN) {
+        this.saved(sent)
+        return void this.keepNow()
+      }
+      if (error instanceof Closing || mayHaveHappened(error)) throw error
+      const still = () => this.sendable().filter((slot) => sent.has(slot))
       if (type === CHANGED) {
         if (!again) throw error
-        await this.readAgain(named.length > 0 ? named : slots)
+        await this.readAgain(named.length > 0 ? named : slots, sent)
         return this.put(still(), false)
       }
       const closed = refusal === 'questionClosed'
@@ -729,29 +831,18 @@ export class AttemptSession {
       return this.put(still(), again)
     }
     if (this.disposed || this.state.ended) return
-    // Only what didn't change again on its way is saved; that goes on from here.
-    this.set({
-      waiting: without(
-        this.state.waiting,
-        ...slots.filter((slot) => this.state.drafts.get(slot) === sending.get(slot)),
-      ),
-    })
+    this.saved(sent)
     this.take(update.attempt, update.questions)
-    for (const slot of slots) {
-      this.sent.delete(slot)
-      if (!this.state.waiting.has(slot)) this.bases.delete(slot)
-    }
     await this.keepNow()
   }
 
-  /** Reads these questions' pages again (none named: of all that wait). */
-  private async readAgain(slots: number[]) {
-    const { questions, waiting } = this.state
-    const pages = new Set(
-      (slots.length > 0 ? slots : [...waiting]).map((slot) => questions.get(slot)?.page),
-    )
+  /** Reads these questions' pages again; `newer`: of these answers, the ones named were outdated. */
+  private async readAgain(slots: number[], newer?: Sent) {
+    const outdated = newer && new Map([...newer].filter(([slot]) => slots.includes(slot)))
+    const pages = new Set(slots.map((slot) => this.state.questions.get(slot)?.page))
     for (const page of pages)
-      if (page !== undefined) this.takeBehind(await readPage(this.cmid, this.id, page))
+      if (page !== undefined)
+        this.takeBehind(await this.ask(() => readPage(this.cmid, this.id, page)), outdated)
     await this.keepNow()
   }
 
@@ -769,12 +860,11 @@ export class AttemptSession {
       this.tellRunning()
       return void this.refresh()
     }
-    if (this.over) return
     void this.flush()
     try {
-      this.takePage(await readPage(this.cmid, this.id, page))
+      this.takePage(await this.ask(() => readPage(this.cmid, this.id, page)))
     } catch (error) {
-      if (mayHaveHappened(error) || !(await this.isOver())) throw error
+      if (error instanceof Closing || mayHaveHappened(error) || !(await this.isOver())) throw error
     }
   }
 
@@ -782,13 +872,12 @@ export class AttemptSession {
   refresh = () => {
     const { page } = this.state
     return this.queue(async () => {
-      await this.save(false)
-      if (this.over || this.left < LAST_SAVE || !onlineManager.isOnline()) return
-      if (this.state.attempt.sequential || this.state.attempt.state !== 'inProgress')
-        await this.readCurrent()
-      else this.takeBehind(await readPage(this.cmid, this.id, page))
+      await this.save()
+      if (this.closing || !onlineManager.isOnline()) return
+      if (this.state.attempt.sequential || this.inGrace) await this.readCurrent()
+      else this.takeBehind(await this.ask(() => readPage(this.cmid, this.id, page)))
     }).catch(async (error: unknown) => {
-      if (!mayHaveHappened(error)) await this.isOver()
+      if (!(error instanceof Closing) && !mayHaveHappened(error)) await this.isOver()
     })
   }
 
@@ -798,7 +887,7 @@ export class AttemptSession {
    * taken, which the student sees first.
    */
   moveOn = async (from: number): Promise<boolean> => {
-    if (this.moving || from !== this.state.page || Date.now() - this.shownAt < STEADY) return false
+    if (this.moving || from !== this.state.page || steady() - this.shownAt < STEADY) return false
     this.moving = true
     try {
       return await this.queue(() => this.next())
@@ -809,18 +898,29 @@ export class AttemptSession {
 
   private async next(again = true): Promise<boolean> {
     const { page, nextPage, pages, questions, refused } = this.state
-    if (nextPage === null || this.over) return false
+    if (nextPage === null) return false
     const slots = (pages.get(page)?.slots ?? []).filter((slot) => {
       const input = questions.get(slot)?.input
       return input && !input.readOnly && !refused.has(slot)
     })
+    /** One before this had no answer: it may have been made. */
+    const before = this.went
+    const went = { to: nextPage, sent: this.sending(slots) }
+    if (!this.closing) {
+      this.went = went
+      // Before it goes: found on the next page after a restart, they are in.
+      await this.keepNow()
+    }
     try {
-      const read = await moveForward(this.cmid, this.id, nextPage, this.answers(slots))
-      this.movedTo(read, slots)
-      return true
+      this.takePage(
+        await this.ask(() => moveForward(this.cmid, this.id, nextPage, this.answers(slots))),
+      )
     } catch (error) {
-      const { type, refusal } = problemOf(error)
-      const lost = mayHaveHappened(error)
+      const { type, refusal, slots: named } = problemOf(error)
+      const lost = !(error instanceof Closing) && mayHaveHappened(error)
+      // Refused: this one wasn't made.
+      if (!lost && this.went === went) this.went = before
+      if (error instanceof Closing) throw error
       if (!lost && type !== CHANGED && refusal !== 'notThisPage') {
         if (error instanceof ApiError && (error.status === 400 || refusal === 'questionClosed')) {
           // Saving finds out which answer isn't taken, and marks it.
@@ -829,30 +929,22 @@ export class AttemptSession {
         } else if (await this.isOver()) return false
         throw error
       }
-      // It may have moved all the same, or its answers went and the move didn't.
       const { replaced } = this
-      const now = await readPage(this.cmid, this.id, null).catch(() => null)
-      if (!now || this.disposed) throw error
-      if (now.page !== page && now.questions.length > 0) {
-        this.movedTo(now, slots)
-        return true
-      }
-      this.take(now.attempt, now.questions)
-      if (this.replaced > replaced || this.state.attempt.state !== 'inProgress') return false
+      if (type === CHANGED) await this.readAgain(named.length > 0 ? named : slots, went.sent)
+      // It may have moved all the same, or somewhere else: then its answers here didn't go.
+      else await this.readCurrent().catch(() => null)
+      if (this.state.page !== page) return this.movedOn()
+      if (this.replaced > replaced || this.inGrace || this.state.ended) return false
       if (lost || !again) throw error
       return this.next(false)
     }
+    return this.movedOn()
   }
 
-  /** The page before is closed; `slots`: its answers that went with it. */
-  private movedTo(read: AttemptPage, slots: number[]) {
-    this.settle(slots)
-    this.takePage(read)
-    this.giveUp(
-      [...this.state.waiting].filter((slot) => this.state.questions.get(slot)?.page !== read.page),
-    )
+  private movedOn() {
     this.set({ save: { kind: 'saved', at: Date.now() } })
     void this.keepNow()
+    return true
   }
 
   // --- one question ---
@@ -863,21 +955,23 @@ export class AttemptSession {
       const mine = this.state.drafts.get(slot)
       await this.save()
       const question = this.state.questions.get(slot)
-      if (!question || this.over || this.state.refused.has(slot)) return
+      if (this.closing) throw new Closing()
+      if (!question || this.state.refused.has(slot)) return
       // A newer answer from elsewhere came with the save: the student sees that one first.
       if (this.state.drafts.get(slot) !== mine) return
       try {
-        const update = await write(question)
-        this.take(update.attempt, update.questions, [slot])
+        const update = await this.ask(() => write(question))
+        this.take(update.attempt, update.questions, { replace: [slot] })
         void this.keepNow()
       } catch (error) {
         const { type } = problemOf(error)
+        if (error instanceof Closing) throw error
         if (type !== CHANGED && !mayHaveHappened(error)) {
           if (await this.isOver()) return
           throw error
         }
         // It may be done, or changed elsewhere: shown as it is now, and nothing is said to be done.
-        await this.readAgain([slot]).catch(() => {
+        await this.readAgain([slot], mine && new Map([[slot, mine]])).catch(() => {
           throw error
         })
         if (type === CHANGED) this.set({ changedElsewhere: true })
@@ -888,45 +982,86 @@ export class AttemptSession {
   }
 
   check = (slot: number) =>
-    this.about(slot, (q) =>
-      checkQuestion(this.cmid, this.id, answerOf(q, this.state.drafts.get(slot) ?? {})),
-    )
+    this.about(slot, () => checkQuestion(this.cmid, this.id, this.checked(slot)))
+  private checked(slot: number) {
+    const [answer] = this.answers([slot])
+    return answer!
+  }
 
   tryAgain = (slot: number) =>
     this.about(slot, (q) => tryAgain(this.cmid, this.id, slot, q.sequenceCheck))
 
   /**
    * An essay's files: exactly `keep` and the new `files`. They can take minutes, so everything else
-   * goes on meanwhile; the essay's own text waits for them, and goes on from what they come back with.
+   * goes on meanwhile; the essay's own text waits for them. Files that don't get in are named
+   * (`unsaved`).
    */
-  attach = async (slot: number, keep: string[], files: PickedFile[]) => {
-    if (this.over || this.state.uploading.has(slot)) return
+  attach = async (slot: number, keep: string[], files: PickedFile[]): Promise<void> => {
+    if (this.over || this.inGrace || this.state.uploading.has(slot)) return
+    this.set({ uploading: new Set(this.state.uploading).add(slot) })
+    if (files.length > 0)
+      this.files.set(
+        slot,
+        files.map((file) => file.name),
+      )
+    const job = this.upload(slot, keep, files)
+    const settled = job.catch(() => undefined)
+    this.uploads.add(settled)
+    try {
+      await job
+    } finally {
+      this.uploads.delete(settled)
+      this.set({ uploading: without(this.state.uploading, slot) })
+      void this.keepNow()
+      if (this.state.waiting.has(slot)) this.saveSoon()
+    }
+  }
+
+  private async upload(slot: number, keep: string[], files: PickedFile[]) {
     await this.flush()
     const question = this.state.questions.get(slot)
-    if (!question || this.over) return
+    if (!question) return
     const had = question.input?.essay?.files.length ?? 0
-    this.set({ uploading: new Set(this.state.uploading).add(slot) })
+    const { sequenceCheck } = question
+    await this.keepNow()
     try {
-      const { sequenceCheck } = question
-      const update = await saveAttachments(this.cmid, this.id, slot, { sequenceCheck, keep, files })
-      if (this.state.ended) return
-      // The text there is newer now, but it's ours: what is typed meanwhile goes on from it.
-      this.sent.set(slot, [...(this.sent.get(slot) ?? []), draftOf(question)])
+      const update = await this.ask(
+        () => saveAttachments(this.cmid, this.id, slot, { sequenceCheck, keep, files }),
+        { withFiles: true },
+      )
+      this.filesAreIn(slot)
       this.take(update.attempt, update.questions)
-      if (!this.state.waiting.has(slot)) this.sent.delete(slot)
     } catch (error) {
+      if (error instanceof Closing) {
+        if (error.filesKept) this.filesKept.add(slot)
+        // Else they don't get in any more: the hand-in says so.
+        else throw error
+        return
+      }
+      const { type } = problemOf(error)
+      if (type === WRITTEN) return this.filesAreIn(slot)
       if (this.over) throw error
-      if (problemOf(error).type !== CHANGED && !mayHaveHappened(error)) {
-        if (await this.isOver()) return
+      // The student hears of it now, and can add them again.
+      const failed = () => {
+        this.files.delete(slot)
         throw error
+      }
+      if (type !== CHANGED && !mayHaveHappened(error)) {
+        if (await this.isOver()) return
+        return failed()
       }
       await this.readAgain([slot]).catch(() => undefined)
       const now = this.state.questions.get(slot)?.input?.essay?.files.length ?? 0
-      if (now !== keep.length + files.length || now === had) throw error
-    } finally {
-      this.set({ uploading: without(this.state.uploading, slot) })
-      if (this.state.waiting.has(slot)) this.saveSoon()
+      if (now !== keep.length + files.length || now === had) return failed()
+      this.filesAreIn(slot)
     }
+  }
+
+  private filesAreIn(slot: number) {
+    this.files.delete(slot)
+    // Said to be missing earlier, and added again.
+    const unsaved = this.state.unsaved.filter((one) => one.slot !== slot || one.text !== null)
+    if (unsaved.length < this.state.unsaved.length) this.keepLost(unsaved)
   }
 
   /** Shown at once; Campus Virtual's answer settles it. */
@@ -937,11 +1072,12 @@ export class AttemptSession {
     }
     show(flagged)
     return this.queue(async () => {
-      if (this.over) return
       try {
-        const update = await flagQuestion(this.cmid, this.id, slot, flagged)
+        const update = await this.ask(() => flagQuestion(this.cmid, this.id, slot, flagged))
         this.take(update.attempt, update.questions)
       } catch (error) {
+        // Seconds before the end a flag is of no use to anyone any more.
+        if (error instanceof Closing) return
         show(!flagged)
         throw error
       }
@@ -950,35 +1086,39 @@ export class AttemptSession {
 
   // --- handing in ---
 
-  summary = (): Promise<AttemptSummary> =>
+  /** Every question and how it stands; null so near the end that only the hand-in is left. */
+  summary = (): Promise<AttemptSummary | null> =>
     this.queue(async () => {
       await this.save()
-      return readSummary(this.cmid, this.id)
+      return this.ask(() => readSummary(this.cmid, this.id))
+    }).catch((error: unknown) => {
+      if (error instanceof Closing) return null
+      throw error
     })
 
   private send(slots: number[], how: { confirm: boolean; timeUp: boolean }) {
-    const answers = this.answers(slots).map((answer) =>
-      // A save without an answer yet may be there already: newer than what this phone read, but ours.
-      how.timeUp && (this.sent.get(answer.slot)?.length ?? 0) > 0
-        ? { ...answer, savedAt: this.serverTime() }
-        : answer,
-    )
-    return finishAttempt(this.cmid, this.id, { ...how, answers })
+    const filesKept = [...this.filesKept]
+    return finishAttempt(this.cmid, this.id, {
+      ...how,
+      answers: this.answers(slots),
+      ...(filesKept.length > 0 && { filesKept }),
+    })
   }
 
   /** The last question before handing in is on screen: `finish` counts from a moment after this. */
   askFinish() {
-    this.askedAt = Date.now()
+    this.askedAt = steady()
   }
 
   /**
    * Hands it in, once: after its last question was on screen for a moment, so a double tap on the one
-   * before isn't an answer to it. `changed`: it stayed, because an answer was changed elsewhere and
-   * the student sees that one first. Null: not asked yet, or already on its way.
+   * before isn't an answer to it (`notYet`; also while it is on its way). `changed`: it stayed,
+   * because an answer was changed elsewhere and the student sees that one first. `uploading`: an
+   * essay's files aren't there yet, and would be missing.
    */
-  finish = async (): Promise<'done' | 'changed' | null> => {
-    if (this.finishing || this.askedAt === null || Date.now() - this.askedAt < STEADY) return null
-    if (this.state.uploading.size > 0) return null
+  finish = async (): Promise<'done' | 'changed' | 'uploading' | 'notYet'> => {
+    if (this.finishing || this.askedAt === null || steady() - this.askedAt < STEADY) return 'notYet'
+    if (this.state.uploading.size > 0 && !this.closing) return 'uploading'
     this.finishing = true
     this.askedAt = null
     try {
@@ -990,22 +1130,24 @@ export class AttemptSession {
 
   private async handIn(): Promise<'done' | 'changed'> {
     const { replaced } = this
-    /** So near the end that a read could end it first: as at the end itself, nothing reads it. */
-    const late = () => this.left < LAST_SAVE
     // Also finds out which answers aren't taken: they are left out.
-    if (!late()) await this.save()
+    await this.save()
     for (let tries = 0; ; tries++) {
       if (this.state.ended) return 'done'
       if (this.replaced > replaced) return 'changed'
-      const slots = this.sendable()
+      // So near the end that nothing may look at it first: as at the end itself.
+      const timeUp = this.closing
+      if (timeUp) await this.filesArrive()
+      const slots = this.sendable(timeUp)
+      const sent = this.sending(slots)
       try {
-        this.end(await this.send(slots, { confirm: true, timeUp: late() }), slots)
+        this.end(await this.send(slots, { confirm: true, timeUp }), sent)
         return 'done'
       } catch (error) {
         const { type, refusal, slots: named } = problemOf(error)
-        if (tries < 2 && type === CHANGED) await this.readAgain(named)
+        if (tries < 2 && type === CHANGED) await this.readAgain(named, sent).catch(() => undefined)
         // Answers can't change any more, but it can be handed in.
-        else if (tries < 2 && refusal === 'overdue') await this.startGrace()
+        else if (tries < 2 && refusal === 'overdue') await this.isOver()
         // Without an answer it may be in; asked again, it says so.
         else if (tries < 1 && mayHaveHappened(error)) await wait(1000)
         else if ((await this.isOver()) && this.state.ended) return 'done'
@@ -1019,6 +1161,8 @@ export class AttemptSession {
 
 const sessions = new Map<number, AttemptSession>()
 const watchers = new Set<() => void>()
+/** Changes when a student signs out: what was begun for them before that goes no further. */
+let student = {}
 function setSession(cmid: number, next: AttemptSession | null) {
   const before = sessions.get(cmid)
   if (before !== next) before?.dispose()
@@ -1027,118 +1171,212 @@ function setSession(cmid: number, next: AttemptSession | null) {
   for (const changed of watchers) changed()
 }
 
-/** Opens an attempt that was just started or continued, with the answers kept on this phone. */
-export async function openSession(quiz: Quiz, start: AttemptPage) {
-  const kept = await readWaiting(start.attempt.id)
+/**
+ * Opens an attempt that was just started or continued (asked for at `askedAt`, `steady`), with what
+ * this phone kept of it. Null: the student signed out meanwhile.
+ */
+export async function openSession(
+  quiz: Quiz,
+  start: AttemptPage,
+  askedAt: number,
+  whose = student,
+): Promise<AttemptSession | null> {
+  const { id } = start.attempt
+  const [kept, unsaved] = await Promise.all([readWaiting(id), readUnsaved(quiz.cmid, id)])
+  if (whose !== student) return null
   const open = sessions.get(quiz.cmid)
-  if (open && open.id === start.attempt.id && !open.state.ended) return open
-  const session = new AttemptSession(quiz, start, kept)
+  if (open && open.id === id && !open.state.ended) return open
+  const session = new AttemptSession(quiz, start, kept, unsaved, askedAt)
   setSession(quiz.cmid, session)
   // The quiz's own screen, under this one, offers to go on instead of to start.
   void queryClient.invalidateQueries({ queryKey: quizKey(quiz.cmid), exact: true })
   return session
 }
 
+/** What was kept of an attempt that ended without it, in words. `leftOut`: only these didn't get in. */
+function lostOf(kept: Record<number, KeptAnswer>, leftOut?: number[]): SaidAnswer[] {
+  return Object.entries(kept).flatMap(([key, { draft, answer, said, files, filesKept }]) => {
+    const slot = Number(key)
+    const isLeftOut = !leftOut || leftOut.includes(slot)
+    const text = draft && (!answer || isLeftOut) ? (said?.text ?? '') : null
+    const missing = files && (!filesKept || isLeftOut) ? { files } : {}
+    if (text === null && !missing.files) return []
+    return [{ slot, number: said?.number ?? null, text, ...missing }]
+  })
+}
+
+async function keepLostOf(
+  { cmid, id }: { cmid: number; id: number },
+  kept: Record<number, KeptAnswer>,
+  leftOut?: number[],
+) {
+  const lost = lostOf(kept, leftOut)
+  if (lost.length > 0) {
+    const answers = mergeSaid(await readUnsaved(cmid, id), lost)
+    await keepUnsaved(cmid, { attemptId: id, answers })
+  }
+  await keepWaiting(id, {})
+}
+
 /**
- * Its time ran out while the app was closed: ended with the answers kept on the phone, before
- * anything reads it (a read would end it without them). True when it is over.
+ * The attempt can only be handed in any more, after the app was closed: ended when its time is up,
+ * with the answers kept on the phone. False when it goes on: it has more time, or a grace period.
  */
-async function endLate({ cmid, attemptId }: RunningQuiz): Promise<boolean> {
-  const kept = Object.values(await readWaiting(attemptId)).filter((answer) => answer.draft)
-  const answers = kept.map(({ answer }) => answer).filter((answer) => answer !== undefined)
-  let finished: Finished
-  try {
-    finished = await finishAttempt(cmid, attemptId, { confirm: false, timeUp: true, answers })
-  } catch (error) {
-    // It has more time, or its grace period began: opened as any other.
-    if (error instanceof ApiError && error.status === 409) return false
-    throw error
+async function endLate(cmid: number, id: number, whose: object): Promise<boolean> {
+  const kept = await readWaiting(id)
+  const answers = Object.values(kept)
+    .filter((one) => one.draft)
+    .map((one) => one.answer)
+    .filter((answer) => answer !== undefined)
+  const filesKept = Object.keys(kept)
+    .map(Number)
+    .filter((slot) => kept[slot]?.filesKept)
+  /** An answer was refused: the attempt ends without them. */
+  let bare = false
+  for (let tries = 0; whose === student; tries++) {
+    try {
+      const finished = await finishAttempt(cmid, id, {
+        confirm: false,
+        timeUp: true,
+        answers: bare ? [] : answers,
+        ...(filesKept.length > 0 && { filesKept }),
+      })
+      if (whose !== student) return true
+      await keepLostOf({ cmid, id }, kept, bare ? undefined : finished.leftOut)
+      if (finished.state === 'overdue') return false
+      notRunning(cmid)
+      return true
+    } catch (error) {
+      const { refusal } = problemOf(error)
+      // Its last seconds: the answers go once they are over.
+      if (refusal === 'timeNotUp' && tries < 15) await wait(1000)
+      else if (refusal !== null) return false
+      else if (!bare && error instanceof ApiError && [400, 409, 422].includes(error.status))
+        bare = true
+      else throw error
+    }
   }
-  const lost = kept
-    .filter(({ answer }) => !answer || finished.leftOut?.includes(answer.slot))
-    .map(({ said }) => said)
-    .filter((said) => said !== undefined)
-  if (finished.state !== 'inProgress') {
-    if (lost.length > 0) await keepUnsaved(cmid, { attemptId, answers: lost })
-    await keepWaiting(attemptId, {})
-  }
-  if (finished.state !== 'finished' && finished.state !== 'abandoned') return false
-  notRunning(cmid)
   return true
 }
 
 /**
  * Continues the attempt that runs on Campus Virtual, after the app was closed; false when there is
- * none any more. Never starts one: that is the quiz's own screen's to ask.
+ * none any more. Never starts one: that is the quiz's own screen's to ask. The quiz itself is read
+ * first: that ends nothing, and says whether the attempt can still be continued.
  */
 export async function resumeSession(cmid: number, password: string | null): Promise<boolean> {
   if (sessionOf(cmid)) return true
-  const last = runningQuizzes().find((quiz) => quiz.cmid === cmid)
-  if (last?.endsAt && last.endsAt <= Date.now() && (await endLate(last))) return false
-  const quiz = await readQuiz(cmid)
-  const attempt = quiz.attempts.find((a) => a.state === 'inProgress' || a.state === 'overdue')
-  if (!attempt || quiz.attemptMode !== 'inApp') {
+  const whose = student
+  await recallRunning()
+  let quiz = await readQuiz(cmid)
+  if (whose !== student) return false
+  if (sessionOf(cmid)) return true
+  let attempt = openAttempt(quiz)
+  if (attempt && takenHere(quiz) && attempt.state === 'inProgress' && attempt.handIn) {
+    if (await endLate(cmid, attempt.id, whose)) return false
+    quiz = await readQuiz(cmid)
+    attempt = openAttempt(quiz)
+  }
+  if (whose !== student) return false
+  if (!attempt || !takenHere(quiz)) {
     // Over meanwhile, or taken on Campus Virtual: what still waited didn't get in.
     keepQuiz(quiz)
-    if (last && !attempt) await loseKept(last)
-    notRunning(cmid)
+    await foundOver(quiz)
+    if (attempt) notRunning(cmid)
     return false
   }
-  const { page } = await startAttempt(cmid, password, false)
-  const session = await openSession(quiz, page)
+  const last = runningQuizzes().find((one) => one.attemptId === attempt.id)
+  let page: AttemptPage
+  const askedAt = steady()
+  try {
+    ;({ page } = await startAttempt(cmid, password, false))
+  } catch (error) {
+    if (problemOf(error).type !== ONLY_HAND_IN) throw error
+    // Its last seconds began just now, or those of its grace period.
+    if (attempt.state === 'inProgress' && (await endLate(cmid, attempt.id, whose))) return false
+    page = lastSeconds(quiz, attempt)
+  }
+  const session = await openSession(quiz, page, askedAt, whose)
   // Back to the page the student was on, where the quiz lets them.
-  if (last?.attemptId === session.id && last.page !== page.page && !page.attempt.sequential)
+  if (session && last && last.page !== page.page && !page.attempt.sequential)
     await session.goTo(last.page).catch(() => undefined)
-  return true
+  return session !== null
 }
 
-/** The attempt ended without the answers kept for it: they stay to be read. */
-async function loseKept({ cmid, attemptId }: RunningQuiz) {
-  const answers = Object.values(await readWaiting(attemptId))
-    .filter((answer) => answer.draft)
-    .map(({ said }) => said)
-    .filter((said) => said !== undefined)
-  if (answers.length > 0) await keepUnsaved(cmid, { attemptId, answers })
-  await keepWaiting(attemptId, {})
+const openAttempt = (quiz: Quiz) =>
+  quiz.attempts.find((a) => a.state === 'inProgress' || a.state === 'overdue')
+
+/** An attempt at the end of its grace period: nothing of it can be read, but it can be handed in. */
+function lastSeconds(quiz: Quiz, attempt: QuizAttempt): AttemptPage {
+  const { rules } = quiz
+  const endsAt = attempt.endsAt ?? null
+  const info: AttemptInfo = {
+    id: attempt.id,
+    quizId: quiz.id,
+    number: attempt.number,
+    state: 'overdue',
+    startedAt: attempt.startedAt,
+    endsAt,
+    graceEndsAt: endsAt,
+    timed: true,
+    overdue: rules.overdue,
+    sequential: rules.sequential === true,
+    pageCount: 1,
+    currentPage: 0,
+    serverTime: new Date(endsAt ? Date.parse(endsAt) - HAND_IN : Date.now()).toISOString(),
+  }
+  return { attempt: info, page: 0, nextPage: null, questions: [] }
 }
 
-/** The quiz's screen read that no attempt runs: one the phone still knew of ended meanwhile. */
-export async function foundOver(cmid: number) {
-  const last = runningQuizzes().find((quiz) => quiz.cmid === cmid)
-  // An open session finds out by itself, and may have started after that was read.
-  if (!last || sessions.has(cmid) || resuming.has(cmid)) return
-  await loseKept(last)
+/**
+ * The quiz as read just now or earlier: an attempt that the phone still knows as running and that is
+ * over there ended meanwhile, without what was kept for it. One that isn't listed began after that
+ * was read.
+ */
+export async function foundOver(quiz: Quiz) {
+  const { cmid } = quiz
+  // An open session finds out by itself.
+  if (sessions.has(cmid)) return
+  await recallRunning()
+  const last = runningQuizzes().find((one) => one.cmid === cmid)
+  const listed = quiz.attempts.find((a) => a.id === last?.attemptId)
+  if (!last || (listed?.state !== 'finished' && listed?.state !== 'abandoned')) return
   notRunning(cmid)
+  await keepLostOf({ cmid, id: last.attemptId }, await readWaiting(last.attemptId))
 }
 
 const resuming = new Set<number>()
 
 /**
- * From the app's start: goes on with every attempt the phone still holds answers for, so they are
- * sent without the student having to open it; again each time the connection or the app comes back,
- * until it worked. Returns what stops it.
+ * From the app's start: goes on with every attempt that has an end or answers that wait, so they are
+ * sent and it is handed in on time without the student having to open it; again each time the
+ * connection or the app comes back, until it worked. Returns what stops it.
  */
 export function sendKept(): () => void {
+  let stopped = false
+  const resume = async ({ cmid, attemptId, endsAt }: RunningQuiz) => {
+    const kept = endsAt === null ? Object.values(await readWaiting(attemptId)) : []
+    // It asks for the quiz's password, or there is no answer: its own screen goes on with it.
+    if (endsAt !== null || kept.some((one) => one.draft)) await resumeSession(cmid, null)
+  }
   const go = () => {
-    if (!onlineManager.isOnline()) return
+    if (stopped || !onlineManager.isOnline()) return
     for (const running of runningQuizzes()) {
-      const { cmid, attemptId } = running
+      const { cmid } = running
       if (sessions.has(cmid) || resuming.has(cmid)) continue
       resuming.add(cmid)
-      void readWaiting(attemptId)
-        .then((kept) => Object.values(kept).some((answer) => answer.draft))
-        // It asks for the quiz's password, or there is no answer: its own screen goes on with it.
-        .then((waits) => waits && resumeSession(cmid, null))
+      void resume(running)
         .catch(() => undefined)
         .finally(() => resuming.delete(cmid))
     }
   }
-  go()
+  void recallRunning().then(go)
   const app = AppState.addEventListener('change', (state) => {
     if (state === 'active') go()
   })
   const online = onlineManager.subscribe(go)
   return () => {
+    stopped = true
     app.remove()
     online()
   }
@@ -1161,5 +1399,6 @@ export const closeSession = (session: AttemptSession) => {
 }
 /** Sign-out. */
 export const dropSessions = () => {
+  student = {}
   for (const cmid of [...sessions.keys()]) setSession(cmid, null)
 }

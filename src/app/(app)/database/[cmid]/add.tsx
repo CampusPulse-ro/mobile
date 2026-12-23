@@ -2,19 +2,16 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, StyleSheet, View } from 'react-native'
-import {
-  KeyboardAwareScrollView,
-  type KeyboardAwareScrollViewRef,
-} from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { moodleText } from '@/activity/html'
 import { ApiError } from '@/api/client'
-import { sendOnce } from '@/api/once'
+import { byCount, sendOnce } from '@/api/once'
 import { useOnline } from '@/api/online'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
+import { KeyboardScroll, type KeyboardScrollRef } from '@/components/KeyboardScroll'
 import { useSnackbar } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { TextField } from '@/components/TextField'
@@ -67,7 +64,7 @@ export default function AddEntryScreen() {
   /** Sent, no answer, and being looked for. */
   const [looking, setLooking] = useState(false)
   const [leaving, setLeaving] = useState(false)
-  const scroll = useRef<KeyboardAwareScrollViewRef>(null)
+  const scroll = useRef<KeyboardScrollRef>(null)
   const places = useRef(new Map<number, number>())
   const listY = useRef(0)
 
@@ -149,7 +146,7 @@ export default function AddEntryScreen() {
       const sent = await sendOnce(
         `database-${cmid}`,
         JSON.stringify(values),
-        async () => (await readDatabase(cmid)).myEntries,
+        byCount(async () => ({ count: (await readDatabase(cmid)).myEntries })),
         () => addEntry(cmid, values),
         () => setLooking(true),
       )
@@ -160,7 +157,8 @@ export default function AddEntryScreen() {
         snackbar(t('database.added'))
         return router.back()
       }
-      fail(t(`database.notAdded.${sent}`))
+      // It always shows the student's own entries.
+      fail(t(`database.notAdded.${sent === 'untold' ? 'unknown' : sent}`))
     } catch (error) {
       refused(error)
     }
@@ -171,7 +169,7 @@ export default function AddEntryScreen() {
 
   return (
     <View style={styles.screen}>
-      <KeyboardAwareScrollView
+      <KeyboardScroll
         ref={scroll}
         onScroll={bar.onScroll}
         scrollEventThrottle={16}
@@ -228,7 +226,7 @@ export default function AddEntryScreen() {
           disabled={busy || !online || !data}
           onPress={ask}
         />
-      </KeyboardAwareScrollView>
+      </KeyboardScroll>
       <TopAppBar
         title={t('database.newEntry')}
         scrollY={bar.scrollY}

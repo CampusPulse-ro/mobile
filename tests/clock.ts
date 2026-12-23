@@ -1,4 +1,7 @@
-/** Virtual time: a minute of an attempt in a millisecond. Installed for every test (`setup.ts`). */
+/**
+ * Virtual time: a minute of an attempt in a millisecond. Installed for every test (`setup.ts`).
+ * `Date.now` and `performance.now` pass together until a test corrects the phone's clock.
+ */
 interface Timer {
   id: number
   at: number
@@ -11,6 +14,7 @@ const real = { setTimeout, setImmediate, now: Date.now }
 let now = START
 let timers: Timer[] = []
 let nextId = 1
+let corrected = 0
 
 function add(run: () => void, ms: number | undefined, every: boolean) {
   const wait = Math.max(0, ms ?? 0)
@@ -29,11 +33,20 @@ export function installClock() {
     clearTimeout: drop,
     clearInterval: drop,
   })
-  Date.now = () => now
+  Date.now = () => now + corrected
+  performance.now = () => now - START
 }
+
+/** Someone, or the network, corrects the phone's clock by this much. */
+export const correctClock = (ms: number) => {
+  corrected += ms
+}
+/** The time it is on the server, whatever this phone thinks. */
+export const realNow = () => now
 
 export function resetTime() {
   now = START
+  corrected = 0
   timers = []
 }
 

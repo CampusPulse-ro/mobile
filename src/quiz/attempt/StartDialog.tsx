@@ -14,6 +14,7 @@ import { color, space, type } from '@/theme'
 import type { Quiz } from '../api'
 import { problemOf, startAttempt } from './api'
 import { openSession } from './session'
+import { steady } from './time'
 
 /**
  * Starting an attempt, asked twice because it counts as soon as it starts: the timer, the attempts
@@ -55,8 +56,9 @@ export function StartDialog({
     setBusy(true)
     setProblem(null)
     try {
+      const askedAt = steady()
       const { page } = await startAttempt(quiz.cmid, rules.password ? password : null, true)
-      await openSession(quiz, page)
+      if (!(await openSession(quiz, page, askedAt))) return
       haptic('success')
       setStep(1)
       setPassword('')

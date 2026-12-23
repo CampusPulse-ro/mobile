@@ -1,18 +1,22 @@
 /**
  * A quiz attempt on Campus Virtual behind our API, in memory: the rules of the API's
- * `CampusVirtualQuizAttempts.cs` that the app depends on, in place of `src/quiz/attempt/api.ts`.
- * What each request did is in `log`. A test makes requests or their answers get lost.
+ * `CampusVirtualQuizAttempts.cs` that the app depends on (its end: CampusPulse-ro/api#146), in place
+ * of `src/quiz/attempt/api.ts`. What each request did is in `log`. A test makes requests or their
+ * answers get lost.
  */
 import { onlineManager } from '@tanstack/react-query'
 
 import { ApiError } from '../../src/api/http'
+import { realNow } from '../clock'
 
-type Kind = 'text' | 'essay'
+type Kind = 'text' | 'essay' | 'gaps'
 interface Stored {
   text: string
   /** Moodle's sequence check: moves with a submitted step, not with a save. */
   sequence: number
   savedAt: number | null
+  /** When the student gave it: as this app said, else when it was saved. */
+  givenAt: number
   kind: Kind
   closed: boolean
   /** An essay with pictures: its text can't be saved from here. */
@@ -48,6 +52,8 @@ export let cv: Settings & {
   graceEndsAt: number | null
   questions: Record<number, Stored>
   started: number
+  /** An essay's files that arrived when the attempt could only be handed in. */
+  files: Record<number, string[]>
 }
 export let log: { call: Call; sent: unknown; got: string }[] = []
 /** These answers take this long to come back, after the request was done. */
@@ -64,7 +70,7 @@ export function openQuiz(settings: Partial<Settings> = {}) {
     ...all,
     state: 'inProgress',
     current: 0,
-    endsAt: all.limit === null ? null : Date.now() + all.limit,
+    endsAt: all.limit === null ? null : realNow() + all.limit,
     graceEndsAt: null,
     questions: Object.fromEntries(
       all.pages.flat().map((slot) => [
@@ -73,6 +79,7 @@ export function openQuiz(settings: Partial<Settings> = {}) {
           text: '',
           sequence: 1,
           savedAt: null,
+          givenAt: 0,
           kind: 'text',
           closed: false,
           pictures: false,
@@ -81,6 +88,7 @@ export function openQuiz(settings: Partial<Settings> = {}) {
       ]),
     ),
     started: 1,
+    files: {},
   }
   log = []
   slowAnswers = {}
@@ -88,14 +96,32 @@ export function openQuiz(settings: Partial<Settings> = {}) {
   loseRequests = {}
   slow = {}
   taken = []
+  silent = false
 }
 export const makeSlow = (call: Call, ms: number) => {
   slow[call] = ms
 }
 export const calls = (call: Call) => log.filter((entry) => entry.call === call)
 
-const refused = (refusal: string) =>
-  new ApiError(409, { type: 'campus-virtual-quiz-not-allowed', refusal })
+/** As an API from before `leftOut`. */
+let silent = false
+export const saysNoLeftOut = () => {
+  silent = true
+}
+
+const refused = (refusal: string, endsAt?: string | null) =>
+  new ApiError(409, { type: 'campus-virtual-quiz-not-allowed', refusal, endsAt })
+/** From here on an attempt can only be handed in (`QuizRules.EndingMargin`, `IsEnding`). */
+const MARGIN = 8000
+const deadline = () =>
+  cv.state === 'inProgress' ? cv.endsAt : cv.state === 'overdue' ? cv.graceEndsAt : null
+function isEnding() {
+  const end = deadline()
+  if (end === null) return false
+  return realNow() >= end - MARGIN && realNow() < end + (cv.state === 'overdue' ? 60_000 : 300_000)
+}
+const handIn = (filesKept?: boolean) =>
+  new ApiError(409, { type: 'campus-virtual-quiz-hand-in', endsAt: iso(deadline()), filesKept })
 const changed = (slots: number[]) =>
   new ApiError(409, { type: 'campus-virtual-quiz-changed', slots })
 const invalid = (slots: number[]) =>
@@ -119,7 +145,7 @@ const info = (id = 7) => ({
   sequential: cv.sequential,
   pageCount: cv.pages.length,
   currentPage: cv.current,
-  serverTime: iso(Date.now()),
+  serverTime: iso(realNow()),
 })
 const pageOf = (slot: number) => cv.pages.findIndex((page) => page.includes(slot))
 const model = (slot: number) => {
@@ -144,23 +170,30 @@ const model = (slot: number) => {
               format: 'plain',
               text: q.text,
               textHasEmbeddedFiles: q.pictures,
-              files: q.files.map((fileId) => ({ fileId, name: fileId })),
+              files: q.files.map((name) => ({ fileId: name, name })),
             },
           }
-        : { kind: 'text', readOnly: q.closed, text: q.text, unit: null },
+        : q.kind === 'gaps'
+          ? {
+              kind: 'gaps',
+              readOnly: q.closed,
+              gaps: [{ id: 'sub1', kind: 'text', options: [], values: q.text ? [q.text] : [] }],
+            }
+          : { kind: 'text', readOnly: q.closed, text: q.text, unit: null },
   }
 }
 
 /** What Moodle does on any read once the time has passed, and its own clockwork a minute later. */
 export function expire() {
-  if (cv.state === 'inProgress' && cv.endsAt !== null && Date.now() >= cv.endsAt) {
+  if (cv.state === 'inProgress' && cv.endsAt !== null && realNow() >= cv.endsAt) {
     cv.state = { autoSubmit: 'finished', gracePeriod: 'overdue', autoAbandon: 'abandoned' }[
       cv.overdue
     ] as typeof cv.state
     if (cv.overdue === 'gracePeriod') cv.graceEndsAt = cv.endsAt + cv.grace
-  } else if (cv.state === 'overdue' && Date.now() >= (cv.graceEndsAt ?? 0)) cv.state = 'abandoned'
+  } else if (cv.state === 'overdue' && realNow() >= (cv.graceEndsAt ?? 0)) cv.state = 'abandoned'
 }
 function open() {
+  if (isEnding()) throw handIn()
   expire()
   if (cv.state === 'overdue') throw refused('overdue')
   if (cv.state !== 'inProgress') throw refused('notInProgress')
@@ -171,7 +204,7 @@ function page(at: number) {
   if (cv.sequential && at !== cv.current) throw refused('notThisPage')
   // Moodle gives a question its first time when its page is first shown.
   const questions = cv.pages[at].map(model)
-  for (const slot of cv.pages[at]) cv.questions[slot].savedAt ??= Date.now()
+  for (const slot of cv.pages[at]) cv.questions[slot].savedAt ??= realNow()
   return {
     attempt: info(),
     page: at,
@@ -184,10 +217,14 @@ interface Sent {
   slot: number
   sequenceCheck: number
   savedAt?: string | null
-  text?: string
+  typedAt?: string
+  text?: string | null
+  parts?: Record<string, string[]>
 }
+/** Whether it was answered elsewhere after this answer was given (`Changed`, `GivenAt`). */
 const isChanged = (a: Sent) => {
   const q = cv.questions[a.slot]
+  if (a.typedAt) return q.text !== '' && q.givenAt > Math.min(Date.parse(a.typedAt), realNow())
   return (
     q.sequence !== a.sequenceCheck ||
     (a.savedAt ? (q.savedAt ?? 0) > Date.parse(a.savedAt) : q.text !== '' && q.savedAt !== null)
@@ -204,8 +241,12 @@ function accept(answers: Sent[]) {
 function store(answers: Sent[], submitted: boolean) {
   for (const a of answers) {
     const q = cv.questions[a.slot]
-    q.text = a.text ?? ''
-    q.savedAt = Date.now()
+    // Moodle drops the spaces around a text (measured: short answer, numerical, blanks); an essay
+    // sent without one stays as it is.
+    if (a.text !== null || q.kind !== 'essay')
+      q.text = (q.kind === 'gaps' ? (a.parts?.sub1?.[0] ?? '') : (a.text ?? '')).trim()
+    q.savedAt = realNow()
+    q.givenAt = a.typedAt ? Date.parse(a.typedAt) : realNow()
     if (submitted) q.sequence++
   }
 }
@@ -213,7 +254,8 @@ function store(answers: Sent[], submitted: boolean) {
 export const elsewhere = (slot: number, text: string) =>
   store([{ slot, sequenceCheck: 0, text }], false)
 
-const texts = (answers: Sent[]) => Object.fromEntries(answers.map((a) => [a.slot, a.text]))
+const texts = (answers: Sent[]) =>
+  Object.fromEntries(answers.map((a) => [a.slot, a.parts?.sub1?.[0] ?? a.text]))
 async function call<T>(name: Call, sent: unknown, work: () => T): Promise<T> {
   const entry = { call: name, sent, got: 'lost on the way' }
   log.push(entry)
@@ -226,7 +268,8 @@ async function call<T>(name: Call, sent: unknown, work: () => T): Promise<T> {
   try {
     answer = structuredClone(work())
   } catch (error) {
-    entry.got = problemOf(error).refusal ?? problemOf(error).type ?? 'error'
+    entry.got =
+      problemOf(error).refusal ?? problemOf(error).type?.replace(/^.*-quiz-/, '') ?? 'error'
     throw error
   }
   if ((loseAnswers[name] ?? 0) > 0) {
@@ -244,13 +287,17 @@ const quiz = (cmid = 1) => ({
   courseId: 1,
   name: 'Lab test',
   attemptMode: 'inApp',
+  attemptEnds: true,
   rules: { graceSeconds: cv.grace / 1000 },
-  attempts: [{ id: 6 + cmid, state: cv.state }],
+  attempts: [
+    { id: 6 + cmid, number: 1, state: cv.state, endsAt: iso(deadline()), handIn: isEnding() },
+  ],
 })
 export const theQuiz = quiz as (cmid?: number) => never
 
 export const startAttempt = (cmid: number, _password: string | null, confirm: boolean) =>
   call('start', { confirm }, () => {
+    if (isEnding()) throw handIn()
     expire()
     if (cv.state === 'overdue') return { new: false, page: overduePage() }
     if (cv.state !== 'inProgress') {
@@ -265,7 +312,7 @@ export const readPage = (_cmid: number, _id: number, at: number | null) =>
     try {
       return page(at ?? cv.current)
     } catch (error) {
-      if (cv.state === 'overdue') return overduePage()
+      if (cv.state === 'overdue' && !isEnding()) return overduePage()
       throw error
     }
   })
@@ -310,10 +357,15 @@ export const saveAttachments = (
   change: { sequenceCheck: number; keep: string[]; files: { name: string }[] },
 ) =>
   call('attach', { slot, files: change.files.map((f) => f.name) }, () => {
+    const names = [...change.keep, ...change.files.map((f) => f.name)]
+    if (isEnding() && cv.state === 'inProgress') {
+      cv.files[slot] = names
+      throw handIn(true)
+    }
     page(pageOf(slot))
     if (cv.questions[slot].sequence !== change.sequenceCheck) throw changed([slot])
-    cv.questions[slot].files = [...change.keep, ...change.files.map((f) => f.name)]
-    cv.questions[slot].savedAt = Date.now()
+    cv.questions[slot].files = names
+    cv.questions[slot].savedAt = realNow()
     return update([slot])
   })
 export const readSummary = () =>
@@ -329,25 +381,42 @@ export const readSummary = () =>
 export const finishAttempt = (
   _cmid: number,
   _id: number,
-  body: { confirm: boolean; timeUp: boolean; answers: Sent[] },
+  body: { confirm: boolean; timeUp: boolean; answers: Sent[]; filesKept?: number[] },
 ) =>
   call('finish', { ...(body.timeUp && { timeUp: true }), ...texts(body.answers) }, () => {
-    const left = () => body.answers.map((a) => a.slot).filter((slot) => !taken.includes(slot))
-    const result = () => ({ attemptId: 7, state: cv.state, quiz: quiz(), leftOut: left() })
+    const asked = [
+      ...body.answers.map((a) => a.slot),
+      ...Object.keys(cv.files).map(Number),
+      ...(body.filesKept ?? []),
+    ]
+    const left = () => [...new Set(asked)].filter((slot) => !taken.includes(slot))
+    const result = () => ({
+      attemptId: 7,
+      state: cv.state,
+      quiz: quiz(),
+      ...(!silent && { leftOut: left() }),
+    })
     if (cv.state === 'finished' || cv.state === 'abandoned') return result()
-    const end = cv.state === 'overdue' ? cv.graceEndsAt : cv.endsAt
-    if (!body.confirm && (end === null || Date.now() < end - 5000)) throw refused('timeNotUp')
+    const end = deadline()
+    if (!body.confirm && cv.state === 'overdue') return result()
+    if (!body.confirm && (end === null || realNow() < end - 5000))
+      throw refused('timeNotUp', iso(end))
     if (body.answers.length > 0 && cv.state === 'overdue') throw refused('overdue')
+    // Too long after its end Moodle has ended it by itself, as the quiz says.
+    if (end !== null && realNow() > end + 60_000) {
+      expire()
+      return result()
+    }
     let answers = body.answers
-    if (body.timeUp) {
+    if (body.timeUp || isEnding()) {
       // Straight to Moodle, without a read: it takes them for a minute after the end.
       answers = answers.filter(
         (a) => !isChanged(a) && !cv.questions[a.slot].closed && !cv.questions[a.slot].pictures,
       )
-      if (end !== null && Date.now() > end + 60_000) answers = []
     } else if (answers.length > 0) accept(answers)
     store(answers, true)
-    taken = answers.map((a) => a.slot)
+    for (const [slot, names] of Object.entries(cv.files)) cv.questions[Number(slot)].files = names
+    taken = [...answers.map((a) => a.slot), ...Object.keys(cv.files).map(Number)]
     if (!body.confirm && cv.overdue === 'gracePeriod') {
       cv.state = 'overdue'
       cv.graceEndsAt = (cv.endsAt ?? 0) + cv.grace
@@ -363,11 +432,15 @@ export function problemOf(error: unknown) {
     refusal?: string
     slots?: number[]
     inputProblems?: { slot?: number }[]
+    endsAt?: string
+    filesKept?: boolean
   }
   return {
     type: body.type ?? null,
     refusal: body.refusal ?? null,
     slots: body.slots ?? (body.inputProblems ?? []).map((p) => p.slot),
     preventReasons: [],
+    endsAt: body.endsAt ?? null,
+    filesKept: body.filesKept === true,
   }
 }

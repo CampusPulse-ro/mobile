@@ -415,7 +415,8 @@
       "submitted": "Trimisă pentru notare: nu mai poate fi schimbată.",
       "locked": "Trimiterea ta e blocată: nu mai poate fi schimbată.",
       "nothingToSubmit": "La această temă nu se trimite nimic din aplicație. Vezi-o în Campus Virtual.",
-      "notAllowed": "Campus Virtual nu te lasă să schimbi acum această trimitere."
+      "notAllowed": "Campus Virtual nu te lasă să schimbi acum această trimitere.",
+      "group": "E o temă de grup: predă-o pe Campus Virtual."
     },
     "edit": {
       "heading": "Modifică trimiterea",
@@ -578,7 +579,7 @@
       "leaveNote": "Poți ieși din ecran sau din aplicație: continuă, iar notificarea arată cât a ajuns.",
       "leaveScreenNote": "Poți ieși din ecran: continuă, și un mesaj îți spune când e gata.",
       "stopped": "Oprit. Nu s-a predat nimic; fișierele tale sunt tot aici.",
-      "dropped": "Conexiunea s-a întrerupt și Campus Virtual nu o are. Nepredat; fișierele tale sunt tot aici.",
+      "dropped": "Conexiunea s-a întrerupt. Campus Virtual nu are lucrarea deocamdată, iar fișierele tale sunt tot aici.",
       "tryAgain": "Încearcă din nou",
       "handedInAt": "Predat pe {{when}}",
       "draftAt": "Ciornă salvată pe {{when}}",
@@ -614,10 +615,34 @@
       "filesGone": "Nu a plecat, iar un fișier adăugat nu mai e pe acest telefon. Adaugă-l din nou și predă.",
       "liveWaiting": "{{name}} așteaptă conexiunea",
       "endedUnknown": "{{name}}: încă nu se știe dacă s-a predat",
-      "signOutTitle": "Încă se predă",
-      "signOutBody": "{{names}} încă se trimite. Dacă te deconectezi, se oprește și s-ar putea să nu fie predată.",
-      "quoted": "„{{name}}”"
-    }
+      "cvHasText_one": "Campus Virtual are textul tău, {{count}} cuvânt",
+      "cvHasText_few": "Campus Virtual are textul tău, {{count}} cuvinte",
+      "cvHasText_other": "Campus Virtual are textul tău, {{count}} de cuvinte",
+      "leftover": "Ce ai adăugat sau ai schimbat după ce a plecat nu e inclus. E încă aici: trimite din nou ca să predai și asta.",
+      "differs": "Conexiunea s-a întrerupt, iar pe Campus Virtual e altceva decât ai trimis. Pagina arată ce e acolo acum, iar ce ai adăugat e tot aici."
+    },
+    "elsewhere": {
+      "title": "Pe Campus Virtual e alt text",
+      "since": "A fost salvat pe {{date}}, după ce l-ai început pe al tău. Dacă îl predai pe al tău, îl înlocuiește.",
+      "body": "S-a schimbat după ce l-ai început pe al tău. Dacă îl predai pe al tău, îl înlocuiește.",
+      "empty": "Nu mai are niciun text.",
+      "take": "Folosește-l pe acela",
+      "keep": "Păstrează-l pe al meu",
+      "first": "Alege întâi ce text predai.",
+      "aside_one": "Textul tău, {{count}} cuvânt, e păstrat aici.",
+      "aside_few": "Textul tău, {{count}} cuvinte, e păstrat aici.",
+      "aside_other": "Textul tău, {{count}} de cuvinte, e păstrat aici.",
+      "back": "Pune-l la loc pe al meu",
+      "backSaid": "Textul tău e la loc",
+      "taken": "Textul tău e acum cel de pe Campus Virtual"
+    },
+    "confirm": {
+      "newer": "Pe Campus Virtual e ceva mai nou decât arăta pagina, salvat pe {{date}}. Verifică ce rămâne.",
+      "newerGone": "Pe Campus Virtual nu mai e ce arăta pagina. Verifică ce trimiți.",
+      "losesFormatting": "Textul se salvează fără formatarea de pe Campus Virtual, cum ar fi textul îngroșat, listele și linkurile."
+    },
+    "changedMeanwhile": "Ce ai predat pe Campus Virtual s-a schimbat între timp, așa că nu s-a trimis nimic. Pagina arată ce e acolo acum, iar ce ai adăugat e tot aici.",
+    "refusedPartly": "Campus Virtual nu a acceptat tot: {{message}} Pagina arată ce are acum."
   },
   "language": {
     "en": "English",
@@ -645,7 +670,7 @@
     "unofficial": "CampusPulse este un proiect studențesc, nu o aplicație oficială UPT.",
     "notice": {
       "accountGone": "Contul tău a fost șters, așa că ai fost deconectat.",
-      "expired": "Sesiunea a expirat. Conectează-te din nou.",
+      "expired": "Sesiunea a expirat. Conectează-te din nou: ce nu ai trimis încă e tot aici.",
       "uptUnlinked": "Contul tău UPT a fost dezasociat de contul CampusPulse. Continuă cu UPT ca să-l reconectezi sau conectează-te cu emailul."
     },
     "account": "Cont",
@@ -710,7 +735,23 @@
     "continueWithEmail": "Continuă cu emailul",
     "emailWhy": "Cu emailul ai orarul și termenele tale; poți asocia contul UPT oricând.",
     "uptWaiting": "Termină conectarea în fereastra Microsoft. Ai închis-o? Apasă din nou Continuă cu UPT.",
-    "privacy": "Politica de confidențialitate"
+    "privacy": "Politica de confidențialitate",
+    "leaving": {
+      "title": "Te deconectezi și pierzi asta?",
+      "body": "Nu a ajuns încă pe Campus Virtual, iar deconectarea șterge totul de pe acest dispozitiv.",
+      "handIn": "Ce ai pregătit pentru „{{name}}”, încă nepredat",
+      "handInUnnamed": "Ce ai pregătit pentru o temă, încă nepredat",
+      "messages_one": "{{count}} mesaj netrimis încă",
+      "messages_few": "{{count}} mesaje netrimise încă",
+      "messages_other": "{{count}} de mesaje netrimise încă",
+      "drafts_one": "{{count}} mesaj sau postare pe care ai început-o",
+      "drafts_few": "{{count}} mesaje sau postări pe care le-ai început",
+      "drafts_other": "{{count}} de mesaje sau postări pe care le-ai început",
+      "stay": "Rămân",
+      "answers": "Răspunsurile tale la „{{name}}”, netrimise încă",
+      "titleQuiz": "Te deconectezi în timpul testului?",
+      "quiz": "„{{name}}” e încă în desfășurare. Timpul lui curge mai departe, iar răspunsurile nesalvate încă se pierd."
+    }
   },
   "account": {
     "loading": "Se încarcă contul…",
@@ -807,7 +848,23 @@
       "unlinkBody": "De acum te vei conecta cu {{email}}. Termenele și setările rămân.",
       "unlinkBodyCampusVirtual": "De acum te vei conecta cu {{email}}. Termenele și setările rămân. Se deconectează și Campus Virtual: se conectează prin contul tău UPT.",
       "cancel": "Anulează",
-      "unlinkConfirm": "Elimină asocierea"
+      "unlinkConfirm": "Elimină asocierea",
+      "codeFirst": "Adresa de email a contului s-a schimbat de curând. Trimitem un cod la {{email}}, adresa pe care o avea înainte, ca să știm că ești tu.",
+      "tooSoon": "Adresa de email a contului s-a schimbat de curând, așa că asocierea cu UPT nu se poate elimina încă.",
+      "tooSoonUntil": "Adresa de email a contului s-a schimbat de curând. Poți elimina asocierea cu UPT din {{date}}."
+    },
+    "devices": {
+      "title": "Deconectează celelalte dispozitive",
+      "why": "Ai rămas conectat pe un calculator din laborator? Deconectează-te de peste tot, mai puțin de aici.",
+      "confirmTitle": "Deconectezi celelalte dispozitive?",
+      "confirmBody": "Toate celelalte telefoane, calculatoare și browsere conectate la contul tău se deconectează. Aici rămâi conectat.",
+      "confirm": "Deconectează-le",
+      "done_one": "{{count}} alt dispozitiv deconectat",
+      "done_few": "{{count}} alte dispozitive deconectate",
+      "done_other": "{{count}} de alte dispozitive deconectate",
+      "none": "Nu erai conectat în altă parte",
+      "failed": "Nu s-au putut deconecta. Încearcă din nou.",
+      "onEmailChange": "Când o schimbi, celelalte dispozitive se deconectează."
     }
   },
   "nudge": {
@@ -886,7 +943,9 @@
       "body": "Orarul tău are nevoie de o grupă. Poți reveni oricând.",
       "leave": "Ieși",
       "stay": "Rămâi"
-    }
+    },
+    "signedInAs": "Ești conectat ca {{email}}.",
+    "notYou": "Nu ești tu? Deconectează-te"
   },
   "states": {
     "loadFailed": "Nu s-a putut încărca",
@@ -1654,7 +1713,8 @@
     "notKnown": "Conexiunea s-a întrerupt și încă nu se știe dacă s-a postat. Uită-te în discuție înainte să postezi din nou.",
     "landedBefore": "Prima încercare s-a postat până la urmă, așa cum era scrisă atunci. Textul tău e încă aici: postează-l doar dacă vrei să-l adaugi.",
     "formattedTitle": "Postarea are formatare",
-    "formattedBody": "De pe telefon nu se pot edita încă textul îngroșat, linkurile, listele sau imaginile, și s-ar pierde. Pe Campus Virtual poți edita postarea și le păstrezi."
+    "formattedBody": "De pe telefon nu se pot edita încă textul îngroșat, linkurile, listele sau imaginile, și s-ar pierde. Pe Campus Virtual poți edita postarea și le păstrezi.",
+    "tooMany": "Nu s-a trimis: prea multe deodată. Încearcă din nou după {{time}}."
   },
   "news": {
     "title": "Anunțuri",
@@ -1825,7 +1885,8 @@
     "notSentTo": "Mesajul pentru {{name}} nu s-a trimis",
     "show": "Arată",
     "connectAbout": "Conectează-l ca să-ți citești și să-ți scrii mesajele aici.",
-    "textOnlyMore": "Mesajele Campus Virtual conțin doar text: fără fișiere, imagini, GIF-uri sau mesaje vocale. Moodle nu arată când e citit un mesaj sau când scrie cineva și nu poate crea grupuri (le fac profesorii). Ca să-i trimiți profesorului un fișier despre o temă, folosește Comentarii pentru profesor la tema respectivă."
+    "textOnlyMore": "Mesajele Campus Virtual conțin doar text: fără fișiere, imagini, GIF-uri sau mesaje vocale. Moodle nu arată când e citit un mesaj sau când scrie cineva și nu poate crea grupuri (le fac profesorii). Ca să-i trimiți profesorului un fișier despre o temă, folosește Comentarii pentru profesor la tema respectivă.",
+    "tooMany": "Nu s-a trimis: prea multe deodată. Încearcă din nou după {{time}}."
   },
   "notif": {
     "title": "Notificări",
@@ -2163,10 +2224,6 @@
       "blank": "(lăsat gol)",
       "someQuestion": "O întrebare",
       "remove": "Șterge"
-    },
-    "signOut": {
-      "title": "Răspunsuri nesalvate încă",
-      "body": "{{names}}: unele răspunsuri sunt doar pe acest telefon. Deconectarea le șterge."
     }
   },
   "remind": {
@@ -2236,7 +2293,8 @@
     "left": "Ai ieșit din grupă",
     "removed": "Răspuns șters",
     "opensInSeconds": "Se deschide în {{seconds}} s",
-    "closed": "Închisă"
+    "closed": "Închisă",
+    "maybeFinal": "S-ar putea să nu mai poți schimba asta după."
   },
   "feedback": {
     "title": "Notă",
@@ -2290,14 +2348,16 @@
       "body": "Ajung la profesorul tău pe Campus Virtual.",
       "finalTitle": "Le trimiți definitiv?",
       "final": "După trimitere, nu mai poți schimba aceste răspunsuri.",
-      "finalHidden": "Nu le mai poți schimba după, iar Campus Virtual nu ți le va mai arăta."
+      "finalHidden": "Nu le mai poți schimba după, iar Campus Virtual nu ți le va mai arăta.",
+      "twice": "Data trecută nu a venit niciun răspuns, iar Campus Virtual nu arată dacă au ajuns: ar putea ajunge de două ori."
     },
     "leave": {
       "title": "Părăsești pagina?",
       "body": "Ce ai schimbat pe această pagină nu e salvat încă: se salvează când treci la pagina următoare sau anterioară.",
       "stay": "Rămâi",
       "leave": "Pleacă",
-      "bodyOnePage": "Ce ai răspuns aici se salvează doar când trimiți."
+      "bodyOnePage": "Ce ai răspuns aici se salvează doar când trimiți.",
+      "bodyKept": "Răspunsurile acestea nu s-au trimis încă. Rămân pe acest telefon și le găsești aici când deschizi din nou."
     },
     "fieldProblem": {
       "required": "Completează acest câmp.",
@@ -2309,9 +2369,14 @@
       "missing": "Campus Virtual nu a răspuns, iar răspunsurile tale nu au ajuns deocamdată. Sunt încă aici. Dacă le trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
       "unread": "Nu am ajuns la Campus Virtual, așa că nu s-a trimis nimic. Răspunsurile tale sunt încă aici: încearcă din nou.",
       "earlier": "Răspunsurile trimise mai devreme au ajuns totuși. Acestea nu s-au trimis: trimite-le doar dacă vrei să răspunzi din nou.",
-      "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori."
+      "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
+      "untold": "Campus Virtual nu a răspuns și nu arată dacă aceste răspunsuri au ajuns. Sunt încă aici. Înainte să le trimiți din nou, verifică acolo: ar putea ajunge de două ori."
     },
-    "looking": "Campus Virtual nu a răspuns încă. Verificăm dacă a ajuns…"
+    "looking": "Campus Virtual nu a răspuns încă. Verificăm dacă a ajuns…",
+    "notSentKept": "Răspunsurile acestea nu s-au trimis. Verifică-le și trimite din nou.",
+    "end": "Aceasta a fost ultima întrebare pentru tine.",
+    "endAbout": "Răspunsurile sunt salvate, dar încă netrimise.",
+    "endChanged": "Pe ultima pagină sunt acum întrebări pentru tine, așa că nu s-a trimis nimic."
   },
   "questionnaire": {
     "loading": "Se încarcă chestionarul…",
@@ -2327,6 +2392,18 @@
     "review": {
       "loading": "Se încarcă răspunsurile…",
       "none": "Fără răspuns"
+    },
+    "losesFormatting": "Răspunsul se salvează fără formatarea de pe Campus Virtual.",
+    "hadAnswered": "Ce ai răspuns",
+    "notSentClosed": "Răspunsurile tale nu au fost trimise înainte să se închidă chestionarul.",
+    "notSentBelow": "Mai jos e ce ai răspuns, dacă profesorul le mai primește.",
+    "unknown": "Campus Virtual nu ne spune dacă răspunsurile tale au fost trimise. Poți verifica acolo.",
+    "differs": {
+      "one": "Trimis, dar pe Campus Virtual apare altceva la întrebarea {{number}}. Uită-te acolo la răspunsurile tale.",
+      "several": "Trimis, dar pe Campus Virtual apare altceva la întrebările {{list}}. Uită-te acolo la răspunsurile tale.",
+      "texts": "Trimis, dar pe Campus Virtual apare altceva la: {{list}}. Uită-te acolo la răspunsurile tale.",
+      "quoted": "„{{text}}”",
+      "and": "{{first}} și {{last}}"
     }
   },
   "feedbackActivity": {
@@ -2347,7 +2424,8 @@
     "range": "Un număr de la {{min}} la {{max}}.",
     "maxLength_one": "Cel mult {{count}} caracter.",
     "maxLength_few": "Cel mult {{count}} caractere.",
-    "maxLength_other": "Cel mult {{count}} de caractere."
+    "maxLength_other": "Cel mult {{count}} de caractere.",
+    "notSentClosed": "Răspunsurile tale nu au fost trimise înainte să se închidă."
   },
   "attendance": {
     "loading": "Se încarcă prezența…",

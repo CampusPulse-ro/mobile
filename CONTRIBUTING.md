@@ -74,10 +74,10 @@ the same for everyone.
 - **Every screen that loads data shows four states:** loading, error (with a way to retry), empty
   ("no classes today"), and the data.
 - **Imports use the `@/` alias:** `import { Screen } from '@/components/ui'`.
-- **What can lose a student's work has tests:** quiz attempts (`src/quiz/attempt/session.ts`) run in
-  `tests/` against the API's rules in memory, in virtual time. `bun test` takes a second and needs no
-  phone. A change to that file comes with the case it's for. (No `test` script in `package.json`: its
-  scripts are part of the native fingerprint.)
+- **What can lose a student's work has tests:** hand-ins (`src/activity/assign/`) and quiz attempts
+  (`src/quiz/attempt/session.ts`) run in `tests/` against the API's rules in memory, in virtual time.
+  `bun test` takes a second and needs no phone. A change to that code comes with the case it's for.
+  (No `test` script in `package.json`: its scripts are part of the native fingerprint.)
 - **Formatting is Prettier's job:** run `bun run format`, then `git add`, before committing; CI fails
   on unformatted code. Don't hand-tune spacing or line breaks. With the recommended VS Code
   extensions (`.vscode/extensions.json`), files are formatted on save.

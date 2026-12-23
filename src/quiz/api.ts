@@ -14,6 +14,13 @@ export type QuizResponse = Schemas['CampusVirtualQuizResponse']
 export type QuestionState = Schemas['CampusVirtualQuestionState']
 export type WatchKind = Schemas['CampusVirtualWatchKind']
 
+/**
+ * Whether an attempt is taken in the app: the API says so, and that it follows the rules for its end
+ * (`attemptEnds`, CampusPulse-ro/api#146). Without them the last answers could be lost, so an older
+ * API's attempts are taken on Campus Virtual.
+ */
+export const takenHere = (quiz: Quiz) => quiz.attemptMode === 'inApp' && quiz.attemptEnds === true
+
 export const quizKey = (cmid: number) => ['campusVirtual', 'quiz', cmid] as const
 export const choiceKey = (cmid: number) => ['campusVirtual', 'choice', cmid] as const
 

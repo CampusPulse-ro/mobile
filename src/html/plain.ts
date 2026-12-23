@@ -47,15 +47,27 @@ export function isPlainHtml(html: string): boolean {
   return plain(parseHtml(html))
 }
 
+/** A line's spaces as HTML keeps them: those at its start, a tab as four, several in a row. */
+const keepSpaces = (line: string) =>
+  line
+    .replace(/\u00a0/g, ' ')
+    .replace(/\t/g, '    ')
+    .replace(/^ +/, (spaces) => '&nbsp;'.repeat(spaces.length))
+    .replace(/ {2,}/g, (spaces) => `${'&nbsp;'.repeat(spaces.length - 1)} `)
+
 /**
- * Typed text as the paragraphs it is. The API takes plain text too, but reads one that has a tag in
- * it as HTML: "use <br>" or "a vector<i>" in a programming course would lose those words.
+ * Typed text as the paragraphs it is, one per line, code with its indentation. The API takes plain
+ * text too, but reads one that has a tag in it as HTML: "use <br>" or "a vector<i>" in a programming
+ * course would lose those words.
  */
 export const textToHtml = (text: string) =>
   text
     .split('\n')
-    .map((line) => line.trim())
+    .map((line) => line.trimEnd())
     .filter(Boolean)
     .map((line) => line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))
-    .map((line) => `<p>${line}</p>`)
+    .map((line) => `<p>${keepSpaces(line)}</p>`)
     .join('')
+
+/** Typed text without the empty lines around it; the first line keeps its indentation. */
+export const trimLines = (text: string) => text.replace(/^(?:[^\S\n]*\n)+/, '').trimEnd()

@@ -15,7 +15,9 @@ export type Answer = Schemas['CampusVirtualQuizAnswer']
 export type AttemptUpdate = Schemas['CampusVirtualQuizAttemptUpdate']
 export type AttemptSummary = Schemas['CampusVirtualQuizAttemptSummary']
 /** `leftOut`: the questions whose answers in the request didn't get in (an older API doesn't say). */
-export type Finished = Schemas['CampusVirtualQuizAttemptFinish'] & { leftOut?: number[] }
+export type Finished = Omit<Schemas['CampusVirtualQuizAttemptFinish'], 'leftOut'> & {
+  leftOut?: number[]
+}
 
 /**
  * Starts an attempt, or continues the one in progress. `confirm`: the student confirmed the start of
@@ -139,12 +141,13 @@ export const readSummary = (cmid: number, attemptId: number) =>
  * Hands the attempt in (`confirm`), or ends it as the quiz says when its time ran out (`timeUp`):
  * then the last answers go before anything reads the attempt, which would end it without them. Both
  * together: handed in by the student in the last seconds. `leftOut` in the answer: the questions
- * whose answers here didn't get in. Asked again after a lost answer, it says how it ended.
+ * whose answers here didn't get in. `filesKept`: essays whose files the API has, to go in with it.
+ * Asked again after a lost answer, it says how it ended.
  */
 export async function finishAttempt(
   cmid: number,
   attemptId: number,
-  body: { confirm: boolean; timeUp: boolean; answers: Answer[] },
+  body: { confirm: boolean; timeUp: boolean; answers: Answer[]; filesKept?: number[] },
 ): Promise<Finished> {
   const finished = await read(async () =>
     unwrap(
@@ -178,6 +181,8 @@ export function problemOf(error: unknown) {
     slots?: number[]
     inputProblems?: { slot?: number | null }[]
     preventReasons?: string[]
+    endsAt?: string
+    filesKept?: boolean
   }
   return {
     type: known?.type ?? null,
@@ -187,5 +192,9 @@ export function problemOf(error: unknown) {
       body.slots ??
       (body.inputProblems ?? []).map((p) => p.slot).filter((slot) => typeof slot === 'number'),
     preventReasons: body.preventReasons ?? [],
+    /** `campus-virtual-quiz-hand-in`, `timeNotUp`: when the attempt ends. */
+    endsAt: body.endsAt ?? null,
+    /** `campus-virtual-quiz-hand-in` for an essay's files: the API has them. */
+    filesKept: body.filesKept === true,
   }
 }
