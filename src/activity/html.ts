@@ -59,6 +59,15 @@ export function wasEdited(then: string, from: string, to: string): boolean | nul
   return sameWords(from, to) ? null : sameWords(then, to)
 }
 
+/**
+ * Whether two texts say the same, whatever Moodle did to one's spaces, entities and smileys: is what
+ * was sent there, after no answer came?
+ */
+export function sameWords(a: string, b: string): boolean {
+  const words = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase()
+  return a.trim() === b.trim() || (words(a) !== '' && words(a) === words(b))
+}
+
 /** A Moodle string or warning (HTML, sometimes escaped twice) as one line of plain text. */
 export function moodleText(value: string): string {
   let text = value
