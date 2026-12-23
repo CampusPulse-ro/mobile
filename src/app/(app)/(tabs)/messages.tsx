@@ -14,12 +14,14 @@ import { EmptyState } from '@/components/EmptyState'
 import { Fab, useFabScroll } from '@/components/Fab'
 import { Icon } from '@/components/Icon'
 import { List, ListItem, SectionTitle } from '@/components/List'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Segmented } from '@/components/Segmented'
 import { Sheet } from '@/components/Sheet'
 import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, LargeTitle, TopAppBar } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import { useConnected } from '@/courses/api'
 import { haptic } from '@/design/haptics'
 import {
@@ -123,29 +125,16 @@ export default function MessagesScreen() {
           {t('activity.loadFailedAbout')}
         </Banner>
       ) : (
-        <View style={styles.skeletons} accessible accessibilityLabel={t('msg.loading')}>
+        <Waiting label={t('msg.loading')} style={styles.skeletons}>
           {[0, 1, 2, 3, 4].map((i) => (
             <Skeleton key={i} style={styles.skRow} />
           ))}
-        </View>
+        </Waiting>
       )
   else
     body = (
       <>
-        {pages.isError ? (
-          <Banner
-            tone="warning"
-            action={
-              <Button
-                label={t('activity.retry')}
-                variant="text"
-                onPress={() => void pages.refetch()}
-              />
-            }
-          >
-            {t('activity.refreshFailed')}
-          </Banner>
-        ) : null}
+        <SavedNotice query={pages} />
         {filter === 'all' && requests.data && requests.data.length > 0 ? (
           <Requests requests={requests.data} />
         ) : null}

@@ -10,9 +10,11 @@ import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { Icon } from '@/components/Icon'
 import { LiveDot } from '@/components/LiveDot'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
+import { Waiting } from '@/components/Waiting'
 import { haptic } from '@/design/haptics'
 import { useDateTimeFormat } from '@/i18n/format'
 import { RemindSwitch } from '@/quiz/RemindSwitch'
@@ -101,11 +103,11 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
         {t('activity.loadFailedAbout')}
       </Banner>
     ) : enabled ? (
-      <View style={styles.view} accessible accessibilityLabel={t('choice.loading')}>
+      <Waiting label={t('choice.loading')} style={styles.view}>
         <Skeleton style={styles.skLine} />
         <Skeleton style={styles.skRow} />
         <Skeleton style={styles.skRow} />
-      </View>
+      </Waiting>
     ) : null
 
   const group = choice.kind === 'group'
@@ -239,10 +241,10 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
       ) : null}
       {looking ? (
         <Banner tone="warning">{t('choice.looking')}</Banner>
-      ) : query.isError ? (
+      ) : query.isError || !online ? (
         // Not "Live" when the last read failed: what shows is the copy from before.
-        <Banner tone="warning">{t('activity.refreshFailed')}</Banner>
-      ) : choice.state === 'open' && online ? (
+        <SavedNotice query={query} />
+      ) : choice.state === 'open' ? (
         <View style={styles.live}>
           <LiveDot />
           <Text style={[type.labelM, styles.muted]}>

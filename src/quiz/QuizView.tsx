@@ -9,9 +9,11 @@ import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { List, ListItem, SectionTitle } from '@/components/List'
+import { SavedNotice } from '@/components/SavedNotice'
 import { SecureContext } from '@/components/secure'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
+import { Waiting } from '@/components/Waiting'
 import { HtmlContent } from '@/html/HtmlContent'
 import { useRelativeDue } from '@/i18n/due'
 import { useDateTimeFormat } from '@/i18n/format'
@@ -54,14 +56,14 @@ export function QuizView({ cmid, enabled, now }: { cmid: number; enabled: boolea
         {t('activity.loadFailedAbout')}
       </Banner>
     ) : enabled ? (
-      <View style={styles.view} accessible accessibilityLabel={t('quiz.loading')}>
+      <Waiting label={t('quiz.loading')} style={styles.view}>
         <Skeleton style={styles.skFacts} />
         <Skeleton style={styles.skCard} />
-      </View>
+      </Waiting>
     ) : null
   return (
     <View style={styles.view}>
-      {query.isError ? <Banner tone="warning">{t('activity.refreshFailed')}</Banner> : null}
+      <SavedNotice query={query} />
       <Facts quiz={quiz} />
       <Rules quiz={quiz} />
       <AttemptCard quiz={quiz} now={now} onOpened={() => void query.refetch()} />

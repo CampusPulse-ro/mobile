@@ -9,6 +9,7 @@ import { Button } from '@/components/Button'
 import { List, ListItem, SectionTitle } from '@/components/List'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
+import { Waiting } from '@/components/Waiting'
 import { HtmlContent } from '@/html/HtmlContent'
 import { color, radius, space, type } from '@/theme'
 
@@ -37,11 +38,11 @@ export function GradesView({
   if (!grades) {
     if (pending)
       return (
-        <View style={styles.skeleton} accessible accessibilityLabel={t('grades.loading')}>
+        <Waiting label={t('grades.loading')} style={styles.skeleton}>
           <Skeleton style={styles.skRow} />
           <Skeleton style={styles.skRow} />
           <Skeleton style={styles.skRow} />
-        </View>
+        </Waiting>
       )
     if (failed)
       return (

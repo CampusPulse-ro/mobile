@@ -6,6 +6,7 @@ import {
   QueryClient,
   type Query,
   type QueryFunctionContext,
+  type QueryKey,
 } from '@tanstack/react-query'
 import { AppState, Platform } from 'react-native'
 
@@ -83,6 +84,14 @@ export const queryClient = new QueryClient({
  * data is: a failed refetch never overwrites the copy, which is exactly what offline needs (#58).
  */
 const pending = new Map<string, ReturnType<typeof setTimeout>>()
+const writeListeners = new Set<(key: QueryKey) => void>()
+/** After an answer was written to the phone's copy (the home-screen widget reads it there). */
+export function onStored(listener: (key: QueryKey) => void) {
+  writeListeners.add(listener)
+  return () => {
+    writeListeners.delete(listener)
+  }
+}
 queryClient.getQueryCache().subscribe((event) => {
   if (event.type !== 'updated' || event.action.type !== 'success') return
   const query = event.query
@@ -101,6 +110,7 @@ queryClient.getQueryCache().subscribe((event) => {
       }
       void storage
         .setItemAsync(PREFIX + query.queryHash, JSON.stringify(value))
+        .then(() => writeListeners.forEach((listener) => listener(query.queryKey)))
         .catch(() => undefined)
     }, 300),
   )
