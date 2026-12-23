@@ -9,6 +9,11 @@ import type { StagedFile } from './staging'
 export interface Change {
   text?: string
   acceptStatement?: boolean
+  /**
+   * When Campus Virtual's copy was last changed, as the student confirmed on it (null: never). If
+   * it changed since, nothing is saved: an upload may have waited hours for a connection.
+   */
+  modifiedAt: string | null
   /** The submitted files that stay (their `fileId`), when any file changes. */
   keep?: string[]
   /** The new files, when any file changes. */
@@ -25,6 +30,7 @@ export function fieldsOf(change: Change): Fields {
   const fields: Fields = {}
   if (change.text !== undefined) fields.text = change.text
   if (change.acceptStatement) fields.acceptStatement = 'true'
+  fields.modifiedAt = change.modifiedAt ?? ''
   if (change.keep !== undefined || change.files !== undefined) {
     fields.keep = JSON.stringify(change.keep ?? [])
     // The file parts follow in this order.

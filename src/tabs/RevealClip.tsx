@@ -22,9 +22,12 @@ export function RevealClip({ children, height }: { children: ReactNode; height?:
   const w = useSharedValue(0)
   const h = useSharedValue(0)
   const full = useSharedValue({ width: 0, height: 0 })
+  // The same for this side: a shared value read right after it was set still has the old one here.
+  const size = useRef({ width: 0, height: 0 })
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout
+    size.current = { width, height }
     full.set({ width, height })
     if (!tabTransition.get()) {
       x.set(0)
@@ -86,9 +89,9 @@ export function RevealClip({ children, height }: { children: ReactNode; height?:
     if (t) return
     x.set(0)
     y.set(0)
-    w.set(full.get().width)
-    h.set(full.get().height)
-  }, [t, x, y, w, h, full])
+    w.set(size.current.width)
+    h.set(size.current.height)
+  }, [t, x, y, w, h])
 
   const clip = useAnimatedStyle(() => ({
     left: x.get(),
