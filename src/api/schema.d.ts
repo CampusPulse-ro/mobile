@@ -3393,6 +3393,8 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             notifiedAt: null | string;
+            /** Format: date-time */
+            accessEndsAt?: null | string;
         };
         /** @enum {unknown} */
         CampusVirtualWatchKind: "quizOpens" | "signupOpens";

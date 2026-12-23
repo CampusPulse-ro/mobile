@@ -2,11 +2,15 @@ import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useMe } from '@/auth'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
-import { color, space } from '@/theme'
+import { Text } from '@/components/Text'
+import { useSignOut } from '@/profile/SignOut'
+import { color, space, type } from '@/theme'
 import { useProgrammes, useSettings } from '@/timetable'
 import { ChoiceList, ChoiceRow } from '@/timetable/Choice'
 import { takePersonalEmailOffer } from '@/auth/personalEmail'
@@ -16,8 +20,11 @@ import { SetupHeader } from '@/timetable/SetupHeader'
 export default function ProgrammeStep() {
   const { t } = useTranslation()
   const router = useRouter()
+  const insets = useSafeAreaInsets()
   const programmes = useProgrammes()
   const settings = useSettings()
+  const me = useMe()
+  const { leave, question } = useSignOut()
   const current = settings.data?.studyGroup?.programmeCode
   // On a first run there's nowhere to go back to: Back asks before leaving the app.
   const [leaving, setLeaving] = useState(false)
@@ -66,13 +73,24 @@ export default function ProgrammeStep() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
+      >
         <SetupHeader
           step={1}
           heading={t('setup.programme.heading')}
           about={t('setup.programme.about')}
         />
         {body}
+        {/* Signed in with another account than they meant: the way out, before anything is set up. */}
+        {settings.data && !settings.data.studyGroup && me.data?.email ? (
+          <View style={styles.account}>
+            <Text style={[type.bodyM, styles.muted]}>
+              {t('setup.signedInAs', { email: me.data.email })}
+            </Text>
+            <Button label={t('setup.notYou')} variant="text" size="sm" onPress={leave} />
+          </View>
+        ) : null}
       </ScrollView>
       <Dialog
         open={leaving}
@@ -95,6 +113,7 @@ export default function ProgrammeStep() {
       >
         {t('setup.leave.body')}
       </Dialog>
+      {question}
     </View>
   )
 }
@@ -104,7 +123,8 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: space.lg,
     paddingTop: space.sm,
-    paddingBottom: space.xxl,
     gap: space.md,
   },
+  account: { alignItems: 'center', marginTop: space.lg },
+  muted: { color: color.onSurfaceVariant, textAlign: 'center' },
 })

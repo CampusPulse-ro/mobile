@@ -6,7 +6,8 @@ import { disk } from '../assign/phone'
 
 let waiting = 0
 mock.module('@/messages/outbox', () => ({ waitingMessages: () => waiting }))
-const { addFiles, clearAllStages, setText } = await import('../../src/activity/assign/staging')
+const { addFiles, clearAllStages, putTextAside, setText } =
+  await import('../../src/activity/assign/staging')
 const { queryClient } = await import('@/api/queryClient')
 const { isAnything, unsentWork } = await import('../../src/profile/unsent')
 
@@ -26,6 +27,12 @@ test('nothing waits: nothing to ask', () => {
   })
   setText('2-26', 'As it is')
   expect(isAnything(unsentWork())).toBe(false)
+})
+
+test('a text put aside for the one on Campus Virtual is still theirs', () => {
+  setText('2-26', 'My own words')
+  putTextAside('2-26')
+  expect(unsentWork().handIns).toEqual([null])
 })
 
 test('names every assignment, and counts messages and drafts', () => {

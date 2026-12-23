@@ -67,6 +67,22 @@ export function useUnlinkUpt() {
 }
 
 /**
+ * Unlinking when the account's email changed a short while ago (`unlink-code-required`): a code to
+ * the address it had before, then the unlinking.
+ */
+export async function startUnlinkUpt() {
+  return unwrap(
+    await api.POST('/me/identities/upt-microsoft/unlink/start', {
+      body: { language: currentLanguage() },
+    }),
+  )
+}
+
+export async function verifyUnlinkUpt(code: string): Promise<void> {
+  unwrap(await api.POST('/me/identities/upt-microsoft/unlink/verify', { body: { code } }))
+}
+
+/**
  * Adding an email to an account that has none (one made with UPT whose address another account
  * has): a code to the address, then `verifyAddedEmail`. Until then UPT can't be unlinked
  * (`last-sign-in-method`): it's the only way in. `email-in-use`: another account has the address.
