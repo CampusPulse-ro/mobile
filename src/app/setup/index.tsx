@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
@@ -7,25 +7,36 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { accountName, useMe } from '@/auth'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
+import { SectionTitle } from '@/components/List'
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
 import { Text } from '@/components/Text'
 import { useSignOut } from '@/profile/SignOut'
-import { color, space, type } from '@/theme'
-import { useProgrammes, useSettings } from '@/timetable'
+import { color, radius, space, type } from '@/theme'
+import { aheadOf, groupLabel, useProgrammes, useSemester, useSettings } from '@/timetable'
 import { ChoiceList, ChoiceRow } from '@/timetable/Choice'
 import { takePersonalEmailOffer } from '@/auth/personalEmail'
 import { SetupHeader } from '@/timetable/SetupHeader'
 
-/** Setup step 1: the programme. Tapping one goes on to its years and groups. */
+/**
+ * Setup step 1: the programme. Tapping one goes on to its years and groups. The group that the API
+ * suggests for a semester whose timetable doesn't have the student's comes first, for them to say yes
+ * to. `semester`: the coming one, whose setup leaves this semester's as it is.
+ */
 export default function ProgrammeStep() {
   const { t } = useTranslation()
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const programmes = useProgrammes()
+  const { semester: id } = useLocalSearchParams<{ semester?: string }>()
   const settings = useSettings()
+  const ahead = aheadOf(settings.data, id)
+  const programmes = useProgrammes(ahead?.semesterId)
+  const thisSemester = useSemester()
   const me = useMe()
   const { leave, question } = useSignOut()
-  const current = settings.data?.studyGroup?.programmeCode
+  const current = (ahead ?? settings.data)?.studyGroup?.programmeCode
+  const suggested = (ahead ?? settings.data)?.suggestedGroup ?? null
+  const number = ahead?.number ?? thisSemester.data?.number
+  const params = ahead ? { semester: ahead.semesterId } : {}
   // On a first run there's nowhere to go back to: Back asks before leaving the app.
   const [leaving, setLeaving] = useState(false)
   useEffect(() => {
@@ -63,7 +74,10 @@ export default function ProgrammeStep() {
             first={index === 0}
             last={index === programmes.data.length - 1}
             onPress={() =>
-              router.push({ pathname: '/setup/group', params: { programme: programme.code } })
+              router.push({
+                pathname: '/setup/group',
+                params: { ...params, programme: programme.code },
+              })
             }
           />
         ))}
@@ -78,9 +92,40 @@ export default function ProgrammeStep() {
       >
         <SetupHeader
           step={1}
+          semester={ahead?.number}
           heading={t('setup.programme.heading')}
-          about={t('setup.programme.about')}
+          about={ahead ? t('setup.ahead.about') : t('setup.programme.about')}
         />
+        {suggested && number !== undefined ? (
+          <>
+            <View style={styles.suggested}>
+              <Text style={[type.titleM, styles.ink]} accessibilityRole="header">
+                {t('setup.suggested.title', { number })}
+              </Text>
+              <View>
+                <Text style={[type.bodyL, styles.ink]}>
+                  {t('profile.timetable.group', {
+                    programme: suggested.programmeCode,
+                    year: suggested.year,
+                    group: groupLabel(suggested),
+                  })}
+                </Text>
+                <Text style={[type.bodyM, styles.about]}>{suggested.programmeName}</Text>
+              </View>
+              <Button
+                label={t('setup.suggested.yes')}
+                icon="check"
+                onPress={() =>
+                  router.push({
+                    pathname: '/setup/subjects',
+                    params: { ...params, groupId: suggested.id },
+                  })
+                }
+              />
+            </View>
+            <SectionTitle>{t('setup.suggested.other')}</SectionTitle>
+          </>
+        ) : null}
         {body}
         {/* Signed in with another account than they meant: the way out, before anything is set up. */}
         {settings.data && !settings.data.studyGroup && me.data ? (
@@ -125,6 +170,15 @@ const styles = StyleSheet.create({
     paddingTop: space.sm,
     gap: space.md,
   },
+  suggested: {
+    alignItems: 'flex-start',
+    gap: space.md,
+    padding: space.xl,
+    borderRadius: radius.xlInc,
+    backgroundColor: color.surfaceContainer,
+  },
+  ink: { color: color.onSurface },
+  about: { color: color.onSurfaceVariant },
   account: { alignItems: 'center', marginTop: space.lg },
   muted: { color: color.onSurfaceVariant, textAlign: 'center' },
 })

@@ -219,7 +219,10 @@
       "subjects": "Optional subjects",
       "subjectsChosen_one": "{{count}} chosen",
       "subjectsChosen_few": "{{count}} chosen",
-      "subjectsChosen_other": "{{count}} chosen"
+      "subjectsChosen_other": "{{count}} chosen",
+      "aheadTitle": "Semester {{number}}, from {{date}}",
+      "groupMissing": "Its timetable doesn't have your group.",
+      "subjectsMissing": "Not chosen yet"
     },
     "aboutTitle": "About",
     "app": {
@@ -948,7 +951,9 @@
       "none": "Nothing to choose",
       "noneAbout": "Your group has no optional subjects or times to pick. You're all set.",
       "missingTimeTitle": "Pick a time",
-      "missingTime": "Pick a time for: {{subjects}}."
+      "missingTime": "Pick a time for: {{subjects}}.",
+      "takeNone": "I take none",
+      "aboutAlone": "Turn on the optional subjects you take, and pick a time where there's a choice."
     },
     "skip": "Skip",
     "done": "Done",
@@ -964,7 +969,12 @@
       "action": "Set up your timetable",
       "pickAgain": "Pick my group again",
       "fromAnotherSemester": "Your group is from another semester. Pick your group for this one.",
-      "noLongerOffered": "Your group isn't in the current timetable any more. Pick it again."
+      "noLongerOffered": "Your group isn't in the current timetable any more. Pick it again.",
+      "chooseThem": "Choose them",
+      "pickAhead": "Pick my group",
+      "subjects": "Your optional subjects and lab times for this semester aren't chosen yet, so those classes are missing from your timetable.",
+      "groupAhead": "Semester {{number}} starts on {{date}}, and its timetable doesn't have your group. Pick the one you'll be in.",
+      "subjectsAhead": "Semester {{number}} starts on {{date}}. Choose its optional subjects and lab times."
     },
     "stepOf": "Step {{step}} of {{steps}}",
     "current": "Yours",
@@ -976,7 +986,19 @@
       "stay": "Stay"
     },
     "signedInAs": "Signed in as {{email}}.",
-    "notYou": "Not you? Sign out"
+    "notYou": "Not you? Sign out",
+    "semester": "Semester {{number}}",
+    "ahead": {
+      "about": "Your timetable until then stays as it is.",
+      "saved": "Semester {{number}} is set up"
+    },
+    "suggested": {
+      "title": "Is this your group in semester {{number}}?",
+      "yes": "Yes, this is my group",
+      "other": "Or pick another"
+    },
+    "save": "Save",
+    "subjectsSaved": "Your subjects are saved"
   },
   "states": {
     "loadFailed": "Couldn't load this",
@@ -1062,7 +1084,8 @@
     "noGroupTitle": "Your week at a glance",
     "noGroupBody": "Once you've chosen your group, your whole week shows here: pick a day to see it on the left.",
     "talkbackAgenda": "The agenda reads better with TalkBack. The calendar is one tap away.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "goThere": "Go to that week"
   },
   "time": {
     "today": "today",
@@ -1307,7 +1330,9 @@
         "label": "Text"
       }
     },
-    "connectAbout": "Connect Campus Virtual to see your courses here."
+    "connectAbout": "Connect Campus Virtual to see your courses here.",
+    "linkAbout": "Each course's sections, files and your grades come from Campus Virtual, which connects through your UPT account. Link it first.",
+    "fromTimetable": "Your subjects, from the timetable"
   },
   "course": {
     "title": "Course",
@@ -1903,7 +1928,8 @@
     "show": "Show",
     "connectAbout": "Connect it to read and write your messages here.",
     "textOnlyMore": "Campus Virtual messages carry text only: no files, images, GIFs or voice notes. Moodle doesn't say when a message is read or when someone is typing, and it can't start group chats (teachers make those). To send your teacher a file about an assignment, use Comments to your teacher on that assignment.",
-    "tooMany": "Not sent: too many at once. Try again after {{time}}."
+    "tooMany": "Not sent: too many at once. Try again after {{time}}.",
+    "linkAbout": "Messages come from Campus Virtual, which connects through your UPT account. Link it first."
   },
   "notif": {
     "title": "Notifications",
@@ -2569,5 +2595,12 @@
     "offline": "You're offline. What you see is from {{when}}.",
     "unreachable": "Couldn't refresh. What you see is from {{when}}.",
     "missing": "You're offline, and this isn't on your phone yet. It loads when you're back online."
+  },
+  "upNext": {
+    "signup": "{{name}}, open now",
+    "signupCloses": "{{name}}, open until {{when}}",
+    "andMore_one": "and {{count}} more",
+    "andMore_few": "and {{count}} more",
+    "andMore_other": "and {{count}} more"
   }
 }

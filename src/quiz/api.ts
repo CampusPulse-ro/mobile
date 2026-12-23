@@ -23,6 +23,7 @@ export const takenHere = (quiz: Quiz) => quiz.attemptMode === 'inApp' && quiz.at
 
 export const quizKey = (cmid: number) => ['campusVirtual', 'quiz', cmid] as const
 export const choiceKey = (cmid: number) => ['campusVirtual', 'choice', cmid] as const
+export const signupsKey = ['campusVirtual', 'signups'] as const
 
 /**
  * A quiz: its window, its rules, where an attempt is taken, the attempts and grades. Read again

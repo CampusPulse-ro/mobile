@@ -249,6 +249,7 @@ export default function DeadlinesScreen() {
           onBottom={setTitleBottom}
         />
         <View style={styles.list}>
+          <UptNudge />
           <SavedNotice own query={copy} />
           {cv.line === 'missing' && !own.data ? null : (
             <CampusVirtualLine campusVirtual={cv} uptLinked={me.data?.uptLinked} />
@@ -260,7 +261,6 @@ export default function DeadlinesScreen() {
               {cvShown || cv.unread ? t('deadlines.aboutBoth') : t('deadlines.aboutOwn')}
             </Text>
           </View>
-          <UptNudge />
         </View>
       </Animated.ScrollView>
       <TopAppBar

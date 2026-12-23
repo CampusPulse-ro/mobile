@@ -120,7 +120,12 @@ export default function FileScreen() {
   const [olderGone, setOlderGone] = useState(false)
   // The viewer couldn't show what it was given (a broken or protected file): the card instead.
   const [broken, setBroken] = useState(false)
-  const onFailed = useCallback(() => setBroken(true), [])
+  // A stream first says whether it is the file: when it can't be read, the source's state tells why.
+  const stopped = source.state === 'stream' ? source.stopped : null
+  const onFailed = useCallback(() => {
+    if (!stopped) setBroken(true)
+    else void stopped().then((readable) => (readable ? setBroken(true) : undefined))
+  }, [stopped])
   // An image's single tap hides the bar (and the status bar), the Photos idiom.
   const [chrome, setChrome] = useState(true)
   const solid = useSharedValue(8)
@@ -213,9 +218,13 @@ export default function FileScreen() {
   const card = (message?: string) => (
     <FileCard file={file} meta={meta} top={top} message={message} actions={actions} />
   )
-  const offline = (
+  const offline = (retry: () => void) => (
     <Centered>
-      <EmptyState icon="cloudOff" title={t('file.offlineTitle')}>
+      <EmptyState
+        icon="cloudOff"
+        title={t('file.offlineTitle')}
+        action={<Button label={t('file.retry')} variant="tonal" onPress={retry} />}
+      >
         {t('file.notOnPhone')}
       </EmptyState>
     </Centered>
@@ -241,7 +250,7 @@ export default function FileScreen() {
     else if (preview.state === 'ready')
       body = <PdfView fileId={pdf.fileId} uri={preview.uri} top={top} onFailed={onFailed} />
     else if (preview.state === 'ended') body = card(endMessage(preview.end))
-    else if (preview.state === 'offline') body = offline
+    else if (preview.state === 'offline') body = offline(preview.retry)
     else if (preview.state === 'failed') body = failed(preview.retry)
     else
       body = (
@@ -257,7 +266,7 @@ export default function FileScreen() {
       )
   } else if (!entry && !local && source.state === 'opening')
     body = <Opening progress={source.progress} />
-  else if (!entry && !local && source.state === 'offline') body = offline
+  else if (!entry && !local && source.state === 'offline') body = offline(source.retry)
   else if (!entry && !local && source.state === 'gone')
     body = (
       <Centered>

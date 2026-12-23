@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { api, ApiError, isUnreachable, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
@@ -7,6 +7,7 @@ import { apiBase } from '@/config'
 
 import { dropScratch, isCurrent, keptCopy, previewIdOf, type FileRef } from './store'
 import { fetchFile, viewingPlace } from './useFileSource'
+import { useWhenOnline } from './useWhenOnline'
 
 export type ConversionStatus = components['schemas']['DocumentConversionStatus']
 
@@ -79,7 +80,7 @@ export type PreviewSource =
   | { state: 'waiting'; status: ConversionStatus | null; slow: boolean }
   | { state: 'ready'; uri: string; fromDevice: boolean }
   | { state: 'ended'; end: ConversionEnd }
-  | { state: 'offline' }
+  | { state: 'offline'; retry: () => void }
   | { state: 'failed'; retry: () => void }
 
 /** After this long waiting, the student is told it's taking longer than usual. */
@@ -102,6 +103,7 @@ const sleep = (ms: number, signal: AbortSignal) =>
  */
 export function usePreview(file: FileRef, enabled: boolean): PreviewSource {
   const [attempt, setAttempt] = useState(0)
+  const again = useCallback(() => setAttempt((n) => n + 1), [])
   const [source, setSource] = useState<PreviewSource>({ state: 'idle' })
   const { fileId, name, mimeType, size, modifiedAt } = file
 
@@ -114,7 +116,7 @@ export function usePreview(file: FileRef, enabled: boolean): PreviewSource {
     const set = (next: PreviewSource) => {
       if (!abort.signal.aborted) setSource(next)
     }
-    const retry = () => setAttempt((n) => n + 1)
+    const retry = again
     void (async () => {
       const copy = keptCopy(ref.fileId)
       const online = onlineManager.isOnline()
@@ -123,7 +125,7 @@ export function usePreview(file: FileRef, enabled: boolean): PreviewSource {
         return
       }
       if (!online) {
-        set({ state: 'offline' })
+        set({ state: 'offline', retry })
         return
       }
       const started = Date.now()
@@ -161,7 +163,7 @@ export function usePreview(file: FileRef, enabled: boolean): PreviewSource {
         const end = conversionEndOf(error)
         if (end) set({ state: 'ended', end })
         else if (copy) set({ state: 'ready', uri: copy.uri, fromDevice: true })
-        else if (isUnreachable(error) || !onlineManager.isOnline()) set({ state: 'offline' })
+        else if (isUnreachable(error) || !onlineManager.isOnline()) set({ state: 'offline', retry })
         else set({ state: 'failed', retry })
       }
     })()
@@ -169,7 +171,9 @@ export function usePreview(file: FileRef, enabled: boolean): PreviewSource {
       abort.abort()
       if (scratch) dropScratch(ref.fileId)
     }
-  }, [enabled, fileId, name, mimeType, size, modifiedAt, attempt])
+  }, [enabled, fileId, name, mimeType, size, modifiedAt, attempt, again])
+
+  useWhenOnline(enabled && source.state === 'offline', again)
 
   return enabled ? source : { state: 'idle' }
 }

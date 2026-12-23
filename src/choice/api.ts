@@ -4,7 +4,7 @@ import { api, ApiError, fateOf, unwrap } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { completionKey, read, retryOnce } from '@/campusVirtual/api'
-import { choiceKey } from '@/quiz/api'
+import { choiceKey, signupsKey } from '@/quiz/api'
 
 type Schemas = components['schemas']
 export type Choice = Schemas['CampusVirtualChoice']
@@ -66,6 +66,7 @@ async function write(cmid: number, wanted: number[], send: () => Promise<Choice>
   queryClient.setQueryData(choiceKey(cmid), choice)
   // Campus Virtual ticks it off by itself.
   void queryClient.invalidateQueries({ queryKey: completionKey(choice.courseId) })
+  void queryClient.invalidateQueries({ queryKey: signupsKey })
   return choice
 }
 
@@ -80,6 +81,7 @@ export async function lookAgain(cmid: number, wanted: number[]): Promise<boolean
       const choice = await readChoice(cmid)
       queryClient.setQueryData(choiceKey(cmid), choice)
       void queryClient.invalidateQueries({ queryKey: completionKey(choice.courseId) })
+      void queryClient.invalidateQueries({ queryKey: signupsKey })
       return answerIs(choice, wanted)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) return null

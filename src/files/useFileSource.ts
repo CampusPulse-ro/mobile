@@ -1,7 +1,7 @@
 import { onlineManager } from '@tanstack/react-query'
 import { File } from 'expo-file-system'
 import * as Network from 'expo-network'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { ApiError, isUnreachable } from '@/api/client'
 import { fileLink } from '@/campusVirtual/api'
@@ -20,6 +20,7 @@ import {
   type KeptFile,
   type Where,
 } from './store'
+import { useWhenOnline } from './useWhenOnline'
 
 /** A copy older than Campus Virtual's file: when each was last changed. */
 export interface Older {
@@ -35,11 +36,15 @@ export type FileSource =
    * saved for offline, `older` when Campus Virtual has a newer version it couldn't read now.
    */
   | { state: 'ready'; uri: string; fromDevice: boolean; saved: boolean; older: Older | null }
-  /** Played as it streams through a link; `renew` gets a new one when it expires. */
-  | { state: 'stream'; uri: string; renew: () => Promise<string> }
+  /**
+   * Played as it streams through a link; `renew` gets a new one when it expires. `stopped`, when
+   * it can't be played: whether the file can be read (then the player can't show it); else the
+   * state says why it can't.
+   */
+  | { state: 'stream'; uri: string; renew: () => Promise<string>; stopped: () => Promise<boolean> }
   /** Not read until an action needs it (a file the app can't show). */
   | { state: 'later' }
-  | { state: 'offline' }
+  | { state: 'offline'; retry: () => void }
   | { state: 'gone' }
   | { state: 'failed'; retry: () => void }
 
@@ -148,6 +153,21 @@ async function mayRefresh(): Promise<boolean> {
   }
 }
 
+/** Whether a link gives its file: asked for one byte. A link that says "not found" throws that. */
+async function isReadable(uri: string): Promise<boolean> {
+  const ask = new AbortController()
+  const timer = setTimeout(() => ask.abort(), 20_000)
+  try {
+    const answer = await fetch(uri, { headers: { Range: 'bytes=0-0' }, signal: ask.signal })
+    if (answer.status === 404 || answer.status === 410) throw new Error(`status ${answer.status}`)
+    return answer.ok
+  } finally {
+    clearTimeout(timer)
+    // The answer's start is enough, whatever it goes on to send.
+    ask.abort()
+  }
+}
+
 /** How a viewer reads its file: whole, as a stream (video, audio), or not at all (the card). */
 export type ReadMode = 'whole' | 'stream' | 'none'
 
@@ -160,6 +180,7 @@ export type ReadMode = 'whole' | 'stream' | 'none'
  */
 export function useFileSource(ref: FileRef, mode: ReadMode): FileSource {
   const [attempt, setAttempt] = useState(0)
+  const again = useCallback(() => setAttempt((n) => n + 1), [])
   const [source, setSource] = useState<FileSource>({ state: 'opening', progress: null })
   // The ref's fields, not the object: a parent re-render doesn't read the file again.
   const { fileId, name, mimeType, size, modifiedAt } = ref
@@ -171,7 +192,7 @@ export function useFileSource(ref: FileRef, mode: ReadMode): FileSource {
     const set = (next: FileSource) => {
       if (!abort.signal.aborted) setSource(next)
     }
-    const retry = () => setAttempt((n) => n + 1)
+    const retry = again
     /** The copy as it is, saying when Campus Virtual has a newer one. */
     const fromCopy = (copy: KeptFile) =>
       set({
@@ -193,18 +214,32 @@ export function useFileSource(ref: FileRef, mode: ReadMode): FileSource {
       }
       set({ state: 'opening', progress: null })
       const online = onlineManager.isOnline()
+      const failed = (error: unknown) => {
+        if (isGone(error)) set({ state: 'gone' })
+        else if (isUnreachable(error) || !onlineManager.isOnline()) set({ state: 'offline', retry })
+        else set({ state: 'failed', retry })
+      }
       if (copy && (isCurrent(copy, file) || !online || (copy.saved && !(await mayRefresh())))) {
         fromCopy(copy)
         return
       }
       if (!online) {
-        set({ state: 'offline' })
+        set({ state: 'offline', retry })
         return
       }
       try {
         if (mode === 'stream' && !copy?.saved) {
           const renew = () => fileLink(file.fileId)
-          set({ state: 'stream', uri: await renew(), renew })
+          const stopped = async () => {
+            try {
+              if (await isReadable(await renew())) return true
+              set({ state: 'failed', retry })
+            } catch (error) {
+              failed(error)
+            }
+            return false
+          }
+          set({ state: 'stream', uri: await renew(), renew, stopped })
           return
         }
         // A newer version of a saved file replaces it, saved; anything else is read for viewing.
@@ -226,16 +261,16 @@ export function useFileSource(ref: FileRef, mode: ReadMode): FileSource {
       } catch (error) {
         if (abort.signal.aborted) return
         if (copy) fromCopy(copy)
-        else if (isGone(error)) set({ state: 'gone' })
-        else if (isUnreachable(error) || !onlineManager.isOnline()) set({ state: 'offline' })
-        else set({ state: 'failed', retry })
+        else failed(error)
       }
     })()
     return () => {
       abort.abort()
       if (scratch) dropScratch(file.fileId)
     }
-  }, [fileId, name, mimeType, size, modifiedAt, mode, attempt])
+  }, [fileId, name, mimeType, size, modifiedAt, mode, attempt, again])
+
+  useWhenOnline(source.state === 'offline', again)
 
   return source
 }

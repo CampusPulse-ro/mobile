@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -13,6 +13,7 @@ import { useDateTimeFormat } from '@/i18n/format'
 import { color, radius, space, type } from '@/theme'
 import {
   addDays,
+  aheadOf,
   campusInstant,
   campusToday,
   mondayOf,
@@ -21,6 +22,7 @@ import {
   useMySubjects,
   useSaveSetup,
   useSemester,
+  useSettings,
   type ChoiceSubject,
   type DayOfWeek,
   type OfferedSlot,
@@ -44,14 +46,23 @@ const DAYS_FROM_MONDAY: Record<DayOfWeek, number> = {
 /**
  * Setup step 3: the subjects this group chooses. `optional` ones are turned on or off;
  * `pickSlot` ones (everyone takes them) need one of the offered times. Skip saves only the group.
+ * `alone`: from Profile, a banner or a notification, the subjects without the steps before them; the
+ * group stays, and it goes back where it came from. `semester`: the coming one's, beside this one's.
  */
 export default function SubjectsStep() {
   const { t } = useTranslation()
   const router = useRouter()
   const format = useDateTimeFormat()
   const text = useClassText()
-  const { groupId = '' } = useLocalSearchParams<{ groupId?: string }>()
+  const params = useLocalSearchParams<{ groupId?: string; semester?: string; alone?: string }>()
+  const alone = params.alone === '1'
+  const navigation = useNavigation()
+  const settings = useSettings()
+  const ahead = aheadOf(settings.data, params.semester)
+  const groupBefore = ahead?.studyGroup?.id
+  const groupId = params.groupId ?? (ahead ? groupBefore : settings.data?.studyGroup?.id)
   const choices = useGroupChoices(groupId)
+  const before = useGroupChoices(groupBefore === groupId ? undefined : groupBefore)
   const mine = useMySubjects()
   const semester = useSemester()
   const save = useSaveSetup()
@@ -63,6 +74,12 @@ export default function SubjectsStep() {
   const mustPick = subjects.filter((s) => s.choice === 'pickSlot')
   const optional = subjects.filter((s) => s.choice === 'optional')
   const allWeeks = semester.data?.weeks.length ?? 0
+  // What the student chose lists every semester's subjects: only this step's are its business. The
+  // coming semester's are those that its group offers, or the one picked for it before does.
+  const theirs = new Set([...(choices.data ?? []), ...(before.data ?? [])].map((s) => s.id))
+  const chosenHere = (mine.data ?? []).filter((m) =>
+    ahead ? theirs.has(m.subjectId) : !m.fromAnotherSemester,
+  )
 
   /** What's on screen for a subject: the student's change, else what they saved, else a default. */
   const pickOf = (subject: ChoiceSubject): SubjectState => {
@@ -99,12 +116,20 @@ export default function SubjectsStep() {
     }
   }
 
-  const finish = (withSubjects: boolean) => {
+  /** Back to where the steps were opened from; the first setup goes on to Today. */
+  const leave = () => {
+    const root = navigation.getParent()
+    if ((alone || ahead) && root?.canGoBack()) root.goBack()
+    else router.replace('/')
+  }
+
+  /** `none`: the student takes none of the optional ones, which is an answer too. */
+  const finish = (withSubjects: boolean, none = false) => {
     const picks = withSubjects
       ? subjects
           .filter((s) => {
             const pick = pickOf(s)
-            return pick.on && (s.choice === 'optional' || pick.slot !== null)
+            return s.choice === 'optional' ? pick.on && !none : pick.slot !== null
           })
           .map((s) => ({ subjectId: s.id, offeredSlotId: pickOf(s).slot }))
       : []
@@ -125,16 +150,23 @@ export default function SubjectsStep() {
     // a subject the new group doesn't offer. Skip keeps the picks the new group still has.
     const pickedIds = new Set(picks.map((p) => p.subjectId))
     const offeredIds = new Set(subjects.map((s) => s.id))
-    const drops = (mine.data ?? [])
+    const drops = chosenHere
       .filter((m) => (withSubjects ? !pickedIds.has(m.subjectId) : !offeredIds.has(m.subjectId)))
       .map((m) => m.subjectId)
+    const answers = withSubjects ? ((ahead ?? settings.data)?.semesterId ?? null) : null
     save.mutate(
-      { groupId, picks, drops },
+      { groupId: alone ? null : (groupId ?? null), picks, drops, answers },
       {
         onSuccess: () => {
           haptic('success')
-          snackbar(t('setup.saved'))
-          router.replace('/')
+          snackbar(
+            alone
+              ? t('setup.subjectsSaved')
+              : ahead
+                ? t('setup.ahead.saved', { number: ahead.number })
+                : t('setup.saved'),
+          )
+          leave()
         },
         onError: () => haptic('reject'),
       },
@@ -196,15 +228,16 @@ export default function SubjectsStep() {
     )
   }
 
+  const failed = [choices, mine, before].find((query) => query.isError && !query.data)
+  const pickedCount = optional.filter((s) => pickOf(s).on).length
   let body
-  if (choices.isPending || mine.isPending) {
+  if (choices.isPending || mine.isPending || before.isLoading) {
     body = <LoadingState />
-  } else if (choices.isError && !choices.data) {
-    body = <ErrorState error={choices.error} onRetry={() => void choices.refetch()} />
+  } else if (failed) {
+    body = <ErrorState error={failed.error} onRetry={() => void failed.refetch()} />
   } else if (subjects.length === 0) {
     body = <EmptyState title={t('setup.subjects.none')} about={t('setup.subjects.noneAbout')} />
   } else {
-    const pickedCount = optional.filter((s) => pickOf(s).on).length
     body = (
       <>
         {mustPick.length > 0 ? (
@@ -219,6 +252,18 @@ export default function SubjectsStep() {
               {t('setup.subjects.optional', { picked: pickedCount, total: optional.length })}
             </Text>
             {optional.map(renderSubject)}
+            {/* Said, not left open: until then the app asks for them. */}
+            {pickedCount === 0 ? (
+              <View style={styles.none}>
+                <Button
+                  label={t('setup.subjects.takeNone')}
+                  icon="check"
+                  variant="text"
+                  disabled={save.isPending}
+                  onPress={() => finish(true, true)}
+                />
+              </View>
+            ) : null}
           </>
         ) : null}
       </>
@@ -229,29 +274,33 @@ export default function SubjectsStep() {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
         <SetupHeader
-          step={3}
+          step={alone ? undefined : 3}
+          semester={ahead?.number}
           heading={t('setup.subjects.heading')}
-          about={t('setup.subjects.about')}
+          about={t(alone ? 'setup.subjects.aboutAlone' : 'setup.subjects.about')}
         />
         {body}
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
         {save.isError ? <Text style={styles.problem}>{t('setup.saveFailed')}</Text> : null}
         <View style={styles.buttons}>
+          {alone ? null : (
+            <View style={styles.button}>
+              <Button
+                label={t('setup.skip')}
+                variant="tonal"
+                size="lg"
+                disabled={save.isPending || !groupId}
+                onPress={() => finish(false)}
+              />
+            </View>
+          )}
           <View style={styles.button}>
             <Button
-              label={t('setup.skip')}
-              variant="tonal"
-              size="lg"
-              disabled={save.isPending}
-              onPress={() => finish(false)}
-            />
-          </View>
-          <View style={styles.button}>
-            <Button
-              label={t('setup.done')}
+              label={t(alone ? 'setup.save' : 'setup.done')}
               size="lg"
               loading={save.isPending}
+              disabled={choices.data === undefined || mine.data === undefined}
               onPress={() => finish(true)}
             />
           </View>
@@ -300,6 +349,7 @@ const styles = StyleSheet.create({
     paddingBottom: space.md,
     gap: space.sm,
   },
+  none: { alignItems: 'flex-start' },
   buttons: { flexDirection: 'row', gap: space.md },
   button: { flex: 1 },
   problem: { ...type.bodyM, color: color.error },

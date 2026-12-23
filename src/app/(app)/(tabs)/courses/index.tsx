@@ -23,6 +23,7 @@ import { CourseRow } from '@/courses/CourseRow'
 import { useCourseFacts } from '@/courses/facts'
 import { academicYear } from '@/courses/model'
 import { CourseSearch } from '@/courses/Search'
+import { TimetableSubjects } from '@/courses/TimetableSubjects'
 import { useConnectNotice } from '@/campusVirtual/ConnectNotice'
 import { refreshAnnouncements } from '@/forums/api'
 import { AnnouncementsLink } from '@/forums/entries'
@@ -47,7 +48,10 @@ export default function CoursesScreen() {
   const me = useMe()
   const { status, connected, ended } = useConnected()
   const list = useCourseList({ enabled: connected })
-  const connect = useConnectNotice(t('courses.connectAbout'))
+  const connect = useConnectNotice({
+    link: t('courses.linkAbout'),
+    about: t('courses.connectAbout'),
+  })
   const [titleBottom, setTitleBottom] = useState(0)
   const [searching, setSearching] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -81,7 +85,12 @@ export default function CoursesScreen() {
 
   let body: ReactNode
   if (connect.notice) {
-    body = connect.notice
+    body = (
+      <>
+        {connect.notice}
+        <TimetableSubjects />
+      </>
+    )
   } else if (!data && (status.isPending || list.isPending)) {
     body = <ListSkeleton label={t('courses.loading')} />
   } else if (!data && list.isError) {
