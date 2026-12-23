@@ -535,7 +535,7 @@ function OtherDaySummary({
       ? t('today.offNoClasses', { name: text.calendarName(off.name) })
       : isWeekend(day)
         ? t('today.weekendNoClasses')
-        : t('timetable.noClasses')
+        : `${t('timetable.noClasses')}.`
     line = next
       ? t('today.offNext', {
           why,

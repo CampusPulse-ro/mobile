@@ -72,7 +72,7 @@ export default function GroupStep() {
               {groups.map((group) => (
                 <Chip
                   key={group.id}
-                  label={group.label}
+                  label={group.series ? `${group.series} ${group.label}` : group.label}
                   selected={group.id === groupId}
                   onPress={() => setChosenGroup(group.id)}
                 />
