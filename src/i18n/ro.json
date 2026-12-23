@@ -2093,7 +2093,8 @@
       "formatted": "Răspunsul are formatare pe care editorul de aici nu o poate păstra, cum ar fi tabele, titluri sau culori. Rămâne așa cum e până când îl schimbi aici.",
       "makePlain": "Editează-l aici ca text simplu",
       "stillUploading": "Fișierele tale încă se adaugă. Termină după ce ajung.",
-      "pictures": "Are imagini, pe care doar pagina Campus Virtual le poate păstra. Editează-l acolo."
+      "pictures": "Are imagini, pe care doar pagina Campus Virtual le poate păstra. Editează-l acolo.",
+      "tooLate": "Timpul e aproape gata: nu mai poate fi adăugat."
     },
     "moved": "{{item}}, mutat pe poziția {{position}} din {{count}}",
     "moveUp": "Mută {{item}} mai sus",

@@ -2093,7 +2093,8 @@
       "formatted": "This answer has formatting that the editor here can't keep, like tables, headings or colours. It stays as it is until you change the answer here.",
       "makePlain": "Edit it here as plain text",
       "stillUploading": "Your files are still being added. Finish when they're there.",
-      "pictures": "It has pictures, which only Campus Virtual's own page can keep. Edit it there."
+      "pictures": "It has pictures, which only Campus Virtual's own page can keep. Edit it there.",
+      "tooLate": "The time is almost up: this can't be added any more."
     },
     "moved": "{{item}}, moved to position {{position}} of {{count}}",
     "moveUp": "Move {{item}} up",

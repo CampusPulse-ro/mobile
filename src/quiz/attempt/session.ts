@@ -1044,7 +1044,8 @@ export class AttemptSession {
       }
       const { type } = problemOf(error)
       if (type === WRITTEN) return this.filesAreIn(slot)
-      if (this.over) throw error
+      // The hand-in names them.
+      if (this.over) return
       // The student hears of it now, and can add them again.
       const failed = () => {
         this.files.delete(slot)

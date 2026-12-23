@@ -104,8 +104,8 @@ export function AttemptView({ session }: { session: AttemptSession }) {
 
   const closing = t(attempt.state === 'overdue' ? 'quiz.closingGrace' : 'quiz.closing')
   /** What went wrong; or nothing did, and it is the end that comes: the answers go with it. */
-  const tell = (error: unknown, failed: string) => {
-    if (error instanceof Closing) return snackbar(closing)
+  const tell = (error: unknown, failed: string, late = closing) => {
+    if (error instanceof Closing) return snackbar(late)
     haptic('reject')
     snackbar(failed)
   }
@@ -162,7 +162,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
   const openSummary = () => {
     setMap(false)
     // Handed in before they are there, they would be missing.
-    if (uploading.size > 0) return snackbar(t('quiz.essay.stillUploading'))
+    if (uploading.size > 0 && !session.closing) return snackbar(t('quiz.essay.stillUploading'))
     void run(
       'summary',
       async () => {
@@ -199,11 +199,11 @@ export function AttemptView({ session }: { session: AttemptSession }) {
       },
       t('quiz.submitFailed'),
     )
-  const about = async (job: () => Promise<unknown>) => {
+  const about = async (job: () => Promise<unknown>, late?: string) => {
     try {
       await job()
     } catch (error) {
-      tell(error, t('quiz.actionFailed'))
+      tell(error, t('quiz.actionFailed'), late)
     }
   }
   const check = async (slot: number, job: () => Promise<unknown>) => {
@@ -307,7 +307,10 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                           void check(question.slot, () => session.tryAgain(question.slot))
                         }
                         onAttach={(keep, files) =>
-                          about(() => session.attach(question.slot, keep, files))
+                          about(
+                            () => session.attach(question.slot, keep, files),
+                            files.length > 0 ? t('quiz.essay.tooLate') : closing,
+                          )
                         }
                       />
                     ))}

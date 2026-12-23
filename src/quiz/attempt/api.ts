@@ -196,8 +196,7 @@ export function problemOf(error: unknown) {
     filesKept?: boolean
   }
   return {
-    // The contract doesn't list `campus-virtual-quiz-hand-in` yet (CampusPulse-ro/api#146).
-    type: (known?.type ?? null) as string | null,
+    type: known?.type ?? null,
     refusal: body.refusal ?? null,
     /** The questions it names. */
     slots:
