@@ -642,6 +642,9 @@
     },
     "changedMeanwhile": "Your submission on Campus Virtual changed in the meantime, so nothing was sent. The page shows what's there now, and what you added is still here.",
     "refusedPartly": "Campus Virtual didn't accept all of it: {{message}} The page shows what it has now.",
+    "symbolsMissing": "The PDF can't show these characters: {{symbols}} Make the PDF in the app you wrote it in, or convert it without them.",
+    "convertWithout": "Convert without them",
+    "checkConverted": "Converted. Open it and check it before handing in.",
     "group": {
       "title": "Your group's submission",
       "titleOf": "Your group's submission: {{group}}",
