@@ -4,6 +4,7 @@ declare module 'bun:test' {
     not: Matchers
     toBe(expected: unknown): void
     toEqual(expected: unknown): void
+    toMatchObject(expected: unknown): void
     toBeNull(): void
     toBeGreaterThan(expected: number): void
     toBeLessThan(expected: number): void

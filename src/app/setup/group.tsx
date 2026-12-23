@@ -7,17 +7,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
 import { Button } from '@/components/Button'
 import { color, space, type } from '@/theme'
-import { useProgrammes, useSettings } from '@/timetable'
+import { aheadOf, useProgrammes, useSettings } from '@/timetable'
 import { Chip } from '@/timetable/Choice'
 import { SetupHeader } from '@/timetable/SetupHeader'
 
-/** Setup step 2: the year, then the study group within it. */
+/** Setup step 2: the year, then the study group within it; `semester`: in the coming one. */
 export default function GroupStep() {
   const { t } = useTranslation()
   const router = useRouter()
-  const { programme: code } = useLocalSearchParams<{ programme?: string }>()
-  const programmes = useProgrammes()
+  const { programme: code, semester: id } = useLocalSearchParams<{
+    programme?: string
+    semester?: string
+  }>()
   const settings = useSettings()
+  const ahead = aheadOf(settings.data, id)
+  const programmes = useProgrammes(ahead?.semesterId)
   const insets = useSafeAreaInsets()
   const [chosenYear, setChosenYear] = useState<number | null>(null)
   const [chosenGroup, setChosenGroup] = useState<string | null>(null)
@@ -25,7 +29,7 @@ export default function GroupStep() {
   const programme = programmes.data?.find((p) => p.code === code)
   const years = programme?.years ?? []
   // Start from the student's current group when it's in this programme, or the only option.
-  const current = settings.data?.studyGroup
+  const current = (ahead ?? settings.data)?.studyGroup
   const currentHere = current && current.programmeCode === code ? current : null
   const year =
     chosenYear ?? currentHere?.year ?? (years.length === 1 ? (years[0]?.year ?? null) : null)
@@ -85,14 +89,24 @@ export default function GroupStep() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        <SetupHeader step={2} heading={t('setup.group.heading')} about={programme?.name} />
+        <SetupHeader
+          step={2}
+          semester={ahead?.number}
+          heading={t('setup.group.heading')}
+          about={programme?.name}
+        />
         {body}
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
         {groupId ? (
           <Button
             label={t('setup.continue')}
-            onPress={() => router.push({ pathname: '/setup/subjects', params: { groupId } })}
+            onPress={() =>
+              router.push({
+                pathname: '/setup/subjects',
+                params: { groupId, ...(ahead ? { semester: ahead.semesterId } : {}) },
+              })
+            }
           />
         ) : null}
         <Text style={styles.hint}>{t('setup.group.next')}</Text>

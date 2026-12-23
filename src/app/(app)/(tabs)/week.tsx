@@ -45,18 +45,21 @@ import { tabTransition, useTabTransition } from '@/tabs/transition'
 import { color, radius, space } from '@/theme'
 import { useMyTimetable, useSemester, useSettings } from '@/timetable'
 import { ClassSheet } from '@/timetable/ClassSheet'
+import { SetupPrompt } from '@/timetable/SetupPrompt'
 import { WeekAgenda } from '@/timetable/WeekAgenda'
 import { useCampusNow, useClassLabel, useSubjectLooks, useTimetableText } from '@/timetable/hooks'
 import { HOUR, WeekGrid, type GridText } from '@/timetable/WeekGrid'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const TALKBACK_AGENDA = 'campuspulse.week.talkbackAgenda'
+/** A semester with its breaks and exams: how far the coming one's weeks go. */
+const SEMESTER_DAYS = 20 * 7
 
 /**
  * The week (prototype D, on a phone): a calendar or an agenda. Agenda sits to the right, so Week →
  * Agenda brings it in from the right (Sebastian's note 3); never a swipe, because a horizontal
- * swipe always means another week. ‹ › and a swipe step the weeks within the semester; "This week"
- * comes back. A cell or row opens the class sheet. With TalkBack on, the first visit opens in
+ * swipe always means another week. ‹ › and a swipe step the weeks within the semester, and on into
+ * the coming one once its timetable is there; "This week" comes back. A cell or row opens the class sheet. With TalkBack on, the first visit opens in
  * Agenda, the readable path, and says so once.
  */
 export default function WeekScreen() {
@@ -86,8 +89,13 @@ export default function WeekScreen() {
   const minOffset = span
     ? Math.round((Date.parse(mondayOf(span.from)) - Date.parse(thisWeek)) / (7 * 86_400_000))
     : -52
+  // On into the coming semester once its timetable is there: what was picked for it shows.
+  const coming = settings.data?.nextSemester ?? null
+  const lastDay = [span?.to ?? '', coming ? addDays(coming.startsOn, SEMESTER_DAYS) : '']
+    .sort()
+    .at(-1)!
   const maxOffset = span
-    ? Math.round((Date.parse(mondayOf(span.to)) - Date.parse(thisWeek)) / (7 * 86_400_000))
+    ? Math.round((Date.parse(mondayOf(lastDay)) - Date.parse(thisWeek)) / (7 * 86_400_000))
     : 52
   const view = params.view === 'agenda' ? 'agenda' : 'grid'
   const mondayAt = (i: number) => addDays(thisWeek, i * 7)
@@ -218,7 +226,9 @@ export default function WeekScreen() {
     ? t('week.title', { week: weekNumber })
     : off?.name
       ? text.calendarName(off.name)
-      : t('week.thisWeek')
+      : coming && addDays(monday, 6) >= coming.startsOn
+        ? t('setup.semester', { number: coming.number })
+        : t('week.thisWeek')
   const range = text.dateRange(days[0], days[days.length - 1])
   const subtitle = offset === 0 ? t('week.rangeThisWeek', { range }) : range
 
@@ -395,6 +405,9 @@ export default function WeekScreen() {
                 ]}
               />
             </Animated.View>
+          ) : null}
+          {group && settings.data ? (
+            <SetupPrompt settings={settings.data} from={monday} to={addDays(monday, 6)} />
           ) : null}
           {body}
         </View>

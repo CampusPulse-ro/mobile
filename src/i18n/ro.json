@@ -219,7 +219,10 @@
       "subjects": "Materii opționale",
       "subjectsChosen_one": "Alese: {{count}}",
       "subjectsChosen_few": "Alese: {{count}}",
-      "subjectsChosen_other": "Alese: {{count}}"
+      "subjectsChosen_other": "Alese: {{count}}",
+      "aheadTitle": "Semestrul {{number}}, din {{date}}",
+      "groupMissing": "Grupa ta nu apare în orarul lui.",
+      "subjectsMissing": "Nealese încă"
     },
     "aboutTitle": "Despre",
     "app": {
@@ -946,7 +949,9 @@
       "none": "Nimic de ales",
       "noneAbout": "Grupa ta nu are materii opționale sau ore de ales. Totul e gata.",
       "missingTimeTitle": "Alege o oră",
-      "missingTime": "Alege o oră pentru: {{subjects}}."
+      "missingTime": "Alege o oră pentru: {{subjects}}.",
+      "takeNone": "Nu iau niciuna",
+      "aboutAlone": "Activează materiile opționale pe care le urmezi și alege ora acolo unde ai de ales."
     },
     "skip": "Sari peste",
     "done": "Gata",
@@ -962,7 +967,12 @@
       "action": "Configurează orarul",
       "pickAgain": "Alege din nou grupa",
       "fromAnotherSemester": "Grupa ta este dintr-un alt semestru. Alege-ți grupa pentru semestrul acesta.",
-      "noLongerOffered": "Grupa ta nu mai apare în orarul actual. Alege-o din nou."
+      "noLongerOffered": "Grupa ta nu mai apare în orarul actual. Alege-o din nou.",
+      "chooseThem": "Alege-le",
+      "pickAhead": "Alege grupa",
+      "subjects": "Nu ți-ai ales încă materiile opționale și orele de laborator din semestrul acesta, așa că orele lor lipsesc din orar.",
+      "groupAhead": "Semestrul {{number}} începe pe {{date}}, iar grupa ta nu apare în orarul lui. Alege grupa în care vei fi.",
+      "subjectsAhead": "Semestrul {{number}} începe pe {{date}}. Alege-ți materiile opționale și orele de laborator."
     },
     "stepOf": "Pasul {{step}} din {{steps}}",
     "current": "A ta",
@@ -974,7 +984,19 @@
       "stay": "Rămâi"
     },
     "signedInAs": "Te-ai conectat ca {{email}}.",
-    "notYou": "Nu ești tu? Deconectează-te"
+    "notYou": "Nu ești tu? Deconectează-te",
+    "semester": "Semestrul {{number}}",
+    "ahead": {
+      "about": "Orarul tău de până atunci rămâne cum e.",
+      "saved": "Semestrul {{number}} e pregătit"
+    },
+    "suggested": {
+      "title": "Asta e grupa ta în semestrul {{number}}?",
+      "yes": "Da, asta e grupa mea",
+      "other": "Sau alege alta"
+    },
+    "save": "Salvează",
+    "subjectsSaved": "Materiile tale au fost salvate"
   },
   "states": {
     "loadFailed": "Nu s-a putut încărca",
