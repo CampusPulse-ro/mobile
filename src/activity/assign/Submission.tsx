@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
-import type { CvAssignment, CvSubmission } from '@/campusVirtual/api'
+import type { CvAssignmentDetail } from '@/campusVirtual/api'
 import { Chip } from '@/components/Chip'
 import { List, SectionTitle } from '@/components/List'
 import { Text } from '@/components/Text'
@@ -14,17 +14,10 @@ import { ms, useAssignmentText } from '../text'
  * The submission as Campus Virtual has it (the web's SubmissionCard, read side): its status, when
  * it last changed, the online text and the files, each file opening in the browser.
  */
-export function Submission({
-  rules,
-  submission,
-  now,
-}: {
-  rules: CvAssignment
-  submission: CvSubmission
-  now: number
-}) {
+export function Submission({ detail, now }: { detail: CvAssignmentDetail; now: number }) {
   const { t } = useTranslation()
   const text = useAssignmentText()
+  const { assignment: rules, submission, gradeState } = detail
   const started = submission.status !== 'none' && submission.status !== 'new'
   const modifiedAt = ms(submission.modifiedAt)
   const showText = rules.onlineText !== null || submission.text !== ''
@@ -35,7 +28,10 @@ export function Submission({
       <View style={styles.card}>
         <View style={styles.chips}>
           <Chip kind="small" label={text.status(submission)} />
-          {submission.graded ? (
+          {gradeState === 'inMarking' ? (
+            // Moodle's `graded` is already set while the teacher is still marking.
+            <Chip kind="small" icon="rateReview" label={t('assignments.status.inMarking')} />
+          ) : submission.graded ? (
             <Chip kind="small" icon="grade" label={t('assignments.status.graded')} />
           ) : null}
         </View>

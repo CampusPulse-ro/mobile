@@ -245,8 +245,9 @@ export function useCourseMeta() {
 }
 
 /**
- * Grades in the app's language, from Campus Virtual's raw values (never its formatted strings):
- * "8.50 / 10" ("8,50 / 10" in Romanian), "85 %".
+ * Grades in the app's language, from Campus Virtual's raw values: "8.50 / 10" ("8,50 / 10" in
+ * Romanian), "85 %". A grade that isn't a number (a scale's "Admis", a letter) comes in Moodle's
+ * words (`text`), without a percentage: that would only be its place on the scale.
  */
 export function useGradeFormat() {
   const { i18n } = useTranslation()
@@ -259,9 +260,9 @@ export function useGradeFormat() {
     new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)
   return {
     grade: (value: GradeValue) =>
-      value.grade === null ? null : `${number(value.grade)} / ${whole(value.max)}`,
+      value.text || (value.grade === null ? null : `${number(value.grade)} / ${whole(value.max)}`),
     percent: (value: GradeValue) =>
-      value.percentage === null
+      value.percentage === null || value.text
         ? null
         : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value.percentage)} %`,
   }

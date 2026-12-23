@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/Skeleton'
 import { space } from '@/theme'
 
 import { Actions } from './assign/Actions'
+import { PreviousAttempts } from './assign/Feedback'
 import { Submission } from './assign/Submission'
 import { CvOnlyCard } from './parts'
 import type { ActivityInfo } from './useActivityInfo'
@@ -46,10 +47,11 @@ export function AssignmentView({
             {t('activity.refreshFailed')}
           </Banner>
         ) : null}
-        <Submission rules={detail.assignment} submission={detail.submission} now={now} />
+        <Submission detail={detail} now={now} />
         {connected ? (
           <Actions courseId={detail.assignment.courseId} detail={detail} now={now} />
         ) : null}
+        <PreviousAttempts detail={detail} cvUrl={cvUrl} />
       </View>
     )
   }
