@@ -1,32 +1,45 @@
 import { useMemo } from 'react'
 
-import { useCampusVirtualAssignments } from '@/campusVirtual/api'
+import { useCampusVirtualAssignments, useCampusVirtualCourses } from '@/campusVirtual/api'
 import { useNow } from '@/timetable/classes'
 
 import { useDeadlines } from './api'
-import { mergeDue } from './items'
+import { mergeDue, pastAssignments } from './items'
 import { useManualDeadlines } from './manual'
 
 /**
  * Deadlines' and Today's rows: the student's own and Campus Virtual's. For Campus Virtual's
- * assignments it also reads their rules from the assignments list (the cut-off: past it, an
- * assignment is closed). Nothing saved from Campus Virtual shows once it isn't connected.
+ * assignments it also reads their rules from the assignments list (the cut-off and the extension).
+ * It never reads an assignment's detail: Campus Virtual logs that as the student viewing its
+ * feedback, and a list mustn't log views of assignments the student didn't open. `past` also gives
+ * the assignments the timeline has dropped (`ended`, Deadlines' Past). Nothing saved from Campus
+ * Virtual shows once it isn't connected.
  */
-export function useDueItems() {
+export function useDueItems({ past = false }: { past?: boolean } = {}) {
   const now = useNow().getTime()
   const own = useManualDeadlines()
   const cv = useDeadlines()
+  const usable = cv.data !== undefined
   const anyAssignment = cv.data?.some((deadline) => deadline.module === 'assign') ?? false
-  const list = useCampusVirtualAssignments({ enabled: anyAssignment })
-  const cutoffs = useMemo(
-    () =>
-      new Map<number, number>(
-        (list.data ?? []).flatMap((a): [number, number][] =>
-          a.cutoffAt ? [[a.cmid, Date.parse(a.cutoffAt)]] : [],
-        ),
-      ),
+  const list = useCampusVirtualAssignments({ enabled: usable && (anyAssignment || past) })
+  const assignments = useMemo(
+    () => new Map((list.data ?? []).map((assignment) => [assignment.cmid, assignment])),
     [list.data],
   )
-  const items = mergeDue(own.data, cv.data, { cutoffs, now })
-  return { items, own, cv, now }
+  const courseList = useCampusVirtualCourses({ enabled: usable && past })
+  const courses = useMemo(
+    () =>
+      new Map(
+        (courseList.data?.groups ?? []).flatMap((g) => g.courses).map((c) => [c.id, c] as const),
+      ),
+    [courseList.data],
+  )
+  const items = mergeDue(own.data, cv.data, { assignments, now })
+  const listed = new Set(
+    items.flatMap((item) =>
+      item.source === 'cv' && item.deadline.cmid !== null ? [item.deadline.cmid] : [],
+    ),
+  )
+  const ended = past && usable ? pastAssignments(list.data, listed, courses, now) : []
+  return { items, ended, own, cv, now }
 }

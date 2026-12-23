@@ -23,21 +23,23 @@ export function useRelativeDue() {
 }
 
 /**
- * "Today, 18:00", "Thu, 11:00" within a week, else "Tue 1 Dec, 23:59" (with the year when it isn't
- * this one): campus time, as the web's.
+ * "Today, 18:00", "Thu, 11:00" within a week, else "Tue 1 Dec, 23:59" (with the year when it's
+ * far off in another one): campus time, as the web's. `dated`: always with its date, for a row with no
+ * "in 3 days" above it.
  */
 export function useDueLabel() {
   const { t } = useTranslation()
   const format = useDateTimeFormat()
-  return (dueAt: number, now: number) => {
+  return (dueAt: number, now: number, dated = false) => {
     const days = daysFrom(dayOf(now), dayOf(dueAt))
     const time = format.time(dueAt)
     if (days === 0) return t('due.today', { time })
     if (days === 1) return t('due.tomorrow', { time })
     if (days === -1) return t('due.yesterday', { time })
-    const sameYear = dayOf(dueAt).slice(0, 4) === dayOf(now).slice(0, 4)
+    // The year only when the date alone could be read wrong (4 January, seen in December, can't).
+    const sameYear = Math.abs(days) < 180 || dayOf(dueAt).slice(0, 4) === dayOf(now).slice(0, 4)
     const day =
-      Math.abs(days) < 7
+      Math.abs(days) < 7 && !dated
         ? format.custom(dueAt, { weekday: 'short' })
         : format.custom(dueAt, {
             weekday: 'short',

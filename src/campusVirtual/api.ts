@@ -11,7 +11,6 @@ import { api, ApiError, problemType, unwrap } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { apiBase } from '@/config'
-import { campusInstant, campusToday } from '@/timetable/dates'
 
 type Schemas = components['schemas']
 export type CampusVirtualStatus = Schemas['CampusVirtualStatus']
@@ -86,16 +85,39 @@ export async function disconnectCampusVirtual(): Promise<void> {
   if (!result.response.ok && result.response.status !== 404) unwrap(result)
 }
 
-/** Campus Virtual's deadlines from the start of today (the API asks Moodle's calendar). */
+const DAY = 86_400_000
+/** Overdue work that is still open goes back this far (the web's; Moodle's own timeline: 14 days). */
+const LOOK_BACK = 30 * DAY
+/** The rest of the semester and its exams (the API takes at most a year). */
+const LOOK_AHEAD = 180 * DAY
+
+/**
+ * The student's Campus Virtual timeline, soonest first: what is overdue and still open, then what
+ * comes. An activity leaves it once its action is done (handed in, attempted).
+ */
 export function useCampusVirtualDeadlines({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: deadlinesKey,
     queryFn: ({ signal }): Promise<Deadline[]> =>
       read(async () => {
-        const from = new Date(campusInstant(campusToday(), '00:00')).toISOString()
-        const list = unwrap(
-          await api.GET('/me/campus-virtual/deadlines', { params: { query: { from } }, signal }),
-        )
+        const now = Date.now()
+        const part = async (from: number, to: number) =>
+          unwrap(
+            await api.GET('/me/campus-virtual/deadlines', {
+              params: {
+                query: { from: new Date(from).toISOString(), to: new Date(to).toISOString() },
+              },
+              signal,
+            }),
+          )
+        // Two reads: Campus Virtual answers at most 50 entries, oldest first, so a student with a
+        // lot overdue would lose what comes next.
+        const [late, ahead] = await Promise.all([
+          part(now - LOOK_BACK, now),
+          part(now, now + LOOK_AHEAD),
+        ])
+        const known = new Set(late.map((d) => d.id))
+        const list = [...late, ...ahead.filter((d) => !known.has(d.id))]
         return list.map((d) => ({ ...d, dueAt: Date.parse(d.dueAt) }))
       }),
     enabled,

@@ -339,7 +339,7 @@
     "emptyBody": "Adaugă-le pe cele pe care vrei să le urmărești: un referat de laborator, o etapă de proiect, un examen.",
     "emptyBodyBoth": "Nimic de predat în Campus Virtual. Adaugă-le pe ale tale ca să le urmărești: un referat de laborator, o etapă de proiect, un examen.",
     "allDone": "Ai terminat tot.",
-    "aboutBoth": "Termenele din Campus Virtual dispar de aici după ce predai sau termini activitatea acolo; ale tale rămân până le ștergi. Orele sunt ale Timișoarei.",
+    "aboutBoth": "Termenele din Campus Virtual ies din listă după ce predai sau termini activitatea acolo, iar temele trec la Trecute după termen. Ale tale rămân până le ștergi. Orele sunt ale Timișoarei.",
     "aboutOwn": "Termenele tale stau în contul tău CampusPulse. Cele din Campus Virtual li se alătură după ce îl conectezi.",
     "markedDone": "„{{title}}” e gata",
     "undo": "Anulează",
@@ -356,9 +356,9 @@
       "doneCount_one": "Terminate ({{count}})",
       "doneCount_few": "Terminate ({{count}})",
       "doneCount_other": "Terminate ({{count}})",
-      "closedCount_one": "Închise ({{count}})",
-      "closedCount_few": "Închise ({{count}})",
-      "closedCount_other": "Închise ({{count}})"
+      "pastCount_one": "Trecute ({{count}})",
+      "pastCount_few": "Trecute ({{count}})",
+      "pastCount_other": "Trecute ({{count}})"
     },
     "delete": {
       "title": "Ștergi acest termen?",
@@ -370,7 +370,8 @@
     "markNotDone": "Marchează ca nefăcut",
     "doneCheckbox": "Gata",
     "openHint": "Îl deschide ca să-l modifici sau să-l ștergi",
-    "goToProfile": "Profil"
+    "goToProfile": "Profil",
+    "showMore": "Arată încă {{count}}"
   },
   "assignments": {
     "back": "Înapoi",
@@ -963,14 +964,14 @@
     "on": "{{day}}, {{time}}",
     "inMinutes": "în {{count}} min",
     "inHours": "în {{count}} h",
-    "minutesLate": "acum {{count}} min",
-    "hoursLate": "acum {{count}} h",
+    "minutesLate": "cu {{count}} min întârziere",
+    "hoursLate": "cu {{count}} h întârziere",
     "inDays_one": "într-o zi",
     "inDays_few": "în {{count}} zile",
     "inDays_other": "în {{count}} de zile",
-    "daysLate_one": "acum o zi",
-    "daysLate_few": "acum {{count}} zile",
-    "daysLate_other": "acum {{count}} de zile"
+    "daysLate_one": "cu o zi întârziere",
+    "daysLate_few": "cu {{count}} zile întârziere",
+    "daysLate_other": "cu {{count}} de zile întârziere"
   },
   "activity": {
     "loading": "Se încarcă…",

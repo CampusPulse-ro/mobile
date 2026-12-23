@@ -5,7 +5,6 @@ import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 import Animated, {
   FadeIn,
   FadeOut,
-  LinearTransition,
   useAnimatedScrollHandler,
   useSharedValue,
 } from 'react-native-reanimated'
@@ -32,6 +31,7 @@ import { useSetDeadlineDone, type ManualDeadline } from '@/deadlines/manual'
 import { CvDueRow, OwnDueRow } from '@/deadlines/rows'
 import { useDueItems } from '@/deadlines/useDueItems'
 import { haptic } from '@/design/haptics'
+import { useMoving } from '@/design/useMoving'
 import { color, radius, space, type } from '@/theme'
 
 /**
@@ -48,11 +48,12 @@ export default function DeadlinesScreen() {
   const insets = useSafeAreaInsets()
   const snackbar = useSnackbar()
   const me = useMe()
-  const { items, own, cv, now } = useDueItems()
+  const { items, ended, own, cv, now } = useDueItems({ past: true })
   const setDone = useSetDeadlineDone()
   const [refreshing, setRefreshing] = useState(false)
   const [titleBottom, setTitleBottom] = useState(0)
   const [extended, setExtended] = useState(true)
+  const [layout, move] = useMoving()
 
   // The app bar follows the scroll; the FAB shrinks while scrolling down and grows back up.
   const scrollY = useSharedValue(0)
@@ -95,6 +96,7 @@ export default function DeadlinesScreen() {
 
   const toggle = (deadline: ManualDeadline, done: boolean) => {
     const failed = () => snackbar(t('deadlines.doneFailed'))
+    move()
     setDone.mutate({ id: deadline.id, done }, { onError: failed })
     if (done) {
       haptic('success')
@@ -114,10 +116,14 @@ export default function DeadlinesScreen() {
   const linked = me.data?.uptLinked ?? false
   const cvShown = cv.data !== undefined
   const open = items.filter(isOpen)
-  const done = items.filter((item) => item.done).sort((a, b) => b.dueAt - a.dueAt)
-  const closed = items
-    .filter((item) => item.source === 'cv' && item.closed)
-    .sort((a, b) => b.dueAt - a.dueAt)
+  // Done: ticked off ahead of its date. Past: every date gone that needs nothing more here (done
+  // ones, closed assignments, and those the timeline has dropped). Overdue ones stay in Overdue.
+  const done = items
+    .filter((item) => item.done && item.dueAt >= now)
+    .sort((a, b) => a.dueAt - b.dueAt)
+  const past = [...items.filter((item) => !isOpen(item) && !done.includes(item)), ...ended].sort(
+    (a, b) => b.dueAt - a.dueAt,
+  )
   const grouped = new Map<Bucket, DueItem[]>()
   for (const item of open) {
     const bucket = bucketOf(item.dueAt, now)
@@ -157,7 +163,7 @@ export default function DeadlinesScreen() {
         {t('deadlines.own.unreachable')}
       </EmptyState>
     )
-  } else if (items.length === 0 && !cv.pending) {
+  } else if (items.length === 0 && ended.length === 0 && !cv.pending) {
     body = (
       <EmptyState
         icon="checklist"
@@ -186,7 +192,7 @@ export default function DeadlinesScreen() {
           const group = grouped.get(bucket)
           if (!group) return null
           return (
-            <Animated.View key={bucket} layout={LinearTransition} style={styles.group}>
+            <Animated.View key={bucket} layout={layout} style={styles.group}>
               <GroupTitle
                 label={t(`deadlines.groups.${bucket}`)}
                 count={group.length}
@@ -201,12 +207,16 @@ export default function DeadlinesScreen() {
           label={t('deadlines.groups.doneCount', { count: done.length })}
           items={done}
           row={row}
+          layout={layout}
+          onFold={move}
         />
         <Collapsed
-          icon="lock"
-          label={t('deadlines.groups.closedCount', { count: closed.length })}
-          items={closed}
+          icon="history"
+          label={t('deadlines.groups.pastCount', { count: past.length })}
+          items={past}
           row={row}
+          layout={layout}
+          onFold={move}
         />
       </>
     )
@@ -279,6 +289,9 @@ export default function DeadlinesScreen() {
   )
 }
 
+/** How many rows a folded group opens with (Past can hold every assignment of four years). */
+const FOLD_PAGE = 20
+
 /** A group's title (label-l, primary; Overdue in error with its icon) and how many it holds. */
 function GroupTitle({ label, count, danger }: { label: string; count: number; danger: boolean }) {
   const ink = danger ? color.error : color.primary
@@ -292,28 +305,37 @@ function GroupTitle({ label, count, danger }: { label: string; count: number; da
 }
 
 /**
- * A group that stays folded until opened (Done, and Closed: assignments past their cut-off), its
- * count in its header; rows come in and go out on opacity.
+ * A group that stays folded until opened (Done, and Past), its count in its header; rows come in
+ * and go out on opacity. A long one opens a page at a time.
  */
 function Collapsed({
   icon,
   label,
   items,
   row,
+  layout,
+  onFold,
 }: {
   icon: IconName
   label: string
   items: DueItem[]
   row: (item: DueItem) => ReactNode
+  layout: ReturnType<typeof useMoving>[0]
+  onFold: () => void
 }) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const [shown, setShown] = useState(FOLD_PAGE)
   if (items.length === 0) return null
   return (
-    <Animated.View layout={LinearTransition} style={styles.collapsed}>
+    <Animated.View layout={layout} style={styles.collapsed}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(!open)}
+        onPress={() => {
+          onFold()
+          setOpen(!open)
+        }}
         style={({ pressed }) => [styles.fold, pressed && styles.pressed]}
       >
         <Icon name={icon} color={color.onSurfaceVariant} />
@@ -324,7 +346,14 @@ function Collapsed({
       </Pressable>
       {open ? (
         <Animated.View entering={FadeIn} exiting={FadeOut}>
-          <List>{items.map(row)}</List>
+          <List>{items.slice(0, shown).map(row)}</List>
+          {items.length > shown ? (
+            <Button
+              label={t('deadlines.showMore', { count: Math.min(FOLD_PAGE, items.length - shown) })}
+              variant="text"
+              onPress={() => setShown(shown + FOLD_PAGE)}
+            />
+          ) : null}
         </Animated.View>
       ) : null}
     </Animated.View>

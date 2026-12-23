@@ -2,7 +2,7 @@
  * The rows of Deadlines and Today's "Due soon" (the web's `activities/items.ts`): Campus
  * Virtual's deadlines and the student's own in one list, and the groups D sorts them into.
  */
-import type { Deadline } from '@/campusVirtual/api'
+import type { CvAssignment, Deadline } from '@/campusVirtual/api'
 import { daysFrom, weekdayIndex } from '@/shared/timetable/dates'
 import { campusToday } from '@/timetable/dates'
 
@@ -22,6 +22,10 @@ export type DueItem =
       done: false
       /** An assignment past its cut-off: nothing can be handed in there any more. */
       closed: boolean
+      /** `dueAt` is the student's extension, not the assignment's own date. */
+      extended: boolean
+      /** Gone from the timeline (handed in, or over): only its date is known, never "late". */
+      ended?: boolean
       deadline: Deadline
     }
   | {
@@ -33,14 +37,18 @@ export type DueItem =
       deadline: ManualDeadline
     }
 
+const msOf = (date: string | null | undefined) => (date ? Date.parse(date) : null)
+
 /**
- * Both lists as rows, soonest first. Either may be missing (not loaded, not connected). `cutoffs`
- * (by course module id) are the assignments' cut-offs, from the assignments list.
+ * Both lists as rows, soonest first. Either may be missing (not loaded, not connected). An
+ * assignment's rules (`assignments`, by course module id) say when its cut-off is. A row counts to
+ * the student's extension when the API knows it (`extensionDue` on the timeline's entry, else on
+ * the assignments list: remembered by the server from the student's own opens).
  */
 export function mergeDue(
   own: ManualDeadline[] | undefined,
   cv: Deadline[] | undefined,
-  { cutoffs, now }: { cutoffs?: Map<number, number>; now: number },
+  { assignments, now }: { assignments?: ReadonlyMap<number, CvAssignment>; now: number },
 ): DueItem[] {
   const items: DueItem[] = [
     ...(own ?? []).map((deadline): DueItem => ({
@@ -52,22 +60,77 @@ export function mergeDue(
       deadline,
     })),
     ...(cv ?? []).map((deadline): DueItem => {
-      const cutoff =
+      const rules =
         deadline.module === 'assign' && deadline.cmid !== null
-          ? cutoffs?.get(deadline.cmid)
+          ? assignments?.get(deadline.cmid)
           : undefined
+      const cutoff = msOf(rules?.cutoffAt)
+      const extension = msOf(deadline.extensionDue ?? rules?.extensionDue)
+      const extended = extension !== null && extension > deadline.dueAt
       return {
         source: 'cv',
         key: `cv:${deadline.id}`,
         title: deadline.activityName || deadline.name,
-        dueAt: deadline.dueAt,
+        dueAt: extended ? extension : deadline.dueAt,
         done: false,
-        closed: cutoff !== undefined && cutoff < now,
+        closed: cutoff !== null && cutoff < now && !(extended && extension > now),
+        extended,
         deadline,
       }
     }),
   ]
   return items.sort((a, b) => a.dueAt - b.dueAt || a.key.localeCompare(b.key))
+}
+
+/**
+ * Assignments whose due date has passed and that Campus Virtual's timeline no longer lists
+ * (handed in, or nothing left to do there), from the assignments list alone (the web's): never
+ * their detail, whose read Campus Virtual logs as the student viewing the feedback. `listed`:
+ * course module ids already shown; `courses`: the student's, by id, for each row's code and shape.
+ */
+export function pastAssignments(
+  assignments: CvAssignment[] | undefined,
+  listed: ReadonlySet<number>,
+  courses: ReadonlyMap<number, { id: number; shortName: string; fullName: string }>,
+  now: number,
+): DueItem[] {
+  return (assignments ?? []).flatMap((assignment): DueItem[] => {
+    const dueAt = msOf(assignment.dueAt)
+    const extension = msOf(assignment.extensionDue)
+    if (dueAt === null || dueAt >= now || listed.has(assignment.cmid)) return []
+    // An extension still running: it isn't past yet.
+    if (extension !== null && extension >= now) return []
+    return [
+      {
+        source: 'cv',
+        key: `cvpast:${assignment.cmid}`,
+        title: assignment.name,
+        dueAt,
+        done: false,
+        closed: false,
+        extended: false,
+        ended: true,
+        deadline: {
+          id: -assignment.cmid,
+          name: assignment.name,
+          activityName: assignment.name,
+          module: 'assign',
+          cmid: assignment.cmid,
+          eventType: 'due',
+          dueAt,
+          extensionDue: assignment.extensionDue,
+          overdue: false,
+          url: null,
+          course: courses.get(assignment.courseId) ?? {
+            id: assignment.courseId,
+            shortName: '',
+            fullName: assignment.courseName,
+          },
+          actionName: null,
+        },
+      },
+    ]
+  })
 }
 
 export type Bucket = 'overdue' | 'today' | 'tomorrow' | 'thisWeek' | 'later'
@@ -83,6 +146,18 @@ export function bucketOf(dueAt: number, now: number): Bucket {
   // The rest of this week, up to Sunday (weekdayIndex: 0 = Monday … 6 = Sunday).
   if (days <= 6 - weekdayIndex(today)) return 'thisWeek'
   return 'later'
+}
+
+/**
+ * Today's few rows: what comes next, with the latest overdue one first. More overdue ones show only
+ * when nothing comes, so work left undone for weeks doesn't push the next deadline out.
+ */
+export function dueSoon(items: DueItem[], now: number, count = 3): DueItem[] {
+  const open = items.filter(isOpen)
+  const ahead = open.filter((item) => item.dueAt >= now)
+  const late = open.filter((item) => item.dueAt < now)
+  const room = Math.max(1, count - ahead.length)
+  return [...late.slice(-room), ...ahead].slice(0, count)
 }
 
 /** Still to do: not ticked off, and not a Campus Virtual assignment past its cut-off. */
