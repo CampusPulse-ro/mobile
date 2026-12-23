@@ -14,6 +14,7 @@ import { Text } from '@/components/Text'
 import { color, radius, space, type } from '@/theme'
 
 import { placeIn, rememberPlace } from '../store'
+import { goOn, movedTo, newStream } from './stream'
 
 /** "12:31", "1:02:05". */
 export function clock(seconds: number): string {
@@ -86,31 +87,27 @@ export function VideoFile({
     p.timeUpdateEventInterval = 1
   })
   const [resume, setResume] = useState(() => resumeAt(fileId))
-  const last = useRef({ time: 0, playing: false, renewals: 0 })
+  const last = useRef(newStream())
 
   useEffect(() => {
     const recover = async () => {
-      const state = last.current
-      if (!renew || state.renewals >= 3) {
-        onFailed()
-        return
-      }
-      state.renewals += 1
-      try {
-        await player.replaceAsync({ uri: await renew() })
-        seek(player, state.time)
-        if (state.playing) player.play()
-      } catch {
-        onFailed()
-      }
+      const on = await goOn(last.current, renew, async (link, from, play) => {
+        await player.replaceAsync({ uri: link })
+        seek(player, from)
+        if (play) player.play()
+      })
+      if (!on) onFailed()
     }
     const subscriptions = [
       player.addListener('timeUpdate', ({ currentTime }) => {
-        last.current.time = currentTime
+        movedTo(last.current, currentTime)
         remember(fileId, currentTime, player.duration)
       }),
       player.addListener('playingChange', ({ isPlaying }) => {
-        last.current.playing = isPlaying
+        // Stopped while it loads, or by an error: it still means to play, with a new link too.
+        if (isPlaying) last.current.playing = true
+        else if (player.status === 'readyToPlay' && !last.current.renewing)
+          last.current.playing = false
         if (isPlaying) setResume(null)
       }),
       player.addListener('statusChange', ({ status }) => {
@@ -173,7 +170,7 @@ export function AudioFile({
   const status = useAudioPlayerStatus(player)
   const [resume, setResume] = useState(() => resumeAt(fileId))
   const [speed, setSpeed] = useState(0)
-  const last = useRef({ time: 0, playing: false, renewals: 0 })
+  const last = useRef(newStream())
 
   useEffect(() => {
     void setAudioModeAsync({ shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(
@@ -190,34 +187,31 @@ export function AudioFile({
     }
   }, [player, name])
 
-  // Where it is, kept for a recovery and for next time.
+  // Where it is, kept for a new link and for next time. From the events themselves: an error comes
+  // with one of them, and the next already says there is none.
   useEffect(() => {
-    if (!status.isLoaded) return
-    last.current.time = status.currentTime
-    last.current.playing = status.playing
-    if (status.playing) remember(fileId, status.currentTime, status.duration)
-    if (status.didJustFinish) rememberPlace(fileId, null)
-  }, [status, fileId])
-
-  const failed = status.error !== null && status.error !== undefined
-  useEffect(() => {
-    if (!failed) return
-    const state = last.current
-    if (!renew || state.renewals >= 3) {
-      onFailed()
-      return
+    const recover = async () => {
+      const on = await goOn(last.current, renew, async (link, from, play) => {
+        player.replace({ uri: link })
+        await player.seekTo(from)
+        if (play) player.play()
+      })
+      if (!on) onFailed()
     }
-    state.renewals += 1
-    void (async () => {
-      try {
-        player.replace({ uri: await renew() })
-        await player.seekTo(state.time)
-        if (state.playing) player.play()
-      } catch {
-        onFailed()
+    const subscription = player.addListener('playbackStatusUpdate', (now) => {
+      if (now.error) {
+        void recover()
+        return
       }
-    })()
-  }, [failed, player, renew, onFailed])
+      // Idle: stopped by an error, or not begun.
+      if (now.playbackState === 'idle' || last.current.renewing) return
+      movedTo(last.current, now.currentTime)
+      last.current.playing = now.playing
+      if (now.playing) remember(fileId, now.currentTime, now.duration)
+      if (now.didJustFinish) rememberPlace(fileId, null)
+    })
+    return () => subscription.remove()
+  }, [player, fileId, renew, onFailed])
 
   const toggle = () => {
     if (status.playing) player.pause()
