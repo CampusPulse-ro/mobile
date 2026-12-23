@@ -1,6 +1,7 @@
 /**
  * One assignment's submission behind our API, with the API's rule for a save: a form with `keep`
  * or `files` replaces the files (the kept ones and the new ones); a form with neither leaves them.
+ * It can lose an answer, save late, and stop answering reads.
  */
 type Submitted = { name: string; fileId: string; bytes: number }
 
@@ -15,6 +16,10 @@ let text = ''
 let minute = 0
 let nextId = 1
 const sent: Sent[] = []
+/** Saves that a gateway gave up on, and that get there later. */
+let onTheWay: (() => void)[] = []
+let losing = false
+let readable = true
 
 const detail = () => ({
   assignment: { id: 26, courseId: 2, cmid: 27, drafts: true },
@@ -35,11 +40,32 @@ export const server = {
     files = (there.files ?? []).map((name) => ({ name, fileId: `f${nextId++}`, bytes: 1 }))
     minute = 0
     sent.length = 0
+    onTheWay = []
+    losing = false
+    readable = true
+  },
+  /** The next save gets no answer; it is there after `arrive()`, or never. */
+  loseTheAnswer() {
+    losing = true
+  },
+  arrive() {
+    for (const save of onTheWay.splice(0)) save()
+  },
+  readable(can: boolean) {
+    readable = can
   },
   sent,
   now: detail,
-  save(by: Sent['by'], fields: Record<string, string>, parts: string[]) {
+  /** Whether there was an answer. */
+  receive(by: Sent['by'], fields: Record<string, string>, parts: string[]): boolean {
     sent.push({ by, fields, parts: parts.length })
+    if (!losing) server.save(fields)
+    else onTheWay.push(() => server.save(fields))
+    const answered = !losing
+    losing = false
+    return answered
+  },
+  save(fields: Record<string, string>) {
     if (fields.text !== undefined) text = fields.text
     if (fields.keep !== undefined || fields.files !== undefined) {
       const keep = JSON.parse(fields.keep ?? '[]') as string[]
@@ -52,14 +78,17 @@ export const server = {
     minute++
   },
   api: {
-    GET: async () => answer(),
+    GET: async () => {
+      if (!readable) throw new TypeError('Network request failed')
+      return answer()
+    },
     PUT: async (_: string, { body }: { body: FormData }) => {
       const fields: Record<string, string> = {}
       const parts: string[] = []
       for (const [name, value] of body.entries())
         if (name === 'file') parts.push(name)
         else fields[name] = value as string
-      server.save('fetch', fields, parts)
+      if (!server.receive('fetch', fields, parts)) throw new TypeError('Network request failed')
       return answer()
     },
   },

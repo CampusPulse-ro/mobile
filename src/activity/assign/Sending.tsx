@@ -132,18 +132,26 @@ export function ReceiptCard({ job, onDone }: { job: HandIn; onDone: () => void }
   const title = job.drafts
     ? t('assign.send.draftAt', { when })
     : t('assign.send.handedInAt', { when })
-  const has = t('assign.send.cvHas', { count: receipt?.files.length ?? 0 })
   const words = receipt?.text ? countWords(receipt.text) : 0
+  // Text alone: "has your text", not "has 0 files, and your text".
+  const textOnly = words > 0 && receipt?.files.length === 0
+  const has = textOnly
+    ? t('assign.send.cvHasText', { count: words })
+    : t('assign.send.cvHas', { count: receipt?.files.length ?? 0 })
+  const since = job.leftover ? t('assign.send.leftover') : null
   useEffect(() => {
-    if (receipt) AccessibilityInfo.announceForAccessibility(`${title}. ${has}`)
-  }, [receipt, title, has])
+    if (receipt)
+      AccessibilityInfo.announceForAccessibility(
+        [`${title}. ${has}`, since].filter(Boolean).join(' '),
+      )
+  }, [receipt, title, has, since])
   if (!receipt) return null
   const plain = receiptText(job, {
     title: t('assign.send.receiptTitle'),
     assignment: t('assign.send.receiptAssignment', { name: job.name }),
     when: title,
     files: has,
-    text: words > 0 ? t('assign.send.receiptText', { count: words }) : null,
+    text: words > 0 && !textOnly ? t('assign.send.receiptText', { count: words }) : null,
   })
   return (
     <Animated.View style={[styles.receipt, { transform: [{ translateY: rise }] }]}>
@@ -165,11 +173,12 @@ export function ReceiptCard({ job, onDone }: { job: HandIn; onDone: () => void }
           <Text style={[type.bodyS, styles.muted]}>{text.size(f.bytes)}</Text>
         </View>
       ))}
-      {words > 0 ? (
+      {words > 0 && !textOnly ? (
         <Text style={[type.bodyM, styles.muted]}>
           {t('assign.send.receiptText', { count: words })}
         </Text>
       ) : null}
+      {since ? <Text style={[type.bodyM, styles.ink]}>{since}</Text> : null}
       {job.tooLate ? (
         <Text style={[type.bodyS, styles.muted]}>{t('assign.send.tooLate')}</Text>
       ) : null}
