@@ -27,6 +27,8 @@ export interface RunningQuiz {
   cmid: number
   attemptId: number
   name: string
+  /** Where the student was in it: Campus Virtual doesn't know (it says the first page). */
+  page: number
   /** When it ends, on this phone's clock (null: no time limit). */
   endsAt: number | null
 }
@@ -61,6 +63,7 @@ export async function recallRunning(): Promise<RunningQuiz | null> {
   return running
 }
 
+export const runningQuiz = () => running
 export const useRunningQuiz = () => useSyncExternalStore(subscribe, () => running)
 
 /** Sign-out: nothing of an attempt stays for the next student. */

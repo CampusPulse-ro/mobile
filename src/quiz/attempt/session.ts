@@ -28,7 +28,14 @@ import {
   type Question,
 } from './api'
 import { answerOf, draftOf, sameAnswer, type Draft } from './draft'
-import { keepWaiting, notRunning, readWaiting, setRunning, type RunningQuiz } from './kept'
+import {
+  keepWaiting,
+  notRunning,
+  readWaiting,
+  runningQuiz,
+  setRunning,
+  type RunningQuiz,
+} from './kept'
 
 /** Saved this long after the last change, and every minute while something waits. */
 const SAVE_AFTER = 3000
@@ -227,6 +234,7 @@ export class AttemptSession {
       cmid: this.cmid,
       attemptId: attempt.id,
       name: this.quiz.name,
+      page: this.state.page,
       endsAt: this.endsAt === null ? null : this.endsAt - offset,
     })
   }
@@ -269,6 +277,7 @@ export class AttemptSession {
       nextPage: read.nextPage,
       pages: new Map(this.state.pages).set(read.page, pageOf(read)),
     })
+    this.tellRunning()
   }
 
   /**
@@ -427,6 +436,7 @@ export class AttemptSession {
     const known = this.state.pages.get(page)
     if (known) {
       this.set({ page, nextPage: known.next })
+      this.tellRunning()
       return void this.refresh()
     }
     void this.flush()
@@ -617,8 +627,13 @@ export async function resumeSession(cmid: number, password: string | null): Prom
     notRunning(cmid)
     return false
   }
+  const last = runningQuiz()
   const { page } = await startAttempt(cmid, password, false)
-  if (!sessionOf(cmid)) await openSession(quiz, page)
+  if (sessionOf(cmid)) return true
+  const session = await openSession(quiz, page)
+  // Back to the page the student was on, where the quiz lets them.
+  if (last?.attemptId === session.id && last.page !== page.page && !page.attempt.sequential)
+    await session.goTo(last.page).catch(() => undefined)
   return true
 }
 
