@@ -27,7 +27,7 @@ import {
   type CvAssignmentDetail,
 } from '@/campusVirtual/api'
 import { apiBase } from '@/config'
-import { sameWords } from '@/activity/html'
+import { sameText } from '@/activity/html'
 import { haptic } from '@/design/haptics'
 import { device, type Subscription, type UploadState } from '@/device'
 
@@ -240,7 +240,7 @@ function holds(job: HandIn, { files, text }: CvAssignmentDetail['submission']): 
         (there) => there.name === file.name && (file.bytes === null || there.bytes === file.bytes),
       ),
     ) &&
-    (job.taken.text === null || sameWords(job.taken.text, text))
+    (job.taken.text === null || sameText(job.taken.text, text))
   )
 }
 

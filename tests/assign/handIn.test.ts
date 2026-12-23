@@ -299,6 +299,15 @@ describe('the answer is lost', () => {
     expect(waiting().text).toBe('Mine')
   })
 
+  test('nor is one that differs only in a sign', async () => {
+    server.loseTheAnswer()
+    await save({ text: 'if (a == b)' }, both)
+    server.save({ text: 'if (a = b)' })
+    await pass(60_000)
+    expect(handInOf(KEY)?.failure?.kind).toBe('differs')
+    expect(waiting().text).toBe('if (a == b)')
+  })
+
   test('the app is closed before anyone knows: the next start still knows what went', async () => {
     server.loseTheAnswer()
     server.readable(false)
