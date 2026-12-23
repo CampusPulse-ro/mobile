@@ -10,6 +10,8 @@ import { api, ApiError, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
 import { useCampusVirtualStatus } from '@/campusVirtual/api'
 
+import { retagsWith, withRetag, type Retag } from './retag'
+
 type Schemas = components['schemas']
 export type CourseList = Schemas['CampusVirtualCourseList']
 export type CourseGroup = Schemas['CampusVirtualCourseGroup']
@@ -128,19 +130,40 @@ export async function recordVisit(courseId: number): Promise<void> {
 
 /**
  * Says what a section is (Course, Lab…), or resets it (`null`): only for this student, kept on
- * our server. The page shows it at once; the API's grouping replaces it.
+ * our server. The page shows it at once, and the next change is sent with it; the API's grouping
+ * replaces it.
  */
 export function useSetSectionPart(courseId: number) {
   const queryClient = useQueryClient()
+  const key = contentsKey(courseId)
+  const mutationKey = ['sectionParts', courseId]
+  // Another change waiting shows already: this one's answer mustn't take it off the page.
+  const last = () => queryClient.isMutating({ mutationKey }) === 1
   return useMutation({
-    mutationFn: async ({ sectionId, part }: { sectionId: number; part: Part | null }) =>
-      unwrap(
+    mutationKey,
+    // One after the other: each sends all of them, so the last one made has to arrive last.
+    scope: { id: mutationKey.join('-') },
+    mutationFn: async (change: Retag) => {
+      const contents = queryClient.getQueryData<Contents>(key)
+      // Alone it would replace the others.
+      if (!contents) throw new Error('no contents to add a section part to')
+      return unwrap(
         await api.PUT('/me/campus-virtual/courses/{courseId}/section-parts', {
           params: { path: { courseId } },
-          body: { parts: { [String(sectionId)]: (part ?? 'other') as Part } },
+          body: { parts: retagsWith(contents, change) },
         }),
-      ),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: contentsKey(courseId) }),
+      )
+    },
+    onMutate: async (change) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const before = queryClient.getQueryData<Contents>(key)
+      if (before) queryClient.setQueryData(key, withRetag(before, change))
+      return { before }
+    },
+    onError: (_error, _change, context) => {
+      if (context?.before && last()) queryClient.setQueryData(key, context.before)
+    },
+    onSettled: () => (last() ? queryClient.invalidateQueries({ queryKey: key }) : undefined),
   })
 }
 
