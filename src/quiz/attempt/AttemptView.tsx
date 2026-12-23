@@ -463,7 +463,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
             </>
           }
         >
-          {t(session.endsAt === null ? 'quiz.leaveAsk.body' : 'quiz.leaveAsk.bodyTimed')}
+          {t(attempt.timed ? 'quiz.leaveAsk.bodyTimed' : 'quiz.leaveAsk.body')}
         </Dialog>
       </View>
     </SecureContext.Provider>

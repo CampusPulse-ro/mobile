@@ -2093,7 +2093,7 @@
       "grace_few": "Time's up. You have {{count}} minutes to submit.",
       "grace_other": "Time's up. You have {{count}} minutes to submit.",
       "abandon": "Time's up. This attempt can't be submitted any more.",
-      "offline": "You're offline. When time runs out, Campus Virtual submits what it last saved."
+      "offline": "Time ran out while you were offline. When you're back, we send the answers that weren't saved, but Campus Virtual may no longer take them."
     },
     "result": {
       "pending": "Submitted. Your grade appears when your teacher releases it.",

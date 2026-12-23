@@ -2093,7 +2093,7 @@
       "grace_few": "Timpul a expirat. Mai ai {{count}} minute să trimiți.",
       "grace_other": "Timpul a expirat. Mai ai {{count}} de minute să trimiți.",
       "abandon": "Timpul a expirat. Încercarea nu mai poate fi trimisă.",
-      "offline": "Ești offline. Când expiră timpul, Campus Virtual trimite ce a salvat ultima dată."
+      "offline": "Timpul a expirat cât erai offline. Când revii, trimitem răspunsurile nesalvate, dar s-ar putea ca Campus Virtual să nu le mai primească."
     },
     "result": {
       "pending": "Trimis. Nota apare când o publică profesorul.",
