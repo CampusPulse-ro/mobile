@@ -1,10 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native'
-import {
-  KeyboardAwareScrollView,
-  type KeyboardAwareScrollViewRef,
-} from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { moodleText } from '@/activity/html'
@@ -14,6 +10,7 @@ import { useOnline } from '@/api/online'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
+import { KeyboardScroll, type KeyboardScrollRef } from '@/components/KeyboardScroll'
 import { Text } from '@/components/Text'
 import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { haptic } from '@/design/haptics'
@@ -171,7 +168,7 @@ function PageForm<P extends AnswerPage, D>({
   /** Sent, no answer, and being looked for. */
   const [looking, setLooking] = useState(false)
   const [leaving, setLeaving] = useState(false)
-  const scroll = useRef<KeyboardAwareScrollViewRef>(null)
+  const scroll = useRef<KeyboardScrollRef>(null)
   const listY = useRef(0)
   const places = useRef(new Map<number, number>())
 
@@ -309,7 +306,7 @@ function PageForm<P extends AnswerPage, D>({
   const notice = kind.notice?.(page) ?? null
   return (
     <View style={styles.screen}>
-      <KeyboardAwareScrollView
+      <KeyboardScroll
         ref={scroll}
         onScroll={bar.onScroll}
         scrollEventThrottle={16}
@@ -411,7 +408,7 @@ function PageForm<P extends AnswerPage, D>({
             />
           )}
         </View>
-      </KeyboardAwareScrollView>
+      </KeyboardScroll>
       <TopAppBar title={title} scrollY={bar.scrollY} onBack={back} backLabel={t('nav.back')} />
 
       <Dialog
