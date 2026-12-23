@@ -940,7 +940,9 @@
       "body": "Orarul tău are nevoie de o grupă. Poți reveni oricând.",
       "leave": "Ieși",
       "stay": "Rămâi"
-    }
+    },
+    "signedInAs": "Ești conectat ca {{email}}.",
+    "notYou": "Nu ești tu? Deconectează-te"
   },
   "states": {
     "loadFailed": "Nu s-a putut încărca",

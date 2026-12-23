@@ -940,7 +940,9 @@
       "body": "Your timetable needs a group. You can come back to this any time.",
       "leave": "Leave",
       "stay": "Stay"
-    }
+    },
+    "signedInAs": "You're signed in as {{email}}.",
+    "notYou": "Not you? Sign out"
   },
   "states": {
     "loadFailed": "Couldn't load this",

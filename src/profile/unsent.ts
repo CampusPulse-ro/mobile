@@ -29,7 +29,9 @@ function assignmentOf(key: string, stage: Stage): { name: string | null } | null
   const [courseId, id] = [Number(ids[1]), Number(ids[2])]
   const detail = queryClient.getQueryData<CvAssignmentDetail>(assignmentKey(courseId, id))
   const same = stage.text === null || stage.text === detail?.submission.text
-  if (stage.files.length === 0 && stage.removed.length === 0 && same) return null
+  // Their own text put aside for the one on Campus Virtual ("Put mine back"): only this phone has it.
+  const aside = !!stage.textAside?.trim()
+  if (stage.files.length === 0 && stage.removed.length === 0 && same && !aside) return null
   const listed = queryClient
     .getQueryData<CvAssignment[]>(assignmentsKey)
     ?.find((item) => stageKey(item.courseId, item.id) === key)

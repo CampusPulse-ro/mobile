@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
 
+import { signOut, useMe } from '@/auth'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
-import { color, space } from '@/theme'
+import { Text } from '@/components/Text'
+import { color, space, type } from '@/theme'
 import { useProgrammes, useSettings } from '@/timetable'
 import { ChoiceList, ChoiceRow } from '@/timetable/Choice'
 import { takePersonalEmailOffer } from '@/auth/personalEmail'
@@ -18,6 +20,7 @@ export default function ProgrammeStep() {
   const router = useRouter()
   const programmes = useProgrammes()
   const settings = useSettings()
+  const me = useMe()
   const current = settings.data?.studyGroup?.programmeCode
   // On a first run there's nowhere to go back to: Back asks before leaving the app.
   const [leaving, setLeaving] = useState(false)
@@ -73,6 +76,20 @@ export default function ProgrammeStep() {
           about={t('setup.programme.about')}
         />
         {body}
+        {/* Signed in with another account than they meant: the way out, before anything is set up. */}
+        {settings.data && !settings.data.studyGroup && me.data?.email ? (
+          <View style={styles.account}>
+            <Text style={[type.bodyM, styles.muted]}>
+              {t('setup.signedInAs', { email: me.data.email })}
+            </Text>
+            <Button
+              label={t('setup.notYou')}
+              variant="text"
+              size="sm"
+              onPress={() => void signOut()}
+            />
+          </View>
+        ) : null}
       </ScrollView>
       <Dialog
         open={leaving}
@@ -107,4 +124,6 @@ const styles = StyleSheet.create({
     paddingBottom: space.xxl,
     gap: space.md,
   },
+  account: { alignItems: 'center', marginTop: space.lg },
+  muted: { color: color.onSurfaceVariant, textAlign: 'center' },
 })
