@@ -43,9 +43,11 @@ export function LiveBar() {
   const segments = useSegments() as string[]
   const handIns = useHandIns()
   const saves = useSaveJobs()
-  // The one that ends first.
-  const quiz = useRunningQuizzes().find((one) => pathname !== `/quiz/${one.cmid}/attempt`) ?? null
-  const now = useSeconds(0, quiz !== null && quiz.endsAt !== null, quiz?.timed ? 1000 : 30_000)
+  // The one that ends first. Not over an attempt: its own bar (Next, Finish) is there.
+  const inAttempt = /^\/quiz\/\d+\/attempt$/.test(pathname)
+  const quiz = useRunningQuizzes().at(0) ?? null
+  const ticking = quiz !== null && quiz.endsAt !== null && !inAttempt
+  const now = useSeconds(0, ticking, quiz?.timed ? 1000 : 30_000)
   const spoken = useLeftSpoken()
   const snackbar = useSnackbar()
 
@@ -108,9 +110,9 @@ export function LiveBar() {
   const others = [hand, save].filter((job) => job !== undefined)
   const first = quiz ?? others[0] ?? null
   const second = others.find((job) => job !== first) ?? null
-  const height = first ? HEIGHT + (second ? 20 : 0) : 0
+  const height = first && !inAttempt ? HEIGHT + (second ? 20 : 0) : 0
   useLiveBarOffset(height)
-  if (!first) return null
+  if (!first || inAttempt) return null
 
   const open = () =>
     'attemptId' in first

@@ -621,7 +621,7 @@ export class AttemptSession {
     if (!mine) return
     const aside = new Map(this.state.aside)
     aside.delete(slot)
-    this.set({ aside })
+    this.set({ aside, changedElsewhere: aside.size > 0 })
     this.setDraft(slot, mine)
   }
 

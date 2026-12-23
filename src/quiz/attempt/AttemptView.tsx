@@ -595,8 +595,14 @@ function Status({
   const format = useDateTimeFormat()
   const spoken = useLeftSpoken()
   const left = useLeft(session, state)
-  const { rules } = session.quiz
-  const span = state.attempt.state === 'overdue' ? rules.graceSeconds : rules.timeLimitSeconds
+  const { startedAt, state: standing } = state.attempt
+  // From its own start: the teacher can give one student more time than the quiz's limit.
+  const span =
+    standing === 'overdue'
+      ? (session.quiz.rules.graceSeconds ?? 0) * 1000
+      : session.endsAt !== null && startedAt
+        ? session.endsAt - Date.parse(startedAt)
+        : 0
   const { save, refused } = state
   const waiting = state.waiting.size - refused.size
   const words = !online
@@ -616,7 +622,7 @@ function Status({
     <View style={styles.status}>
       {left !== null && span ? (
         <WavyProgress
-          value={Math.min(1, Math.max(0, 1 - left / (span * 1000)))}
+          value={Math.min(1, Math.max(0, 1 - left / span))}
           label={t('quiz.timeUsed')}
           valueText={spoken(left)}
           tint={left <= LAST_MINUTE ? color.error : color.live}
