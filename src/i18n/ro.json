@@ -2090,7 +2090,7 @@
       "filesSize": "{{size}} fiecare",
       "remove": "Scoate {{name}}",
       "add": "Adaugă fișiere",
-      "formatted": "Textul a fost formatat pe site.",
+      "formatted": "Răspunsul are formatare pe care editorul de aici nu o poate păstra, cum ar fi tabele, titluri sau culori. Rămâne așa cum e până când îl schimbi aici.",
       "makePlain": "Editează-l aici ca text simplu",
       "stillUploading": "Fișierele tale încă se adaugă. Termină după ce ajung.",
       "pictures": "Are imagini, pe care doar pagina Campus Virtual le poate păstra. Editează-l acolo."

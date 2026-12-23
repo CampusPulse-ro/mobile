@@ -2090,7 +2090,7 @@
       "filesSize": "{{size}} each",
       "remove": "Remove {{name}}",
       "add": "Add files",
-      "formatted": "This text was formatted on the website.",
+      "formatted": "This answer has formatting that the editor here can't keep, like tables, headings or colours. It stays as it is until you change the answer here.",
       "makePlain": "Edit it here as plain text",
       "stillUploading": "Your files are still being added. Finish when they're there.",
       "pictures": "It has pictures, which only Campus Virtual's own page can keep. Edit it there."
