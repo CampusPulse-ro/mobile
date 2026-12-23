@@ -1988,6 +1988,7 @@
     "lost": "Someone took the last place in {{option}} first. The places are updated: pick another.",
     "refused": "Campus Virtual didn't take it: {{message}}",
     "failed": "Couldn't save it. Try again.",
+    "looking": "Campus Virtual didn't answer, so we can't tell yet whether it was saved. Looking again…",
     "optionsLater": "The options show when it opens.",
     "noOptions": "No options here.",
     "full": "Full",

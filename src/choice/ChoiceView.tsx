@@ -19,7 +19,16 @@ import { RemindSwitch } from '@/quiz/RemindSwitch'
 import { color, radius, space, type } from '@/theme'
 import { useTimetableText } from '@/timetable/hooks'
 
-import { answerChoice, useChoice, withdrawChoice, type Choice, type ChoiceOption } from './api'
+import {
+  answerChoice,
+  answerIs,
+  lookAgain,
+  Unsure,
+  useChoice,
+  withdrawChoice,
+  type Choice,
+  type ChoiceOption,
+} from './api'
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 /** A date on that weekday (4 January 2026 was a Sunday), for its name in the app's language. */
@@ -42,7 +51,8 @@ function useClock(opensAt: number | null) {
  * it opens, when (to the second in the last minute), Remind me, and the options if Campus Virtual
  * shows them; open, live: options with their places and the student's classes at the same time.
  * Joining, changing and leaving ask first, twice when it can't be changed; a place taken meanwhile
- * is said plainly and the list read again.
+ * is said plainly and the list read again. When nobody can say whether an answer was saved, it looks
+ * until it can, and only then says so or lets them try again.
  */
 export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }) {
   const { t } = useTranslation()
@@ -65,7 +75,9 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
     option: '',
   })
   const [busy, setBusy] = useState(false)
-  const [trouble, setTrouble] = useState<string | null>(null)
+  /** Something was sent and nobody could say yet whether it was saved. */
+  const [looking, setLooking] = useState(false)
+  const [trouble, setTrouble] = useState<{ text: string; wanted: number[] } | null>(null)
 
   // At the opening second, read it again: the options become choosable.
   const { refetch } = query
@@ -106,7 +118,7 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
   const changed =
     selection.length > 0 &&
     (selection.length !== chosen.length || chosen.some((option) => !selection.includes(option.id)))
-  const canAnswer = choice.canAnswer && online
+  const canAnswer = choice.canAnswer && online && !looking
 
   const toggle = (option: ChoiceOption) => {
     haptic('selection')
@@ -124,28 +136,48 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
     setAsking(true)
   }
 
+  const saved = () => {
+    haptic('success')
+    snackbar(
+      ask.what === 'answer'
+        ? group
+          ? t('choice.joined', { option: ask.option })
+          : t('choice.saved')
+        : t(group ? 'choice.left' : 'choice.removed'),
+    )
+    setPicked(null)
+  }
+
+  /** Looks until Campus Virtual says whether it was saved; it says so even after they left. */
+  const look = async (wanted: number[]) => {
+    setLooking(true)
+    const done = await lookAgain(cmid, wanted)
+    setLooking(false)
+    if (done) saved()
+    else if (done === false) {
+      haptic('reject')
+      setTrouble({ text: t('choice.failed'), wanted })
+    }
+  }
+
   const run = async () => {
+    const wanted = ask.what === 'answer' ? selection : []
     setBusy(true)
     setTrouble(null)
     try {
-      if (ask.what === 'answer') {
-        await answerChoice(cmid, selection)
-        snackbar(group ? t('choice.joined', { option: ask.option }) : t('choice.saved'))
-        setPicked(null)
-      } else {
-        await withdrawChoice(cmid)
-        snackbar(group ? t('choice.left') : t('choice.removed'))
-        setPicked(null)
-      }
-      haptic('success')
+      if (ask.what === 'answer') await answerChoice(cmid, wanted)
+      else await withdrawChoice(cmid)
+      saved()
     } catch (error) {
-      haptic('reject')
       const known = error instanceof ApiError ? error : null
-      if (known?.type === 'campus-virtual-choice-full') {
-        setTrouble(t('choice.lost', { option: ask.option }))
+      if (error instanceof Unsure) void look(wanted)
+      else if (known?.type === 'campus-virtual-choice-full') {
+        haptic('reject')
+        setTrouble({ text: t('choice.lost', { option: ask.option }), wanted })
         setPicked(null)
         void refetch()
       } else {
+        haptic('reject')
         if (known?.type === 'campus-virtual-not-allowed') void refetch()
         const body = (known && known.status < 500 ? (known.body ?? {}) : {}) as {
           detail?: string
@@ -157,7 +189,10 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
           : body.reason
             ? t(`choice.reason.${body.reason}`)
             : body.detail
-        setTrouble(why ? t('choice.refused', { message: why }) : t('choice.failed'))
+        setTrouble({
+          text: why ? t('choice.refused', { message: why }) : t('choice.failed'),
+          wanted,
+        })
       }
     }
     setBusy(false)
@@ -196,7 +231,9 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
           />
         </View>
       ) : null}
-      {query.isError ? (
+      {looking ? (
+        <Banner tone="warning">{t('choice.looking')}</Banner>
+      ) : query.isError ? (
         // Not "Live" when the last read failed: what shows is the copy from before.
         <Banner tone="warning">{t('activity.refreshFailed')}</Banner>
       ) : choice.state === 'open' && online ? (
@@ -216,7 +253,7 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
           <Text style={[type.bodyL, styles.ink, styles.flex]}>
             {t(group ? 'choice.youreIn' : 'choice.yourChoice', { option: names(chosen) })}
           </Text>
-          {choice.canRemove && online ? (
+          {choice.canRemove && online && !looking ? (
             <Button
               label={t(group ? 'choice.leave' : 'choice.remove')}
               variant="text"
@@ -226,7 +263,9 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
           ) : null}
         </View>
       ) : null}
-      {trouble ? <Banner tone="error">{trouble}</Banner> : null}
+      {trouble && !answerIs(choice, trouble.wanted) ? (
+        <Banner tone="error">{trouble.text}</Banner>
+      ) : null}
       {choice.options.length === 0 ? (
         <Text style={[type.bodyM, styles.muted]}>
           {t(choice.state === 'notOpen' ? 'choice.optionsLater' : 'choice.noOptions')}
@@ -264,7 +303,7 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
           }
           icon={group ? 'howToReg' : 'howToVote'}
           size="lg"
-          disabled={!changed || busy || !online}
+          disabled={!changed || busy || !online || looking}
           onPress={() => askFor('answer')}
         />
       ) : null}

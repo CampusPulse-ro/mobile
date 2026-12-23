@@ -1988,6 +1988,7 @@
     "lost": "Altcineva a luat primul ultimul loc la {{option}}. Locurile sunt actualizate: alege altceva.",
     "refused": "Campus Virtual nu a acceptat: {{message}}",
     "failed": "Nu s-a putut salva. Încearcă din nou.",
+    "looking": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-a salvat. Verificăm din nou…",
     "optionsLater": "Opțiunile apar când se deschide.",
     "noOptions": "Nu sunt opțiuni aici.",
     "full": "Complet",
