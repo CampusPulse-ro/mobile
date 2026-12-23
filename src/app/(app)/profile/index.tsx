@@ -5,7 +5,6 @@ import { StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { isRunning, useHandIns } from '@/activity/assign/handIns'
 import { signOut } from '@/auth'
 import { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
 import { Button } from '@/components/Button'
@@ -24,6 +23,7 @@ import { FilesSection } from '@/profile/FilesSection'
 import { NotificationsSection } from '@/profile/NotificationsSection'
 import { RemindersSection } from '@/profile/RemindersSection'
 import { TimetableSection } from '@/profile/TimetableSection'
+import { isAnything, unsentWork, type Unsent } from '@/profile/unsent'
 import { color, space, type } from '@/theme'
 
 /**
@@ -41,9 +41,22 @@ export default function ProfileScreen() {
   const flight = useFlightScreen('account', color.primaryFixedDim)
   const body = useLandingFade()
   const bar = useAppBarScroll()
-  // Signing out cancels a hand-in under way: that is asked first.
-  const sending = [...useHandIns().values()].filter((job) => isRunning(job.step))
+  // Signing out removes what isn't sent yet (a hand-in under way too): that is asked first.
   const [asking, setAsking] = useState(false)
+  const [unsent, setUnsent] = useState<Unsent>({ handIns: [], messages: 0, drafts: 0 })
+  const leave = () => {
+    const now = unsentWork()
+    if (!isAnything(now)) return void signOut()
+    setUnsent(now)
+    setAsking(true)
+  }
+  const lines = [
+    ...unsent.handIns.map((name) =>
+      name === null ? t('auth.leaving.handInUnnamed') : t('auth.leaving.handIn', { name }),
+    ),
+    unsent.messages > 0 ? t('auth.leaving.messages', { count: unsent.messages }) : null,
+    unsent.drafts > 0 ? t('auth.leaving.drafts', { count: unsent.drafts }) : null,
+  ].filter((line): line is string => line !== null)
   // Opened from the inbox's settings: there, once it has its place.
   const at = useLocalSearchParams<{ at?: string }>().at
   const scroll = useRef<Animated.ScrollView>(null)
@@ -86,7 +99,7 @@ export default function ProfileScreen() {
               variant="tonal"
               size="lg"
               icon="logout"
-              onPress={() => (sending.length > 0 ? setAsking(true) : void signOut())}
+              onPress={leave}
             />
             <Text style={[type.bodyS, styles.muted]}>{t('profile.signOutAbout')}</Text>
           </View>
@@ -103,17 +116,17 @@ export default function ProfileScreen() {
         open={asking}
         onClose={() => setAsking(false)}
         icon="warning"
-        title={t('assign.send.signOutTitle')}
+        title={t('auth.leaving.title')}
         actions={
           <>
             <Button
-              label={t('assignments.cancel')}
+              label={t('auth.leaving.stay')}
               variant="text"
               onPress={() => setAsking(false)}
             />
             <Button
               label={t('auth.signOut')}
-              variant="text"
+              variant="textDanger"
               onPress={() => {
                 setAsking(false)
                 void signOut()
@@ -122,9 +135,12 @@ export default function ProfileScreen() {
           </>
         }
       >
-        {t('assign.send.signOutBody', {
-          names: sending.map((job) => t('assign.send.quoted', { name: job.name })).join(', '),
-        })}
+        <Text style={[type.bodyM, styles.about]}>{t('auth.leaving.body')}</Text>
+        {lines.map((line, index) => (
+          <Text key={index} style={[type.bodyM, styles.line]}>
+            {`• ${line}`}
+          </Text>
+        ))}
       </Dialog>
     </View>
   )
@@ -136,4 +152,6 @@ const styles = StyleSheet.create({
   language: { paddingHorizontal: space.xs },
   signOut: { marginTop: space.xl, gap: space.sm },
   muted: { color: color.onSurfaceVariant, textAlign: 'center' },
+  about: { color: color.onSurfaceVariant },
+  line: { color: color.onSurface },
 })

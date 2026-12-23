@@ -613,10 +613,7 @@
       "unknown": "Campus Virtual can't be reached right now, so it isn't known yet whether it has this. The app checks again when it can. Your files are still here.",
       "filesGone": "It didn't go out, and a file you added isn't on this phone any more. Add it again and hand in.",
       "liveWaiting": "{{name}} waits for a connection",
-      "endedUnknown": "{{name}}: not known yet whether it was handed in",
-      "signOutTitle": "Still handing in",
-      "signOutBody": "{{names}} is still being sent. Signing out stops it, and it may not be handed in.",
-      "quoted": "“{{name}}”"
+      "endedUnknown": "{{name}}: not known yet whether it was handed in"
     }
   },
   "language": {
@@ -710,7 +707,20 @@
     "continueWithEmail": "Continue with email",
     "emailWhy": "With email you get your timetable and your own deadlines; you can link UPT any time.",
     "uptWaiting": "Finish signing in in the Microsoft window. Closed it? Select Continue with UPT again.",
-    "privacy": "Privacy policy"
+    "privacy": "Privacy policy",
+    "leaving": {
+      "title": "Sign out and lose this?",
+      "body": "It isn't on Campus Virtual yet, and signing out removes it from this device.",
+      "handIn": "Your work for “{{name}}”, not handed in yet",
+      "handInUnnamed": "Your work for an assignment, not handed in yet",
+      "messages_one": "{{count}} message not sent yet",
+      "messages_few": "{{count}} messages not sent yet",
+      "messages_other": "{{count}} messages not sent yet",
+      "drafts_one": "{{count}} message or post you started",
+      "drafts_few": "{{count}} messages or posts you started",
+      "drafts_other": "{{count}} messages or posts you started",
+      "stay": "Stay"
+    }
   },
   "account": {
     "loading": "Loading your account…",

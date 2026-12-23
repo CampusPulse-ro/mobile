@@ -108,6 +108,9 @@ export const useOutbox = (key: string | null): Pending[] =>
 /** Every conversation's (the list marks a row whose message didn't go). */
 export const useOutboxes = (): Box => useSyncExternalStore(subscribe, load)
 
+/** How many messages aren't on Campus Virtual yet, in every conversation. */
+export const waitingMessages = () => Object.values(load()).reduce((n, list) => n + list.length, 0)
+
 const failures = new Set<(to: Recipient) => void>()
 /** A message didn't go (its conversation may be closed by then). */
 export function onNotSent(listener: (to: Recipient) => void) {
