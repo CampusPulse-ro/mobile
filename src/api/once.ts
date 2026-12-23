@@ -18,26 +18,10 @@ export interface Counted {
   count: number
   /** One more wouldn't show in `count` (anonymous answers, ones it doesn't list). */
   blind?: boolean
-  /**
-   * Whether one is begun and not sent (answers saved page by page). Sending ends it, so begun before
-   * and not after means that it was sent. One that was never begun says nothing: its only page goes
-   * with the send.
-   */
-  open?: boolean
 }
 
 /** Sends without an answer, by what they are for: how many there were before, and what went. */
-const unanswered = new Map<string, { before: Counted; what: string; untold?: boolean }>()
-
-/** Whether what was sent is there, by what there was before it. */
-const arrived = (before: Counted, now: Counted) =>
-  now.count > before.count || (before.open === true && now.open === false)
-
-/** A page was saved since: that begins a new one, so "still begun" says nothing about the last send. */
-export function begunAnew(key: string) {
-  const last = unanswered.get(key)
-  if (last) last.before = { ...last.before, open: undefined }
-}
+const unanswered = new Map<string, { before: number; what: string; untold?: boolean }>()
 
 /** Whether the last send had no answer and nobody can tell: another could be there twice. */
 export const leftUntold = (key: string) => unanswered.get(key)?.untold === true
@@ -61,10 +45,10 @@ export async function sendOnce(
   onLook?: () => void,
 ): Promise<Sent> {
   const last = unanswered.get(key)
-  let before: Counted
+  let before: number
   try {
-    const now = await count()
-    if (last && arrived(last.before, now)) {
+    const now = (await count()).count
+    if (last && now > last.before) {
       unanswered.delete(key)
       return last.what === what ? 'done' : 'earlier'
     }
@@ -86,7 +70,7 @@ export async function sendOnce(
       await wait(pause)
       try {
         seen = await count()
-        if (arrived(before, seen)) {
+        if (seen.count > before) {
           unanswered.delete(key)
           return 'done'
         }
@@ -96,8 +80,7 @@ export async function sendOnce(
     }
     if (campusVirtualRefused(error)) throw error
     if (seen === null) return 'unknown'
-    // Still begun: it wasn't sent, also where Campus Virtual shows nothing afterwards.
-    if (!seen.blind || (before.open === true && seen.open === true)) return 'missing'
+    if (!seen.blind) return 'missing'
     unanswered.set(key, { before, what, untold: true })
     return 'untold'
   }

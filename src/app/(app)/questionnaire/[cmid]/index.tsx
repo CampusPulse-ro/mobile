@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { campusVirtualUrl } from '@/config'
 import { useConnected } from '@/courses/api'
 import { AnsweringScreen } from '@/forms/AnsweringScreen'
+import { questionnaireCount } from '@/forms/counted'
 import type { Answerable } from '@/forms/PagedAnswering'
 import { answersOf, draftsOf, isAnswered, type Draft } from '@/questionnaire/answers'
 import {
@@ -44,10 +45,7 @@ export default function QuestionnaireScreen() {
     count: async () => {
       const now = await readQuestionnaire(cmid)
       keep(now)
-      const { length } = now.submissions
-      // One that lists none of the student's own may just not show them. That it can't be answered
-      // any more says nothing: it may have closed.
-      return { count: length, blind: length === 0, open: now.inProgress }
+      return questionnaireCount(now)
     },
     notice: (page) => page.notice,
     numbered: (page, number) =>

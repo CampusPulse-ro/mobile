@@ -2,21 +2,26 @@
 import { beforeEach, expect, test } from 'bun:test'
 
 import { ApiError } from '../../src/api/http'
-import { begunAnew, forgetSends, leftUntold, sendOnce } from '../../src/api/once'
+import { forgetSends, leftUntold, sendOnce, type Counted } from '../../src/api/once'
+import { feedbackCount, questionnaireCount } from '../../src/forms/counted'
 import { pass, resetTime } from '../clock'
 
 let there = 0
 let blind = false
-let open: boolean | undefined
 let posts = 0
-const count = async () => ({ count: there, blind, open })
+let count: () => Promise<Counted>
 /** Sends, with what the request does. */
 async function send(post: () => void, what = 'a') {
   let result: string | null = null
-  void sendOnce('feedback-5', what, count, async () => {
-    posts++
-    post()
-  }).then(
+  void sendOnce(
+    'feedback-5',
+    what,
+    () => count(),
+    async () => {
+      posts++
+      post()
+    },
+  ).then(
     (sent) => (result = sent),
     (error: ApiError) => (result = `refused: ${error.type}`),
   )
@@ -32,7 +37,7 @@ beforeEach(() => {
   forgetSends()
   there = posts = 0
   blind = false
-  open = undefined
+  count = async () => ({ count: there, blind })
 })
 
 test('the answer is lost and it arrived: done, once', async () => {
@@ -59,36 +64,52 @@ test("what Campus Virtual doesn't show can't be told, and that is remembered", a
   expect(leftUntold('feedback-5')).toBe(false)
 })
 
-test('anonymous answers saved page by page: begun before and not after is sent', async () => {
-  blind = open = true
+/** A questionnaire as Campus Virtual shows it: what was sent, and whether it takes answers. */
+const questionnaire = (sent: number, canAnswer: boolean) => {
+  const shown = { submissions: Array(sent).fill({}), canAnswer }
+  count = async () => questionnaireCount(shown)
+  return shown
+}
+
+test('a questionnaire that closes with begun answers lists them as sent: it cannot be told', async () => {
+  const shown = questionnaire(1, true)
+  const closes = () => {
+    shown.submissions.push({})
+    shown.canAnswer = false
+    lost()
+  }
+  expect(await send(closes)).toBe('untold')
+})
+
+test('one more in a questionnaire that can still be answered is sent', async () => {
+  const shown = questionnaire(1, true)
   const arrives = () => {
-    open = false
+    shown.submissions.push({})
     lost()
   }
   expect(await send(arrives)).toBe('done')
-  expect(posts).toBe(1)
+  expect(await send(lost, 'b')).toBe('missing')
 })
 
-test('still begun: not sent, and the next try sends it', async () => {
-  blind = open = true
-  expect(await send(lost)).toBe('missing')
-  expect(await send(() => (open = false))).toBe('done')
-  expect(posts).toBe(2)
-})
-
-test('a page saved after a lost send begins a new one: then it cannot be told', async () => {
-  blind = open = true
-  expect(await send(lost)).toBe('missing')
-  // It arrived after all, and Previous began another.
-  begunAnew('feedback-5')
-  open = false
+test('a questionnaire that lists none may just not show them', async () => {
+  questionnaire(0, true)
   expect(await send(lost)).toBe('untold')
 })
 
-test('one page, never saved before: not begun says nothing', async () => {
-  blind = true
-  open = false
-  expect(await send(lost)).toBe('untold')
+test('a feedback says whether it was submitted, and when', async () => {
+  const shown = { submitted: false, submittedAt: null as string | null }
+  count = async () => feedbackCount(shown)
+  expect(await send(lost)).toBe('missing')
+  const arrives = (at: string | null) => () => {
+    Object.assign(shown, { submitted: true, submittedAt: at })
+    lost()
+  }
+  expect(await send(arrives('2026-12-23T10:00:00Z'))).toBe('done')
+  expect(await send(arrives('2026-12-23T11:00:00Z'))).toBe('done')
+  // Anonymous: no time, so a second one doesn't show.
+  forgetSends()
+  Object.assign(shown, { submitted: true, submittedAt: null })
+  expect(await send(arrives(null))).toBe('untold')
 })
 
 test('a refusal is a refusal', async () => {

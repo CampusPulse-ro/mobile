@@ -17,6 +17,7 @@ import {
 } from '@/feedback/api'
 import { FeedbackQuestion } from '@/feedback/Item'
 import { AnsweringScreen } from '@/forms/AnsweringScreen'
+import { feedbackCount } from '@/forms/counted'
 import type { Answerable } from '@/forms/PagedAnswering'
 
 /** Answering a feedback (`/feedback/<cmid>`), a page at a time. */
@@ -37,17 +38,10 @@ export default function FeedbackScreen() {
     save: (page, drafts, move) => savePage(cmid, page.page, answersOf(page.items, drafts), move),
     send: (page, drafts) => submitFeedback(cmid, page.page, answersOf(page.items, drafts)),
     key: `feedback-${cmid}`,
-    // Campus Virtual says only when it was last submitted: a later time is one more. For anonymous
-    // answers it says no time, so a second one doesn't show.
     count: async () => {
       const now = await readFeedback(cmid)
       keep(now)
-      const at = now.submittedAt === null ? null : Date.parse(now.submittedAt)
-      return {
-        count: now.submitted ? (at ?? 1) : 0,
-        blind: now.submitted && at === null,
-        open: now.inProgress,
-      }
+      return feedbackCount(now)
     },
     render: (page, id, field) => (
       <FeedbackQuestion
