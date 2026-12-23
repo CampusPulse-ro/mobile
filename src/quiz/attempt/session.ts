@@ -354,7 +354,11 @@ export class AttemptSession {
   }
 
   private async save(retry = true): Promise<boolean> {
-    if (this.state.waiting.size === 0 || this.state.ended) return true
+    if (this.state.waiting.size === 0 || this.state.ended) {
+      // Nothing is left to save: also when what waited was handed in with its page, or changed elsewhere.
+      if (this.state.save.kind !== 'saved') this.set({ save: { kind: 'saved', at: Date.now() } })
+      return true
+    }
     if (!onlineManager.isOnline()) {
       this.set({ save: { kind: 'offline' } })
       return false
@@ -491,7 +495,8 @@ export class AttemptSession {
       }
       const waiting = new Set(this.state.waiting)
       for (const slot of slots) waiting.delete(slot)
-      this.set({ waiting })
+      // Its answers went with the page, also when saving them before had failed.
+      this.set({ waiting, save: { kind: 'saved', at: Date.now() } })
       this.takePage(read)
       this.keepNow()
     })

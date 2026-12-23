@@ -404,11 +404,13 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                 .filter(Boolean)
                 .join(' ')}
             </Text>
-            <SwitchRow
-              label={t('quiz.sequential.dontAsk')}
-              checked={dontAsk}
-              onChange={setDontAsk}
-            />
+            <View style={styles.askRow}>
+              <SwitchRow
+                label={t('quiz.sequential.dontAsk')}
+                checked={dontAsk}
+                onChange={setDontAsk}
+              />
+            </View>
           </View>
         </Dialog>
 
@@ -813,6 +815,7 @@ const styles = StyleSheet.create({
   },
   busy: { width: 88, alignItems: 'center' },
   ask: { gap: space.md },
+  askRow: { borderRadius: radius.lg, overflow: 'hidden' },
   map: { gap: space.lg, padding: space.lg, paddingTop: space.sm },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   tile: {
