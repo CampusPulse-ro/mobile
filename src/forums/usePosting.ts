@@ -84,7 +84,10 @@ export function usePosting(
    */
   const send = async <T>(
     post: (draft: Draft) => Promise<T>,
-    { groupId = null, landed }: { groupId?: number | null; landed?: () => Promise<T | null> } = {},
+    {
+      groupId = null,
+      landed,
+    }: { groupId?: number | null; landed?: (draft: Draft) => Promise<T | null> } = {},
   ): Promise<T | null> => {
     const draft: Draft = {
       subject: needsSubject ? stage.subject.trim() : undefined,
@@ -126,12 +129,12 @@ export function usePosting(
     } catch (error) {
       const said = refusalOf(error)
       if (landed && mayHaveHappened(error)) {
-        unanswered.set(key, { draft, look: landed })
+        unanswered.set(key, { draft, look: () => landed(draft) })
         // Campus Virtual's own error is an answer; else what is still on its way gets some time.
         for (const pause of campusVirtualRefused(error) ? [0] : LOOK_AFTER) {
           await wait(pause)
           try {
-            const found = await landed()
+            const found = await landed(draft)
             if (found !== null) return done(found)
           } catch {
             return fail(t('forum.notKnown'))

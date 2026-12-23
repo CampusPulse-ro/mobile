@@ -27,13 +27,13 @@ const TIMEOUT_MS = 15_000
 const CAMPUS_VIRTUAL_TIMEOUT_MS = 45_000
 
 /**
- * Saving an assignment's submission streams its files through the API to Campus Virtual: on a
- * slow phone connection that takes minutes, not seconds.
+ * Saving an assignment's submission or posting in a forum streams files through the API to Campus
+ * Virtual: on a slow phone connection that takes minutes, not seconds.
  */
 const SUBMISSION_TIMEOUT_MS = 5 * 60_000
 
 /**
- * How long `request` may take: `SUBMISSION_TIMEOUT_MS` for a submission save, `CAMPUS_VIRTUAL_
+ * How long `request` may take: `SUBMISSION_TIMEOUT_MS` for a write that can have files, `CAMPUS_VIRTUAL_
  * TIMEOUT_MS` for a write that goes on to Campus Virtual (connecting, a completion, submitting),
  * else `TIMEOUT_MS`.
  */
@@ -42,7 +42,7 @@ export function timeoutFor(request: Pick<Request, 'method' | 'url'>): number {
   const path = request.url.split(/[?#]/)[0].replace(/\/+$/, '')
   const method = request.method.toUpperCase()
   if (method === 'GET') return TIMEOUT_MS
-  if (method === 'PUT' && path.endsWith('/submission')) return SUBMISSION_TIMEOUT_MS
+  if (/\/(submission|discussions|replies)$/.test(path)) return SUBMISSION_TIMEOUT_MS
   return path.includes('/me/campus-virtual') ? CAMPUS_VIRTUAL_TIMEOUT_MS : TIMEOUT_MS
 }
 

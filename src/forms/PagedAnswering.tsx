@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native'
 import {
   KeyboardAwareScrollView,
   type KeyboardAwareScrollViewRef,
@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { moodleText } from '@/activity/html'
 import { ApiError, campusVirtualRefused } from '@/api/client'
-import { sendOnce } from '@/api/once'
+import { sendOnce, type Counted } from '@/api/once'
 import { useOnline } from '@/api/online'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
@@ -45,7 +45,7 @@ export interface Answerable<P extends AnswerPage, D> {
   /** What it is, and how many of the student's Campus Virtual has now: one more after a send without
    * an answer means that it arrived (`sendOnce`). */
   key: string
-  count: () => Promise<number>
+  count: () => Promise<Counted>
   /** Campus Virtual shows them to the student afterwards. */
   readable: boolean
   questions: (page: P) => number[]
@@ -72,12 +72,14 @@ export interface Answerable<P extends AnswerPage, D> {
  */
 export function PagedAnswering<P extends AnswerPage, D>({
   title,
+  cvUrl,
   start,
   kind,
   onLeave,
   onSent,
 }: {
   title: string
+  cvUrl: string
   start: P
   kind: Answerable<P, D>
   onLeave: () => void
@@ -89,6 +91,7 @@ export function PagedAnswering<P extends AnswerPage, D>({
     <PageForm
       key={at.n}
       title={title}
+      cvUrl={cvUrl}
       page={at.page}
       arrived={at.n > 0}
       kind={kind}
@@ -101,6 +104,7 @@ export function PagedAnswering<P extends AnswerPage, D>({
 
 function PageForm<P extends AnswerPage, D>({
   title,
+  cvUrl,
   page,
   arrived,
   kind,
@@ -109,6 +113,7 @@ function PageForm<P extends AnswerPage, D>({
   onSent,
 }: {
   title: string
+  cvUrl: string
   page: P
   /** Not the page it opened on: said to TalkBack. */
   arrived: boolean
@@ -125,6 +130,8 @@ function PageForm<P extends AnswerPage, D>({
   const [drafts, setDrafts] = useState(initial)
   const [problems, setProblems] = useState<Record<number, Problem>>({})
   const [failure, setFailure] = useState<string | null>(null)
+  /** Sent without an answer, and Campus Virtual doesn't show whether it is there. */
+  const [untold, setUntold] = useState(false)
   /** Moodle would send it all after this page, though it said there was a next one. */
   const [lastHere, setLastHere] = useState(false)
   const [busy, setBusy] = useState<Move | 'send' | null>(null)
@@ -232,8 +239,10 @@ function PageForm<P extends AnswerPage, D>({
         setStep(0)
         return onSent()
       }
+      setUntold(sent === 'untold')
       fail(t(`forms.notSent.${sent}`))
     } catch (error) {
+      setUntold(false)
       refused(error, 'send')
     }
     setLooking(false)
@@ -265,7 +274,23 @@ function PageForm<P extends AnswerPage, D>({
           </Text>
         ) : null}
         {notice ? <Banner tone="info">{notice}</Banner> : null}
-        {failure ? <Banner tone={lastHere ? 'info' : 'error'}>{failure}</Banner> : null}
+        {failure ? (
+          <Banner
+            tone={lastHere ? 'info' : 'error'}
+            action={
+              untold ? (
+                <Button
+                  label={t('activity.openOnCv')}
+                  icon="openInNew"
+                  variant="text"
+                  onPress={() => void Linking.openURL(cvUrl).catch(() => undefined)}
+                />
+              ) : undefined
+            }
+          >
+            {failure}
+          </Banner>
+        ) : null}
         <View
           style={styles.list}
           onLayout={(e) => {

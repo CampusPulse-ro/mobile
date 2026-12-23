@@ -10,6 +10,7 @@ import { onlineManager } from '@tanstack/react-query'
 import { File, Paths } from 'expo-file-system'
 import { useSyncExternalStore } from 'react'
 
+import { sameWords } from '@/activity/html'
 import { campusVirtualRefused, mayHaveHappened } from '@/api/client'
 import { haptic } from '@/design/haptics'
 
@@ -117,11 +118,6 @@ export function onNotSent(listener: (to: Recipient) => void) {
   }
 }
 
-/** The same words, whatever Moodle did to spaces, entities and smileys. */
-const words = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase()
-const same = (a: string, b: string) =>
-  a.trim() === b.trim() || (words(a) !== '' && words(a) === words(b))
-
 /** Campus Virtual's clock may be a little behind the phone's. */
 const CLOCKS_APART = 2 * 60_000
 
@@ -130,10 +126,10 @@ export const arrived = (pending: Pending, messages: Message[]) =>
   messages.find(
     (m) =>
       m.own &&
-      same(m.text, pending.text) &&
-      (pending.after > 0
-        ? Number(m.id) > pending.after
-        : m.sentAt !== null && Date.parse(m.sentAt) >= pending.at - CLOCKS_APART),
+      sameWords(m.text, pending.text) &&
+      Number(m.id) > pending.after &&
+      // Written before this one: an earlier "da" isn't it, though the phone's copy didn't have it.
+      (m.sentAt === null ? pending.after > 0 : Date.parse(m.sentAt) >= pending.at - CLOCKS_APART),
   )
 
 const newest = (messages: Message[]) => messages.reduce((n, m) => Math.max(n, Number(m.id)), 0)

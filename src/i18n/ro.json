@@ -2032,7 +2032,8 @@
     "left": "Ai ieșit din grupă",
     "removed": "Răspuns șters",
     "opensInSeconds": "Se deschide în {{seconds}} s",
-    "closed": "Închisă"
+    "closed": "Închisă",
+    "maybeFinal": "S-ar putea să nu mai poți schimba asta după."
   },
   "feedback": {
     "title": "Notă",
@@ -2105,7 +2106,8 @@
       "missing": "Campus Virtual nu a răspuns, iar răspunsurile tale nu au ajuns deocamdată. Sunt încă aici. Dacă le trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
       "unread": "Nu am ajuns la Campus Virtual, așa că nu s-a trimis nimic. Răspunsurile tale sunt încă aici: încearcă din nou.",
       "earlier": "Răspunsurile trimise mai devreme au ajuns totuși. Acestea nu s-au trimis: trimite-le doar dacă vrei să răspunzi din nou.",
-      "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori."
+      "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
+      "untold": "Campus Virtual nu a răspuns și nu arată dacă aceste răspunsuri au ajuns. Sunt încă aici. Înainte să le trimiți din nou, verifică acolo: ar putea ajunge de două ori."
     },
     "looking": "Campus Virtual nu a răspuns încă. Verificăm dacă a ajuns…"
   },

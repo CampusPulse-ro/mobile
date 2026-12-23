@@ -9,6 +9,7 @@ import { useInfiniteQuery, useQuery, type InfiniteData } from '@tanstack/react-q
 
 import { api, unwrap } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
+import { htmlToText, sameWords } from '@/activity/html'
 import type { components } from '@/api/schema'
 import type { StagedFile } from '@/activity/assign/staging'
 import { appendFiles, coursesKey, read, retryOnce } from '@/campusVirtual/api'
@@ -72,21 +73,23 @@ function newsChanged(forumCmid: number) {
   void queryClient.invalidateQueries({ queryKey: coursesKey })
 }
 
+const readDiscussion = (id: number, signal?: AbortSignal) =>
+  read(async () => {
+    const discussion = unwrap(
+      await api.GET('/me/campus-virtual/discussions/{discussionId}', {
+        params: { path: { discussionId: id } },
+        signal,
+      }),
+    )
+    if (discussion.newCount > 0) newsChanged(discussion.forumCmid)
+    return discussion
+  })
+
 /** A discussion's posts, oldest first. **Marks them read**: only for the screen that shows them. */
 export function useDiscussion(id: number, { enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: discussionKey(id),
-    queryFn: ({ signal }) =>
-      read(async () => {
-        const discussion = unwrap(
-          await api.GET('/me/campus-virtual/discussions/{discussionId}', {
-            params: { path: { discussionId: id } },
-            signal,
-          }),
-        )
-        if (discussion.newCount > 0) newsChanged(discussion.forumCmid)
-        return discussion
-      }),
+    queryFn: ({ signal }) => readDiscussion(id, signal),
     enabled,
     staleTime: 30_000,
     retry: retryOnce,
@@ -190,8 +193,11 @@ export async function startDiscussion(cmid: number, draft: Draft) {
   )
 }
 
-/** A discussion with this subject started since `since` (ms): did one sent without an answer land? */
-export async function justStarted(cmid: number, subject: string, since: number) {
+/**
+ * The student's own discussion with this subject and text, started since `since` (ms): did one sent
+ * without an answer land? The list doesn't say whose they are, so the ones that could be it are read.
+ */
+export async function justStarted(cmid: number, draft: Draft, since: number) {
   const page = await read(async () =>
     unwrap(
       await api.GET('/me/campus-virtual/forums/{cmid}/discussions', {
@@ -201,11 +207,18 @@ export async function justStarted(cmid: number, subject: string, since: number) 
   )
   newsChanged(cmid)
   // Campus Virtual's clock may be a little behind the phone's.
-  return (
-    page.discussions.find(
-      (d) => d.name === subject && d.createdAt && Date.parse(d.createdAt) > since - 2 * 60_000,
-    ) ?? null
+  const like = page.discussions.filter(
+    (d) =>
+      sameWords(d.name, draft.subject ?? '') &&
+      d.createdAt &&
+      Date.parse(d.createdAt) > since - 2 * 60_000,
   )
+  for (const { id } of like) {
+    const discussion = await readDiscussion(id)
+    const first = discussion.posts[0]
+    if (first?.own && sameWords(htmlToText(first.html), draft.message)) return discussion
+  }
+  return null
 }
 
 export async function replyTo(postId: number, draft: Draft) {

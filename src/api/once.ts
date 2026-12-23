@@ -6,11 +6,19 @@ export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(re
 
 /**
  * How a send went: `done` (it is there), `missing` (no answer, and not there after about 14 s: it
- * may still arrive, so the next send looks first), `unknown` (no answer, and it couldn't be looked
- * up), `unread` (nothing was sent, because what is there now couldn't be read), `earlier` (nothing
- * was sent: the one before this, with something else in it, has arrived after all).
+ * may still arrive, so the next send looks first), `untold` (no answer, and Campus Virtual doesn't
+ * show whether it is there: only the student can decide to send it again), `unknown` (no answer, and
+ * it couldn't be looked up), `unread` (nothing was sent, because what is there now couldn't be read),
+ * `earlier` (nothing was sent: the one before this, with something else in it, has arrived after all).
  */
-export type Sent = 'done' | 'missing' | 'unknown' | 'unread' | 'earlier'
+export type Sent = 'done' | 'missing' | 'untold' | 'unknown' | 'unread' | 'earlier'
+
+/** How many of the student's own Campus Virtual has. */
+export interface Counted {
+  count: number
+  /** One more wouldn't show in `count` (anonymous answers, ones it doesn't list). */
+  blind?: boolean
+}
 
 /** Sends without an answer, by what they are for: how many there were before, and what went. */
 const unanswered = new Map<string, { before: number; what: string }>()
@@ -29,14 +37,14 @@ export const forgetSends = () => unanswered.clear()
 export async function sendOnce(
   key: string,
   what: string,
-  count: () => Promise<number>,
+  count: () => Promise<Counted>,
   post: () => Promise<unknown>,
   onLook?: () => void,
 ): Promise<Sent> {
   const last = unanswered.get(key)
   let before: number
   try {
-    const now = await count()
+    const now = (await count()).count
     if (last && now > last.before) {
       unanswered.delete(key)
       return last.what === what ? 'done' : 'earlier'
@@ -53,21 +61,21 @@ export async function sendOnce(
     if (!mayHaveHappened(error)) throw error
     unanswered.set(key, { before, what })
     onLook?.()
-    let read = false
+    let seen: Counted | null = null
     // Campus Virtual's own error is an answer; else what is still on its way gets some time.
     for (const pause of campusVirtualRefused(error) ? [0] : LOOK_AFTER) {
       await wait(pause)
       try {
-        if ((await count()) > before) {
+        seen = await count()
+        if (seen.count > before) {
           unanswered.delete(key)
           return 'done'
         }
-        read = true
       } catch {
-        read = false
+        seen = null
       }
     }
     if (campusVirtualRefused(error)) throw error
-    return read ? 'missing' : 'unknown'
+    return seen === null ? 'unknown' : seen.blind ? 'untold' : 'missing'
   }
 }

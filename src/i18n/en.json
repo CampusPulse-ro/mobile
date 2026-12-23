@@ -2032,7 +2032,8 @@
     "left": "You left the group",
     "removed": "Answer removed",
     "opensInSeconds": "Opens in {{seconds}} s",
-    "closed": "Closed"
+    "closed": "Closed",
+    "maybeFinal": "You may not be able to change this afterwards."
   },
   "feedback": {
     "title": "Grade",
@@ -2105,7 +2106,8 @@
       "missing": "Campus Virtual didn't answer, and your answers aren't there so far. They're still here. If you send them again, we look first and don't send them twice.",
       "unread": "Couldn't reach Campus Virtual, so nothing was sent. Your answers are still here: try again.",
       "earlier": "The answers you sent before have arrived after all. These weren't sent: send them only if you want to answer again.",
-      "unknown": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice."
+      "unknown": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice.",
+      "untold": "Campus Virtual didn't answer, and it doesn't show whether these answers arrived. They're still here. Before you send them again, see there: they could end up there twice."
     },
     "looking": "No answer from Campus Virtual yet. Looking whether it arrived…"
   },

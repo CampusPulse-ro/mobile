@@ -44,7 +44,10 @@ export default function QuestionnaireScreen() {
     count: async () => {
       const now = await readQuestionnaire(cmid)
       keep(now)
-      return now.submissions.length
+      const { length } = now.submissions
+      // One that can be answered once isn't open any more after it. One that lists none of the
+      // student's own may just not show them.
+      return { count: length + (now.canAnswer ? 0 : 0.5), blind: now.canAnswer && length === 0 }
     },
     notice: (page) => page.notice,
     numbered: (page, number) =>
