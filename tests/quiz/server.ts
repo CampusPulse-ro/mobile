@@ -389,7 +389,7 @@ export const readSummary = () =>
     open()
     return {
       attempt: info(),
-      questions: cv.pages.flat().map((slot) => ({ slot, page: pageOf(slot) })),
+      questions: cv.pages.flat().map(model),
       notAnswered: 0,
       flagged: 0,
     }

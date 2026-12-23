@@ -89,6 +89,12 @@ export function StartDialog({
     minutes > 0 ? t('quiz.start.timer', { count: minutes }) : null,
     // Android stops the app's clock behind another one: nothing hands it in then.
     rules.overdue === 'autoAbandon' ? t('quiz.start.stay') : null,
+    // Nothing hands it in at the end of its grace period, here or on Campus Virtual.
+    rules.overdue === 'gracePeriod'
+      ? t('quiz.start.staySubmit', {
+          count: Math.max(1, Math.round((rules.graceSeconds ?? 0) / 60)),
+        })
+      : null,
     left === null
       ? null
       : left === 1

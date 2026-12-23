@@ -67,6 +67,8 @@ export function AttemptView({ session }: { session: AttemptSession }) {
   const [moving, setMoving] = useState(false)
   const [dontAsk, setDontAsk] = useState(false)
   const [submitting, setSubmitting] = useState<0 | 1 | 2>(0)
+  /** Why the last tap on Submit didn't hand it in: said in its dialog, which covers the rest. */
+  const [notSubmitted, setNotSubmitted] = useState<string | null>(null)
   const [leaving, setLeaving] = useState(false)
   const [header, setHeader] = useState(0)
   const scroll = useRef<KeyboardAwareScrollViewRef>(null)
@@ -83,13 +85,14 @@ export function AttemptView({ session }: { session: AttemptSession }) {
     void session.refresh()
   }, [session])
   // Handed in and read: nothing is left to come back to.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    session.show(true)
+    return () => {
+      session.show(false)
       if (session.state.ended) closeSession(session)
       else void session.flush()
-    },
-    [session],
-  )
+    }
+  }, [session])
 
   const leave = () => {
     setLeaving(false)
@@ -187,21 +190,25 @@ export function AttemptView({ session }: { session: AttemptSession }) {
       .then((read) => read && setSummary(read))
       .catch(() => undefined)
   }
-  const submit = () =>
-    run(
-      'submit',
-      async () => {
-        const result = await session.finish()
-        // A second tap: the first one is on its way, or the question has only just come up.
-        if (result === 'notYet') return
+  const submit = async () => {
+    setBusy('submit')
+    try {
+      const result = await session.finish()
+      // A second tap: the first one is on its way, or the question has only just come up.
+      if (result !== 'notYet') {
+        setNotSubmitted(null)
         if (result === 'done') haptic('success')
         // Changed elsewhere: the banner says so, over the answers.
         else if (result === 'changed') setView('questions')
         else snackbar(t('quiz.essay.stillUploading'))
         setSubmitting(0)
-      },
-      t('quiz.submitFailed'),
-    )
+      }
+    } catch (error) {
+      haptic('reject')
+      setNotSubmitted(t(fateOf(error) === 'made' ? 'assign.written' : 'quiz.submitFailed'))
+    }
+    setBusy(null)
+  }
   const about = async (job: () => Promise<unknown>, late?: string) => {
     try {
       await job()
@@ -217,7 +224,6 @@ export function AttemptView({ session }: { session: AttemptSession }) {
 
   const noMore = timeUp === 'ending' || timeUp === 'abandon' || timeUp === 'offline'
   const canNext = attempt.sequential ? online : canOpen(page + 1)
-  const unanswered = summary?.notAnswered ?? 0
   const openHere = questions.some(
     (q) => q.input && !q.input.readOnly && !isAnswered(q, state.drafts.get(q.slot) ?? {}),
   )
@@ -341,7 +347,10 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                   label={t('quiz.submitAll')}
                   icon="send"
                   disabled={noMore || !online}
-                  onPress={() => setSubmitting(1)}
+                  onPress={() => {
+                    setNotSubmitted(null)
+                    setSubmitting(1)
+                  }}
                 />
               </>
             ) : (
@@ -492,11 +501,13 @@ export function AttemptView({ session }: { session: AttemptSession }) {
           }
         >
           {submitting === 2
-            ? t('quiz.submit.final')
+            ? (notSubmitted ?? t('quiz.submit.final'))
             : [
-                unanswered > 0
-                  ? t('quiz.submit.unanswered', { count: unanswered })
-                  : t('quiz.submit.allAnswered'),
+                !summary
+                  ? t('quiz.submit.unknown')
+                  : summary.notAnswered > 0
+                    ? t('quiz.submit.unanswered', { count: summary.notAnswered })
+                    : t('quiz.submit.allAnswered'),
                 notTaken.length > 0
                   ? t('quiz.submit.notTaken', {
                       count: notTaken.length,

@@ -105,7 +105,9 @@ export function LiveBar() {
       : left === 0
         ? t('quiz.running.timeUp')
         : quiz.timed
-          ? t('quiz.running.left', { time: countdown(left) })
+          ? t(quiz.toSubmit ? 'quiz.running.toSubmit' : 'quiz.running.left', {
+              time: countdown(left),
+            })
           : spoken(left)
   const others = [hand, save].filter((job) => job !== undefined)
   const first = quiz ?? others[0] ?? null

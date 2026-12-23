@@ -15,6 +15,8 @@ let now = START
 let timers: Timer[] = []
 let nextId = 1
 let corrected = 0
+/** How long the phone has slept: its steady clock stands still then. */
+let asleep = 0
 
 function add(run: () => void, ms: number | undefined, every: boolean) {
   const wait = Math.max(0, ms ?? 0)
@@ -34,7 +36,7 @@ export function installClock() {
     clearInterval: drop,
   })
   Date.now = () => now + corrected
-  performance.now = () => now - START
+  performance.now = () => now - START - asleep
 }
 
 /** Someone, or the network, corrects the phone's clock by this much. */
@@ -47,7 +49,18 @@ export const realNow = () => now
 export function resetTime() {
   now = START
   corrected = 0
+  asleep = 0
   timers = []
+}
+
+/**
+ * The app is behind another one, or the phone sleeps: no timer runs for `ms`. What is due runs at the
+ * next `pass`.
+ */
+export async function frozen(ms: number, { sleeping = false } = {}) {
+  await settle()
+  now += ms
+  if (sleeping) asleep += ms
 }
 
 /** Lets everything that is ready run. */

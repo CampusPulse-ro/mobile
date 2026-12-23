@@ -77,7 +77,16 @@ test('names every assignment, and counts messages and drafts', () => {
 })
 
 test('a quiz that is still running is named, though nothing of it waits', () => {
-  const quiz = { cmid: 9, attemptId: 7, name: 'Lab test 2', page: 0, waiting: 0, onlyInTime: false }
+  const quiz = {
+    cmid: 9,
+    attemptId: 7,
+    name: 'Lab test 2',
+    page: 0,
+    waiting: 0,
+    overdue: 'autoSubmit' as const,
+    submitBy: null,
+    toSubmit: false,
+  }
   setRunning({ ...quiz, endsAt: null, timed: false })
   expect(unsentWork().quizzes).toEqual(['Lab test 2'])
   expect(isUnsent(unsentWork())).toBe(false)

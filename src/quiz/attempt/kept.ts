@@ -6,7 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useSyncExternalStore } from 'react'
 
-import type { Answer } from './api'
+import type { Answer, AttemptInfo } from './api'
 import type { Draft } from './draft'
 
 const PREFIX = 'campuspulse.quiz.'
@@ -115,8 +115,12 @@ export interface RunningQuiz {
   timed: boolean
   /** How many answers wait to be saved. */
   waiting: number
-  /** It only counts when it is submitted in time, which nothing does while the app is closed. */
-  onlyInTime: boolean
+  /** What the quiz does when its time is up; nothing here runs while the app is closed. */
+  overdue: AttemptInfo['overdue']
+  /** With a grace period: until when the student can still hand it in, on this phone's clock. */
+  submitBy: number | null
+  /** That time has begun: nothing can be answered any more, only handed in. */
+  toSubmit: boolean
 }
 
 const HOUR = 3_600_000

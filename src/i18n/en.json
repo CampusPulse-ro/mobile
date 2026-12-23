@@ -2095,7 +2095,10 @@
       "next": "Continue",
       "go": "Start",
       "onlyTitle": "Start your only attempt?",
-      "secure": "Your teacher set a secure window: copying, pasting, and sharing or saving pictures are off during the attempt. You can still use the rest of the app while it runs."
+      "secure": "Your teacher set a secure window: copying, pasting, and sharing or saving pictures are off during the attempt. You can still use the rest of the app while it runs.",
+      "staySubmit_one": "When the time is up, you still have to submit it yourself: you get {{count}} minute for that, and nothing does it for you. Not submitted by then, it doesn't count.",
+      "staySubmit_few": "When the time is up, you still have to submit it yourself: you get {{count}} minutes for that, and nothing does it for you. Not submitted by then, it doesn't count.",
+      "staySubmit_other": "When the time is up, you still have to submit it yourself: you get {{count}} minutes for that, and nothing does it for you. Not submitted by then, it doesn't count."
     },
     "password": {
       "label": "Quiz password",
@@ -2194,7 +2197,8 @@
       "submit": "Submit",
       "notTaken_one": "Campus Virtual doesn't take your answer to question {{numbers}}: it will be left out.",
       "notTaken_few": "Campus Virtual doesn't take your answers to questions {{numbers}}: they will be left out.",
-      "notTaken_other": "Campus Virtual doesn't take your answers to questions {{numbers}}: they will be left out."
+      "notTaken_other": "Campus Virtual doesn't take your answers to questions {{numbers}}: they will be left out.",
+      "unknown": "CampusPulse can't tell right now whether every question is answered."
     },
     "submitFailed": "Couldn't submit. Your answers are still here: try again.",
     "timeUp": {
@@ -2230,7 +2234,10 @@
       "timeUp": "Time's up",
       "notification": "Your quiz attempt is still running. Tap to go back to it.",
       "channel": "Running quiz",
-      "notificationInTime": "Come back before the time is up, or this attempt may not count."
+      "notificationInTime": "Come back before the time is up, or this attempt may not count.",
+      "notificationGrace": "You can answer until {{time}}. Then submit it yourself before this runs out, or it doesn't count.",
+      "notificationSubmit": "Time's up. Submit it before this runs out, or it doesn't count.",
+      "toSubmit": "{{time}} left to submit"
     },
     "leave": "Leave the attempt",
     "leaveAsk": {
@@ -2277,7 +2284,20 @@
     },
     "closing": "The time is almost up: everything you've answered is submitted by itself.",
     "closingGrace": "Submit it now: the time for that is almost up.",
-    "goesAtEnd": "Your last answers go in when the time is up."
+    "goesAtEnd": "Your last answers go in when the time is up.",
+    "ended": {
+      "abandoned": "Your attempt wasn't submitted in time",
+      "allIn": "Everything you answered on this phone got in.",
+      "away": "“{{name}}” ended while you were away from it.",
+      "awayAbandoned": "“{{name}}” ended while you were away from it, and this attempt doesn't count.",
+      "kept": "What you wrote is on the quiz's page.",
+      "missing_one": "Your answer to question {{numbers}} may not have got in.",
+      "missing_few": "Your answers to questions {{numbers}} may not have got in.",
+      "missing_other": "Your answers to questions {{numbers}} may not have got in.",
+      "missingSome": "Some of your answers may not have got in.",
+      "open": "Open the quiz",
+      "submitted": "Your attempt was submitted"
+    }
   },
   "remind": {
     "quiz": "Remind me 10 min before and when it opens",

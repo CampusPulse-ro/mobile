@@ -7,11 +7,26 @@ import { AppState } from 'react-native'
  */
 export const steady = () => performance.now() + slept
 let slept = 0
+/**
+ * The time the app was in front (ms): behind another one its code stands still, and an answer that
+ * came meanwhile seems to have taken as long as the student was away.
+ */
+export const awake = () => (left ? left.passed : performance.now()) - away
+let away = 0
+/**
+ * How often time was added because the phone slept, by what its clock said. When someone corrected
+ * that clock meanwhile, the time added is wrong.
+ */
+export const guesses = () => guessed
+let guessed = 0
 let left: { wall: number; passed: number } | null = null
 AppState.addEventListener('change', (state) => {
   if (state !== 'active') left ??= { wall: Date.now(), passed: performance.now() }
   else if (left) {
-    slept += Math.max(0, Date.now() - left.wall - (performance.now() - left.passed))
+    const missed = Math.max(0, Date.now() - left.wall - (performance.now() - left.passed))
+    slept += missed
+    if (missed > 1000) guessed++
+    away += performance.now() - left.passed
     left = null
   }
 })

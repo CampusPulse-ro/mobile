@@ -2095,7 +2095,10 @@
       "next": "Continuă",
       "go": "Începe",
       "onlyTitle": "Începi singura ta încercare?",
-      "secure": "Profesorul a setat o fereastră securizată: copierea, lipirea și trimiterea sau salvarea imaginilor sunt oprite cât durează încercarea. Poți folosi în continuare restul aplicației."
+      "secure": "Profesorul a setat o fereastră securizată: copierea, lipirea și trimiterea sau salvarea imaginilor sunt oprite cât durează încercarea. Poți folosi în continuare restul aplicației.",
+      "staySubmit_one": "Când expiră timpul, încercarea trebuie trimisă de tine: ai {{count}} minut pentru asta și nimic n-o trimite în locul tău. Netrimisă până atunci, nu contează.",
+      "staySubmit_few": "Când expiră timpul, încercarea trebuie trimisă de tine: ai {{count}} minute pentru asta și nimic n-o trimite în locul tău. Netrimisă până atunci, nu contează.",
+      "staySubmit_other": "Când expiră timpul, încercarea trebuie trimisă de tine: ai {{count}} de minute pentru asta și nimic n-o trimite în locul tău. Netrimisă până atunci, nu contează."
     },
     "password": {
       "label": "Parola testului",
@@ -2194,7 +2197,8 @@
       "submit": "Trimite",
       "notTaken_one": "Campus Virtual nu acceptă răspunsul la întrebarea {{numbers}}: va fi lăsat pe dinafară.",
       "notTaken_few": "Campus Virtual nu acceptă răspunsurile la întrebările {{numbers}}: vor fi lăsate pe dinafară.",
-      "notTaken_other": "Campus Virtual nu acceptă răspunsurile la întrebările {{numbers}}: vor fi lăsate pe dinafară."
+      "notTaken_other": "Campus Virtual nu acceptă răspunsurile la întrebările {{numbers}}: vor fi lăsate pe dinafară.",
+      "unknown": "CampusPulse nu poate spune acum dacă ai răspuns la toate întrebările."
     },
     "submitFailed": "Nu s-a putut trimite. Răspunsurile tale sunt tot aici: încearcă din nou.",
     "timeUp": {
@@ -2230,7 +2234,10 @@
       "timeUp": "Timpul a expirat",
       "notification": "Încercarea ta la test continuă. Atinge ca să te întorci la ea.",
       "channel": "Test în desfășurare",
-      "notificationInTime": "Întoarce-te înainte să expire timpul, altfel încercarea s-ar putea să nu conteze."
+      "notificationInTime": "Întoarce-te înainte să expire timpul, altfel încercarea s-ar putea să nu conteze.",
+      "notificationGrace": "Poți răspunde până la {{time}}. Apoi trimite-o tu înainte să se termine cronometrul, altfel nu contează.",
+      "notificationSubmit": "Timpul a expirat. Trimite încercarea înainte să se termine cronometrul, altfel nu contează.",
+      "toSubmit": "Mai ai {{time}} să trimiți"
     },
     "leave": "Părăsește încercarea",
     "leaveAsk": {
@@ -2277,7 +2284,20 @@
     },
     "closing": "Timpul e aproape gata: tot ce ai răspuns se trimite singur.",
     "closingGrace": "Trimite-o acum: timpul pentru asta e aproape gata.",
-    "goesAtEnd": "Ultimele răspunsuri se trimit când se termină timpul."
+    "goesAtEnd": "Ultimele răspunsuri se trimit când se termină timpul.",
+    "ended": {
+      "abandoned": "Încercarea ta nu a fost trimisă la timp",
+      "allIn": "Tot ce ai răspuns pe acest telefon a ajuns.",
+      "away": "„{{name}}” s-a încheiat cât erai în altă parte.",
+      "awayAbandoned": "„{{name}}” s-a încheiat cât erai în altă parte, iar încercarea nu contează.",
+      "kept": "Ce ai scris e pe pagina testului.",
+      "missing_one": "Răspunsul tău la întrebarea {{numbers}} poate nu a ajuns.",
+      "missing_few": "Răspunsurile tale la întrebările {{numbers}} poate nu au ajuns.",
+      "missing_other": "Răspunsurile tale la întrebările {{numbers}} poate nu au ajuns.",
+      "missingSome": "Unele dintre răspunsurile tale poate nu au ajuns.",
+      "open": "Deschide testul",
+      "submitted": "Încercarea ta a fost trimisă"
+    }
   },
   "remind": {
     "quiz": "Amintește-mi cu 10 minute înainte și când se deschide",
