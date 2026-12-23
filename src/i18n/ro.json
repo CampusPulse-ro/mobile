@@ -377,7 +377,8 @@
     "doneCheckbox": "Gata",
     "openHint": "Îl deschide ca să-l modifici sau să-l ștergi",
     "goToProfile": "Profil",
-    "showMore": "Arată încă {{count}}"
+    "showMore": "Arată încă {{count}}",
+    "missing": "Ești offline, iar termenele de pe Campus Virtual nu sunt încă pe telefon: pot fi mai multe decât vezi aici."
   },
   "assignments": {
     "back": "Înapoi",

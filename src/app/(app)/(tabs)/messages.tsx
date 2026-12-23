@@ -89,7 +89,8 @@ export default function MessagesScreen() {
 
   const all = (pages.data?.pages ?? []).flatMap((page) => page.conversations)
   const counts = pages.data?.pages[0]?.unread
-  const unreadCount = counts ? counts.private + counts.group + counts.self : 0
+  // Campus Virtual counts a starred one only as starred.
+  const unreadCount = counts ? counts.private + counts.group + counts.self + counts.starred : 0
   const isStaff = (c: Conversation) => (otherOf(c)?.staffIn.length ?? 0) > 0
   const rest = all.filter((c) => !c.starred)
   const sections =

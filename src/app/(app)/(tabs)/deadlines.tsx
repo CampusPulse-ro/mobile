@@ -162,7 +162,7 @@ export default function DeadlinesScreen() {
   } else {
     body = (
       <>
-        {linked && cv.pending && !cvShown ? (
+        {linked && cv.pending && !cvShown && cv.line !== 'missing' ? (
           <ListSkeleton label={t('deadlines.loadingCv')} />
         ) : null}
         {open.length === 0 && !(linked && cv.pending) ? (

@@ -30,13 +30,16 @@ export function Waiting({
         {children}
       </View>
     )
-  return (
-    <View style={styles.line} accessibilityLiveRegion="polite">
-      <Icon name="cloudOff" size={20} color={color.onSurfaceVariant} />
-      <Text style={[type.bodyM, styles.words]}>{t('saved.missing')}</Text>
-    </View>
-  )
+  return <NotHere>{t('saved.missing')}</NotHere>
 }
+
+/** One quiet line about what isn't on the phone. */
+export const NotHere = ({ children }: { children: string }) => (
+  <View style={styles.line} accessibilityLiveRegion="polite">
+    <Icon name="cloudOff" size={20} color={color.onSurfaceVariant} />
+    <Text style={[type.bodyM, styles.words]}>{children}</Text>
+  </View>
+)
 
 const styles = StyleSheet.create({
   line: {

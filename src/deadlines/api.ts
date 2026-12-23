@@ -3,6 +3,7 @@
  * API (`src/campusVirtual/api.ts`): read only while the API has a working connection, so a list
  * never asks for something it would be refused.
  */
+import { useOnline } from '@/api/online'
 import { useMe } from '@/auth/account'
 import {
   useCampusVirtualDeadlines,
@@ -20,6 +21,8 @@ export type CampusVirtualLineState =
   | 'expired'
   /** Nothing could be read (no copy to show). */
   | 'failed'
+  /** Offline, and they were never read on this phone. */
+  | 'missing'
 
 export type CampusVirtualDeadlines = {
   /** The deadlines, while connected (a stored copy offline). */
@@ -39,9 +42,12 @@ export function useDeadlines(): CampusVirtualDeadlines {
   const connected = status.data?.connected === true
   const deadlines = useCampusVirtualDeadlines({ enabled: connected })
 
+  const online = useOnline()
+
   let line: CampusVirtualLineState = 'none'
   if (status.data?.status === 'reconnect') line = 'expired'
   else if (status.data && !status.data.connected) line = 'connect'
+  else if (!online && (!status.data || !deadlines.data)) line = 'missing'
   else if (!status.data && status.isError) line = 'failed'
   else if (connected && deadlines.isError && !deadlines.data) line = 'failed'
 

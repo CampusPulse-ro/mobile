@@ -16,7 +16,12 @@ import { useSnackbar } from '@/components/Snackbar'
 import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { useConnected, useCourseList } from '@/courses/api'
 import { AnnouncementRow } from '@/forums/AnnouncementRow'
-import { markAnnouncementsRead, useAnnouncements, type Announcement } from '@/forums/api'
+import {
+  markAnnouncementsRead,
+  refreshAnnouncements,
+  useAnnouncements,
+  type Announcement,
+} from '@/forums/api'
 import { Rows } from '@/forums/ForumView'
 import { daysFrom } from '@/shared/timetable/dates'
 import { color, space } from '@/theme'
@@ -61,13 +66,15 @@ export default function AnnouncementsScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'))
 
   const items = feed.data?.items ?? []
+  // The API's own copy can be older than its answer. A copy an older version stored has no time.
+  const readAt = Date.parse(feed.data?.asOf ?? '') || undefined
   const chips = only === null ? (all.data?.courses ?? []) : []
   const anyNew = items.some((item) => item.isNew)
   const onlyCourse = only === null ? null : names.get(only)
 
   const refresh = async () => {
     setRefreshing(true)
-    await Promise.all([feed.refetch(), all.refetch()]).catch(() => undefined)
+    await refreshAnnouncements().catch(() => undefined)
     setRefreshing(false)
   }
   const markAll = async () => {
@@ -105,7 +112,7 @@ export default function AnnouncementsScreen() {
   else
     body = (
       <>
-        <SavedNotice query={feed} />
+        <SavedNotice query={feed} readAt={readAt} />
         {BUCKETS.map((bucket) => {
           const group = items.filter((item) => bucketOf(item, now) === bucket)
           return group.length === 0 ? null : (
