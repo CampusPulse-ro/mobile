@@ -207,6 +207,7 @@ export default function AddEntryScreen() {
                 hint={field.description}
                 required={field.required}
                 problem={problems[field.id] ?? null}
+                field
               >
                 <FieldInput
                   field={field}

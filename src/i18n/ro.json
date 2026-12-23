@@ -2096,6 +2096,12 @@
       "stay": "Rămâi",
       "leave": "Pleacă",
       "bodyOnePage": "Ce ai răspuns aici se salvează doar când trimiți."
+    },
+    "fieldProblem": {
+      "required": "Completează acest câmp.",
+      "answer": "Verifică valoarea: câmpul nu o primește.",
+      "tooLong": "E prea lung.",
+      "rows": "Completează acest câmp."
     }
   },
   "questionnaire": {

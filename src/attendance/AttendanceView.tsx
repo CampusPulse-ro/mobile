@@ -268,7 +268,9 @@ function SessionCard({
   const [statusId, setStatusId] = useState<number | null>(null)
   const [password, setPassword] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
-  const [unsure, setUnsure] = useState(false)
+  /** The session as it was when a mark got no answer: looked at again, it's another one. */
+  const [unanswered, setUnanswered] = useState<Session | null>(null)
+  const unsure = unanswered === session
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const { marking } = session
@@ -304,7 +306,7 @@ function SessionCard({
       onChange(next)
     } catch (error) {
       haptic('reject')
-      if (mayHaveHappened(error)) setUnsure(true)
+      if (mayHaveHappened(error)) setUnanswered(session)
       else {
         const known = error instanceof ApiError ? error : null
         const body = (known?.body ?? {}) as {

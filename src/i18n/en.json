@@ -2096,6 +2096,12 @@
       "stay": "Stay",
       "leave": "Leave",
       "bodyOnePage": "What you answered here is saved only when you send it."
+    },
+    "fieldProblem": {
+      "required": "Fill this in.",
+      "answer": "Check this value: it isn't one this field takes.",
+      "tooLong": "This is too long.",
+      "rows": "Fill this in."
     }
   },
   "questionnaire": {
