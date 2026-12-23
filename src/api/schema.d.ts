@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/sessions/sign-out-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SignOutOtherDevices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/devices": {
         parameters: {
             query?: never;
@@ -2821,6 +2837,8 @@ export interface components {
             columns: components["schemas"]["CampusVirtualQuestionnaireColumn"][];
             slider: null | components["schemas"]["CampusVirtualQuestionnaireSlider"];
             answer: null | components["schemas"]["CampusVirtualQuestionnaireAnswer"];
+            /** @default false */
+            answerHasFormatting: boolean;
         };
         CampusVirtualQuestionnaireReview: {
             /** Format: int64 */
@@ -3330,6 +3348,7 @@ export interface components {
             extensionDueAt: null | string;
             text: string;
             textHasEmbeddedFiles: boolean;
+            textHasFormatting: boolean;
             files: components["schemas"]["CampusVirtualSubmittedFile"][];
             group: null | components["schemas"]["CampusVirtualSubmissionGroup"];
         };
@@ -3787,6 +3806,7 @@ export interface components {
          *     - `identity-in-use` (409): That UPT account belongs to another CampusPulse account.
          *     - `already-linked` (409): The account has another UPT account linked.
          *     - `last-sign-in-method` (409): The account has no verified email, so UPT can't be unlinked.
+         *     - `session-unknown` (409): The access token doesn't say which session it belongs to: refresh, then ask again.
          *     - `unlink-code-required` (409): The account's email changed recently: unlinking UPT needs a code from the address it had before (emailHint).
          *     - `unlink-code-not-needed` (409): UPT can be unlinked without a code, or isn't linked.
          *     - `unlink-too-soon` (409): The account's email was added recently and there is no earlier address to send a code to: UPT can be unlinked from availableAt.
@@ -3834,7 +3854,7 @@ export interface components {
          *     - `https://tools.ietf.org/html/rfc9110#section-15.6.5` (504): The request took too long and was cancelled (or nginx in front of the API gave up waiting).
          * @enum {string}
          */
-        ProblemType: "invalid-request" | "body-too-large" | "rate-limited" | "account-gone" | "sign-in-unavailable" | "refresh-invalid" | "microsoft-unavailable" | "microsoft-token-invalid" | "upt-previously-linked" | "nothing-to-reconnect" | "account-uses-another-email" | "invalid-email" | "invalid-code" | "code-burned" | "invalid-current-code" | "current-code-burned" | "current-code-required" | "too-many-codes" | "email-unavailable" | "identity-in-use" | "already-linked" | "last-sign-in-method" | "unlink-code-required" | "unlink-code-not-needed" | "unlink-too-soon" | "email-already-verified" | "no-email" | "email-unchanged" | "email-in-use" | "email-changed" | "invalid-deadline" | "deadline-limit" | "campus-virtual-not-configured" | "campus-virtual-not-connected" | "campus-virtual-reconnect" | "campus-virtual-token-invalid" | "campus-virtual-needs-upt" | "campus-virtual-wrong-account" | "campus-virtual-unavailable" | "campus-virtual-error" | "campus-virtual-not-allowed" | "campus-virtual-choice-full" | "campus-virtual-review-unavailable" | "campus-virtual-cannot-block-staff" | "campus-virtual-invalid-input" | "campus-virtual-write-refused" | "campus-virtual-no-access" | "campus-virtual-link-expired" | "campus-virtual-quiz-not-in-app" | "campus-virtual-quiz-not-allowed" | "campus-virtual-quiz-password-needed" | "campus-virtual-quiz-password-wrong" | "conversion-unsupported" | "conversion-failed" | "conversion-unavailable" | "campus-virtual-watch-refused" | "conversion-limit" | "campus-virtual-attendance-unsupported" | "campus-virtual-questionnaire-unsupported" | "campus-virtual-feedback-unsupported" | "campus-virtual-submission-changed" | "campus-virtual-quiz-changed" | "https://tools.ietf.org/html/rfc9110#section-15.5.1" | "https://tools.ietf.org/html/rfc9110#section-15.5.5" | "https://tools.ietf.org/html/rfc9110#section-15.6.1" | "https://tools.ietf.org/html/rfc9110#section-15.6.3" | "https://tools.ietf.org/html/rfc9110#section-15.6.5";
+        ProblemType: "invalid-request" | "body-too-large" | "rate-limited" | "account-gone" | "sign-in-unavailable" | "refresh-invalid" | "microsoft-unavailable" | "microsoft-token-invalid" | "upt-previously-linked" | "nothing-to-reconnect" | "account-uses-another-email" | "invalid-email" | "invalid-code" | "code-burned" | "invalid-current-code" | "current-code-burned" | "current-code-required" | "too-many-codes" | "email-unavailable" | "identity-in-use" | "already-linked" | "last-sign-in-method" | "session-unknown" | "unlink-code-required" | "unlink-code-not-needed" | "unlink-too-soon" | "email-already-verified" | "no-email" | "email-unchanged" | "email-in-use" | "email-changed" | "invalid-deadline" | "deadline-limit" | "campus-virtual-not-configured" | "campus-virtual-not-connected" | "campus-virtual-reconnect" | "campus-virtual-token-invalid" | "campus-virtual-needs-upt" | "campus-virtual-wrong-account" | "campus-virtual-unavailable" | "campus-virtual-error" | "campus-virtual-not-allowed" | "campus-virtual-choice-full" | "campus-virtual-review-unavailable" | "campus-virtual-cannot-block-staff" | "campus-virtual-invalid-input" | "campus-virtual-write-refused" | "campus-virtual-no-access" | "campus-virtual-link-expired" | "campus-virtual-quiz-not-in-app" | "campus-virtual-quiz-not-allowed" | "campus-virtual-quiz-password-needed" | "campus-virtual-quiz-password-wrong" | "conversion-unsupported" | "conversion-failed" | "conversion-unavailable" | "campus-virtual-watch-refused" | "conversion-limit" | "campus-virtual-attendance-unsupported" | "campus-virtual-questionnaire-unsupported" | "campus-virtual-feedback-unsupported" | "campus-virtual-submission-changed" | "campus-virtual-quiz-changed" | "https://tools.ietf.org/html/rfc9110#section-15.5.1" | "https://tools.ietf.org/html/rfc9110#section-15.5.5" | "https://tools.ietf.org/html/rfc9110#section-15.6.1" | "https://tools.ietf.org/html/rfc9110#section-15.6.3" | "https://tools.ietf.org/html/rfc9110#section-15.6.5";
         ProgrammeResponse: {
             code: string;
             name: string;
@@ -3955,6 +3975,10 @@ export interface components {
         };
         /** @enum {unknown} */
         SignInLanguage: "en" | "ro";
+        SignOutOthersResponse: {
+            /** Format: int32 */
+            signedOut: number;
+        };
         StartQuizAttemptRequest: {
             password?: null | string;
             /** @default false */
@@ -4551,6 +4575,80 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["UnlinkUptProblem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SignOutOtherDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignOutOthersResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too Many Requests */

@@ -216,10 +216,6 @@ export function Actions({
     }
     // Read back from the request itself: no file goes away without its name here.
     const gone = goesAway(fieldsOf(change), there)
-    // The API says whether the text there has any (an older one doesn't: then it may have).
-    const formatted =
-      (fresh.submission as { textHasFormatting?: boolean }).textHasFormatting ??
-      (fresh.submission.text.trim() !== '' ? null : false)
     const lines = [
       rules.drafts
         ? t('assignments.confirm.draft', values)
@@ -231,9 +227,9 @@ export function Actions({
           ? t('assignments.confirm.textCleared')
           : t('assignments.confirm.text', { n: countWords(change.text) })
         : null,
-      change.text === undefined || formatted === false
-        ? null
-        : t(formatted ? 'assign.confirm.losesFormatting' : 'assign.confirm.mayLoseFormatting'),
+      change.text !== undefined && fresh.submission.textHasFormatting
+        ? t('assign.confirm.losesFormatting')
+        : null,
       added.length > 0 ? t('assignments.confirm.files', { names: names(added) }) : null,
       filesChanged && next.kept.length > 0
         ? t('assignments.confirm.keeps', { names: names(next.kept) })

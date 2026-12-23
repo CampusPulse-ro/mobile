@@ -642,7 +642,6 @@
     "confirm": {
       "newer": "Pe Campus Virtual e ceva mai nou decât arăta pagina, salvat pe {{date}}. Verifică ce rămâne.",
       "newerGone": "Pe Campus Virtual nu mai e ce arăta pagina. Verifică ce trimiți.",
-      "mayLoseFormatting": "Dacă are formatare pe Campus Virtual (text îngroșat, liste, linkuri), nu se păstrează: textul tău se salvează ca text simplu.",
       "losesFormatting": "Textul se salvează fără formatarea de pe Campus Virtual, cum ar fi textul îngroșat, listele și linkurile."
     },
     "changedMeanwhile": "Ce ai predat pe Campus Virtual s-a schimbat între timp, așa că nu s-a trimis nimic. Pagina arată ce e acolo acum, iar ce ai adăugat e tot aici.",
