@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { Icon } from '@/components/Icon'
 import { List, ListItem } from '@/components/List'
 import { MenuButton, type MenuItem } from '@/components/Menu'
+import { SavedNotice } from '@/components/SavedNotice'
 import { openLink } from '@/components/openLink'
 import { Segmented } from '@/components/Segmented'
 import { Sheet } from '@/components/Sheet'
@@ -20,6 +21,7 @@ import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import {
   recordVisit,
   useConnected,
@@ -257,21 +259,24 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
     )
   } else if (view === 'grades') {
     body = (
-      <GradesView
-        grades={grades.data}
-        pending={grades.isPending}
-        failed={grades.isError}
-        onRetry={() => void grades.refetch()}
-      />
+      <>
+        <SavedNotice query={grades} />
+        <GradesView
+          grades={grades.data}
+          pending={grades.isPending}
+          failed={grades.isError}
+          onRetry={() => void grades.refetch()}
+        />
+      </>
     )
   } else if (!data && contents.isPending) {
     body = (
-      <View style={styles.skeleton} accessible accessibilityLabel={t('course.loading')}>
+      <Waiting label={t('course.loading')} style={styles.skeleton}>
         <Skeleton style={styles.skTitle} />
         <Skeleton style={styles.skRow} />
         <Skeleton style={styles.skRow} />
         <Skeleton style={styles.skRow} />
-      </View>
+      </Waiting>
     )
   } else if (!data && contents.isError) {
     body = (
@@ -297,11 +302,14 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
     )
   } else if (data) {
     body = (
-      <ContentView
-        contents={data}
-        part={part}
-        onRetag={data.mode === 'parts' ? setRetagging : undefined}
-      />
+      <>
+        <SavedNotice query={contents} />
+        <ContentView
+          contents={data}
+          part={part}
+          onRetag={data.mode === 'parts' ? setRetagging : undefined}
+        />
+      </>
     )
   }
 

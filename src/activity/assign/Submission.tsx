@@ -12,19 +12,27 @@ import { ms, useAssignmentText } from '../text'
 
 /**
  * The submission as Campus Virtual has it (the web's SubmissionCard, read side): its status, when
- * it last changed, the online text and the files, each file opening in the browser.
+ * it last changed, the online text and the files, each file opening in the browser. On a group
+ * assignment all of that is the group's, and it says who is still waited for.
  */
 export function Submission({ detail, now }: { detail: CvAssignmentDetail; now: number }) {
   const { t } = useTranslation()
   const text = useAssignmentText()
   const { assignment: rules, submission, gradeState } = detail
+  const group = submission.group
   const started = submission.status !== 'none' && submission.status !== 'new'
   const modifiedAt = ms(submission.modifiedAt)
   const showText = rules.onlineText !== null || submission.text !== ''
   const showFiles = rules.files !== null || submission.files.length > 0
   return (
     <View style={styles.section}>
-      <SectionTitle>{t('assignments.detail.submission')}</SectionTitle>
+      <SectionTitle>
+        {group
+          ? group.name
+            ? t('assign.group.titleOf', { group: group.name })
+            : t('assign.group.title')
+          : t('assignments.detail.submission')}
+      </SectionTitle>
       <View style={styles.card}>
         <View style={styles.chips}>
           <Chip kind="small" label={text.status(submission)} />
@@ -35,6 +43,21 @@ export function Submission({ detail, now }: { detail: CvAssignmentDetail; now: n
             <Chip kind="small" icon="grade" label={t('assignments.status.graded')} />
           ) : null}
         </View>
+        {group?.isDefault ? (
+          <Text style={[type.bodyM, styles.ink]}>{t('assign.group.shared')}</Text>
+        ) : null}
+        {group?.submittedByYou && (group.waitingFor > 0 || submission.status !== 'submitted') ? (
+          <Text style={[type.bodyM, styles.ink]}>{t('assign.group.byYou')}</Text>
+        ) : null}
+        {group && group.waitingFor > 0 ? (
+          <Text style={[type.bodyM, styles.ink]}>
+            {group.submittedByYou
+              ? t('assign.group.waiting', { count: group.waitingFor })
+              : group.waitingFor === 1
+                ? t('assign.group.waitingYou')
+                : t('assign.group.waitingYouAnd', { count: group.waitingFor - 1 })}
+          </Text>
+        ) : null}
         {started && modifiedAt !== null ? (
           <Text style={[type.bodyM, styles.muted]}>
             {t('assignments.detail.lastModified', { when: text.when(modifiedAt, now) })}

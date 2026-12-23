@@ -1,9 +1,10 @@
 import type { WidgetTaskHandlerProps } from 'react-native-android-widget'
 
+import { device } from '@/device'
 import i18n, { loadSavedLanguage } from '@/i18n'
 
 import { COMPACT_HEIGHT, NextClassWidget, type WidgetText } from './NextClassWidget'
-import { nextClass } from './nextClass'
+import { msToNextChange, nextClass } from './nextClass'
 
 async function widgetText(): Promise<WidgetText> {
   await loadSavedLanguage().catch(() => undefined)
@@ -41,15 +42,19 @@ async function widgetText(): Promise<WidgetText> {
   }
 }
 
+const NAME = 'NextClass'
+
 /** Draws the widget (and redraws it) from the stored timetable, for a widget this tall (dp). */
 export async function renderNextClass(height = COMPACT_HEIGHT) {
   const [state, text] = await Promise.all([nextClass(), widgetText()])
+  // It says something else once the class starts or ends, also with the app closed.
+  device?.redrawWidgetAt?.(NAME, Date.now() + msToNextChange(state) + 1000)
   return <NextClassWidget state={state} text={text} compact={height < COMPACT_HEIGHT} />
 }
 
 /** Android asks for the widget when it is added, every 30 minutes, and when resized. */
 export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
-  if (props.widgetInfo.widgetName !== 'NextClass') return
+  if (props.widgetInfo.widgetName !== NAME) return
   if (props.widgetAction === 'WIDGET_DELETED') return
   props.renderWidget(await renderNextClass(props.widgetInfo.height))
 }
@@ -60,7 +65,7 @@ export async function updateNextClassWidget() {
   if (!lib) return
   await lib
     .requestWidgetUpdate({
-      widgetName: 'NextClass',
+      widgetName: NAME,
       renderWidget: (info) => renderNextClass(info.height),
     })
     .catch(() => undefined)

@@ -8,16 +8,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMe } from '@/auth/account'
 import { UptNudge } from '@/auth/UptNudge'
 import { AccountButton } from '@/components/Avatar'
-import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
 import { Fab, useFabScroll } from '@/components/Fab'
 import { Icon, type IconName } from '@/components/Icon'
 import { List } from '@/components/List'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, LargeTitle, TopAppBar } from '@/components/TopAppBar'
+import { Waiting } from '@/components/Waiting'
 import { CampusVirtualLine } from '@/deadlines/DueSoon'
 import { DeadlineSheet, type Editing } from '@/deadlines/DeadlineSheet'
 import { bucketOf, buckets, isOpen, type Bucket, type DueItem } from '@/deadlines/items'
@@ -43,7 +44,7 @@ export default function DeadlinesScreen() {
   const insets = useSafeAreaInsets()
   const snackbar = useSnackbar()
   const me = useMe()
-  const { items, ended, own, cv, now } = useDueItems({ past: true })
+  const { items, ended, own, cv, now, copy } = useDueItems({ past: true })
   const setDone = useSetDeadlineDone()
   const [refreshing, setRefreshing] = useState(false)
   const [titleBottom, setTitleBottom] = useState(0)
@@ -142,7 +143,7 @@ export default function DeadlinesScreen() {
         {t('deadlines.own.unreachable')}
       </EmptyState>
     )
-  } else if (items.length === 0 && ended.length === 0 && !cv.pending) {
+  } else if (items.length === 0 && ended.length === 0 && !cv.pending && !cv.unread) {
     body = (
       <EmptyState
         icon="checklist"
@@ -161,10 +162,10 @@ export default function DeadlinesScreen() {
   } else {
     body = (
       <>
-        {linked && cv.pending && !cvShown ? (
+        {linked && cv.pending && !cvShown && cv.line !== 'missing' ? (
           <ListSkeleton label={t('deadlines.loadingCv')} />
         ) : null}
-        {open.length === 0 && !(linked && cv.pending) ? (
+        {open.length === 0 && !cv.unread && !(linked && cv.pending) ? (
           <EmptyState icon="celebration" shape="sunny" title={t('deadlines.allDone')} />
         ) : null}
         {buckets.map((bucket) => {
@@ -223,26 +224,13 @@ export default function DeadlinesScreen() {
           onBottom={setTitleBottom}
         />
         <View style={styles.list}>
-          {own.isError && own.data ? (
-            <Banner
-              tone="warning"
-              action={
-                <Button
-                  label={t('deadlines.retry')}
-                  variant="text"
-                  onPress={() => void own.refetch()}
-                />
-              }
-            >
-              {t('deadlines.own.refreshFailed')}
-            </Banner>
-          ) : null}
+          <SavedNotice query={copy} />
           <CampusVirtualLine campusVirtual={cv} uptLinked={me.data?.uptLinked} />
           {body}
           <View style={styles.about}>
             <Icon name="info" size={16} color={color.onSurfaceVariant} />
             <Text style={[type.bodyS, styles.muted, styles.flex]}>
-              {cvShown ? t('deadlines.aboutBoth') : t('deadlines.aboutOwn')}
+              {cvShown || cv.unread ? t('deadlines.aboutBoth') : t('deadlines.aboutOwn')}
             </Text>
           </View>
           <UptNudge />
@@ -346,12 +334,12 @@ function Collapsed({
 
 function ListSkeleton({ label }: { label: string }) {
   return (
-    <View style={styles.skeleton} accessible accessibilityLabel={label}>
+    <Waiting label={label} style={styles.skeleton}>
       <Skeleton style={styles.skTitle} />
       <Skeleton style={[styles.skRow, styles.skFirst]} />
       <Skeleton style={styles.skRow} />
       <Skeleton style={[styles.skRow, styles.skLast]} />
-    </View>
+    </Waiting>
   )
 }
 
