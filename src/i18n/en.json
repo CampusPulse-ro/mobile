@@ -2357,5 +2357,12 @@
     "offline": "You're offline. What you see is from {{when}}.",
     "unreachable": "Couldn't refresh. What you see is from {{when}}.",
     "missing": "You're offline, and this isn't on your phone yet. It loads when you're back online."
+  },
+  "upNext": {
+    "signup": "{{name}}, open now",
+    "signupCloses": "{{name}}, open until {{when}}",
+    "andMore_one": "and {{count}} more",
+    "andMore_few": "and {{count}} more",
+    "andMore_other": "and {{count}} more"
   }
 }

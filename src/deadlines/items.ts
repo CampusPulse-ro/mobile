@@ -177,3 +177,15 @@ export function lateFirst(late: DueItem[], all: boolean): { shown: DueItem[]; mo
 
 /** Still to do: not ticked off, and not a Campus Virtual assignment past its cut-off. */
 export const isOpen = (item: DueItem) => !item.done && !(item.source === 'cv' && item.closed)
+
+/**
+ * The one item to name for a course: what is due next, else the newest late one. An assignment
+ * without a cut-off stays late for good, so late work never stands before what is still to come.
+ * `items`: soonest first.
+ */
+export function nextDueOf(items: DueItem[], courseId: number, now: number): DueItem | null {
+  const open = items.filter(
+    (item) => isOpen(item) && item.source === 'cv' && item.deadline.course?.id === courseId,
+  )
+  return open.find((item) => item.dueAt >= now) ?? open.at(-1) ?? null
+}

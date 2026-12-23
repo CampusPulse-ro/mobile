@@ -38,7 +38,10 @@ import {
 } from '@/courses/api'
 import { CourseIdContext } from '@/courses/context'
 import { filesOf, RemoveSavedDialog, SaveCourseDialog, SaveProgress } from '@/courses/CourseFiles'
+import { useOpenSignups } from '@/choice/signups'
 import { useCourseFacts } from '@/courses/facts'
+import { useDueLabel } from '@/i18n/due'
+import { useNow } from '@/timetable/classes'
 import { CourseFocusProvider, type FocusTarget } from '@/courses/focus'
 import { GradesView } from '@/courses/Grades'
 import {
@@ -77,6 +80,9 @@ type View_ = 'content' | 'grades'
  */
 type Place = { section?: string; at?: string; view?: string; n?: string }
 
+/** Names of new things shown in Up next before "and N more" (the web's). */
+const NEW_NAMES = 3
+
 export default function CourseScreen() {
   const params = useLocalSearchParams<{ courseId: string } & Place>()
   const courseId = Number(params.courseId)
@@ -103,6 +109,8 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
   const text = useAssignmentText()
   const partLabel = usePartLabel()
   const facts = useCourseFacts()
+  const dueLabel = useDueLabel()
+  const now = useNow().getTime()
   const { connected, ended } = useConnected()
   const list = useCourseList({ enabled: connected })
   const detail = useCourse(courseId, { enabled: connected })
@@ -136,9 +144,10 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
   const subtitle = code ? meta(code, course?.shortName ?? summary?.shortName ?? '') : undefined
   const data = contents.data
   const parts = data && data.mode === 'parts' ? partCounts(data) : []
-  const newCount = data
-    ? data.sections.reduce((n, s) => n + leavesOf(s.items).filter((i) => i.isNew).length, 0)
-    : 0
+  const fresh = data
+    ? data.sections.flatMap((s) => leavesOf(s.items)).filter((item) => item.isNew)
+    : []
+  const signups = useOpenSignups(courseId, { enabled: connected })
   const next = summary ? facts.nextClass(summary) : null
   const due = facts.nextDue(courseId)
   const cvUrl = course?.cvUrl ?? summary?.cvUrl ?? ''
@@ -321,7 +330,7 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
           <LargeTitle title={name} subtitle={subtitle} onBottom={setTitleBottom} />
           {course ? <StaffChips staff={course.staff} onOpen={setPerson} /> : null}
           <View style={styles.list}>
-            {next || due || newCount > 0 ? (
+            {next || due || signups.length > 0 || fresh.length > 0 ? (
               <View style={styles.upNext}>
                 <Text style={[type.labelL, styles.primary]} accessibilityRole="header">
                   {t('course.upNext')}
@@ -334,6 +343,27 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
                       accessibilityRole="none"
                     />
                   ) : null}
+                  {signups.map((signup) => (
+                    <ListItem
+                      key={signup.cmid}
+                      icon="ballot"
+                      headline={
+                        signup.closesAt
+                          ? t('upNext.signupCloses', {
+                              name: signup.name,
+                              when: dueLabel(Date.parse(signup.closesAt), now),
+                            })
+                          : t('upNext.signup', { name: signup.name })
+                      }
+                      chevron
+                      onPress={() =>
+                        router.push({
+                          pathname: '/activity/[cmid]',
+                          params: { cmid: String(signup.cmid) },
+                        })
+                      }
+                    />
+                  ))}
                   {due ? (
                     <ListItem
                       icon="assignment"
@@ -349,11 +379,30 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
                       }
                     />
                   ) : null}
-                  {newCount > 0 ? (
+                  {fresh.length > 0 ? (
                     <ListItem
                       icon="notificationsActive"
-                      headline={t('course.newCount', { count: newCount })}
-                      accessibilityRole="none"
+                      headline={t('course.newCount', { count: fresh.length })}
+                      supporting={[
+                        fresh
+                          .slice(0, NEW_NAMES)
+                          .map((item) => item.name)
+                          .join(', '),
+                        fresh.length > NEW_NAMES
+                          ? t('upNext.andMore', { count: fresh.length - NEW_NAMES })
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      // To the first of them on the page, as a search result does.
+                      onPress={() =>
+                        router.setParams({
+                          at: String(fresh[0].cmid),
+                          section: undefined,
+                          view: undefined,
+                          n: String(Date.now()),
+                        })
+                      }
                     />
                   ) : null}
                 </List>
