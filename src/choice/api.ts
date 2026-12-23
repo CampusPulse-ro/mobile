@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { api, ApiError, mayHaveHappened, unwrap } from '@/api/client'
+import { api, ApiError, fateOf, unwrap } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { completionKey, read, retryOnce } from '@/campusVirtual/api'
@@ -41,16 +41,16 @@ export function answerIs(choice: Choice, optionIds: number[]) {
 export class Unsure extends Error {}
 
 /**
- * A write to the choice, which answers it read again. Without the API's own word (a dropped
- * connection, a gateway error) it may have happened all the same: the choice is read again and
- * says whether the answer is `wanted`. When that gets no answer either, it throws `Unsure`.
+ * A write to the choice, which answers it read again. When it was made without that, or nobody
+ * knows whether it was (`fateOf`), the choice is read again and says whether the answer is
+ * `wanted`. When that gets no answer either, it throws `Unsure`.
  */
 async function write(cmid: number, wanted: number[], send: () => Promise<Choice>) {
   let choice: Choice
   try {
     choice = await read(send)
   } catch (error) {
-    if (!mayHaveHappened(error)) throw error
+    if (fateOf(error) === 'not') throw error
     choice = await readChoice(cmid).catch(() => {
       throw new Unsure()
     })

@@ -12,13 +12,7 @@ import {
 } from '@/activity/assign/staging'
 import { pickFrom, type Source } from '@/activity/assign/sources'
 import { useAssignmentText } from '@/activity/text'
-import {
-  ApiError,
-  campusVirtualRefused,
-  mayHaveHappened,
-  tooManyUntil,
-  turnedDown,
-} from '@/api/client'
+import { ApiError, fateOf, tooManyUntil, turnedDown } from '@/api/client'
 import { LOOK_AFTER, wait } from '@/api/once'
 import { useOnline } from '@/api/online'
 import { haptic } from '@/design/haptics'
@@ -87,9 +81,10 @@ export function usePosting(
             : null
 
   /**
-   * Sends it; what Campus Virtual then has, or null when it didn't go (the text stays). `landed`
-   * looks for it there after a request that may have worked anyway (`mayHaveHappened`), and again
-   * before it is sent once more: a post must never be there twice.
+   * Sends it; what Campus Virtual then has, `unread` when it is there but couldn't be read again,
+   * or null when it didn't go (the text stays). `landed` looks for it there after a request that may
+   * have worked anyway (`fateOf`), and again before it is sent once more: a post must never be there
+   * twice.
    */
   const send = async <T>(
     post: (draft: Draft) => Promise<T>,
@@ -103,14 +98,14 @@ export function usePosting(
       /** Sending it twice does no harm (an edit). */
       again?: boolean
     } = {},
-  ): Promise<T | null> => {
+  ): Promise<T | 'unread' | null> => {
     const draft: Draft = {
       subject: needsSubject ? stage.subject.trim() : undefined,
       message: trimLines(message),
       groupId,
       files: stage.files,
     }
-    const done = (result: T) => {
+    const done = <R>(result: R) => {
       unanswered.delete(key)
       clearStage(key)
       haptic('success')
@@ -145,10 +140,13 @@ export function usePosting(
       const said = turnedDown(error) ? refusalOf(error) : null
       const until = tooManyUntil(error)
       if (until !== null) return fail(t('forum.tooMany', { time: format.time(until) }))
-      if (landed && mayHaveHappened(error)) {
+      const fate = fateOf(error)
+      if (fate === 'made')
+        return done((await landed?.(draft).catch(() => null)) ?? ('unread' as const))
+      if (landed && fate === 'unknown') {
         if (!again) unanswered.set(key, { draft, look: () => landed(draft) })
-        // Campus Virtual's own error is an answer; else what is still on its way gets some time.
-        for (const pause of campusVirtualRefused(error) ? [0] : LOOK_AFTER) {
+        // After a refusal nothing is on its way any more; else it gets some time.
+        for (const pause of turnedDown(error) ? [0] : LOOK_AFTER) {
           await wait(pause)
           try {
             const found = await landed(draft)
@@ -157,12 +155,9 @@ export function usePosting(
             return fail(t('forum.notKnown'))
           }
         }
+        if (turnedDown(error)) unanswered.delete(key)
       }
-      return fail(
-        said && (!mayHaveHappened(error) || campusVirtualRefused(error))
-          ? t('forum.refused', { message: said })
-          : t('forum.failed'),
-      )
+      return fail(said ? t('forum.refused', { message: said }) : t('forum.failed'))
     } finally {
       setSending(false)
     }

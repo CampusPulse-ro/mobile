@@ -657,7 +657,9 @@
       "waitingYouAnd_one": "It waits for you and {{count}} more member of the group to submit it.",
       "waitingYouAnd_few": "It waits for you and {{count}} more members of the group to submit it.",
       "waitingYouAnd_other": "It waits for you and {{count}} more members of the group to submit it."
-    }
+    },
+    "written": "Campus Virtual has it, but couldn't be read again just now. This page may still show what was there before.",
+    "loadAgain": "Load again"
   },
   "language": {
     "en": "English",
@@ -2188,7 +2190,8 @@
     "notSentKept": "These answers weren't sent. Check them and send again.",
     "end": "That was the last question for you.",
     "endAbout": "Your answers are saved, but not sent yet.",
-    "endChanged": "There are questions for you on the last page now, so nothing was sent."
+    "endChanged": "There are questions for you on the last page now, so nothing was sent.",
+    "savedNotLoaded": "This page is saved, but the other one couldn't be loaded. Try again."
   },
   "questionnaire": {
     "loading": "Loading the questionnaire…",
@@ -2286,7 +2289,8 @@
     "notHere": "This session can't be marked from CampusPulse: it may be closed, or limited to the campus network (CampusPulse marks from its own server). Mark it on Campus Virtual from the campus network.",
     "unsure": "Campus Virtual didn't answer, so we can't tell whether it was recorded. Look at the sessions again.",
     "lookAgain": "Look again",
-    "status": "Status"
+    "status": "Status",
+    "recorded": "It's recorded on Campus Virtual, but the sessions couldn't be read again. Look at them again."
   },
   "database": {
     "loading": "Loading the database…",

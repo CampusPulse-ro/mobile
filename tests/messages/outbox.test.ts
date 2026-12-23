@@ -13,6 +13,7 @@ import { pass, resetTime } from '../clock'
 let there: Message[] = []
 let onSend: (text: string) => void = () => undefined
 let sends = 0
+let readable = true
 let nextId = 100
 const post = (text: string, sentAt = new Date(Date.now()).toISOString()) =>
   there.push({ id: String(nextId++), text, own: true, sentAt } as Message)
@@ -20,7 +21,11 @@ const post = (text: string, sentAt = new Date(Date.now()).toISOString()) =>
 mock.module('@/messages/api', () => ({
   conversationIdOf: async () => '7',
   knownMessages: () => [],
-  readLatest: async () => ({ messages: there }),
+  readLatest: async () => {
+    if (!readable) throw new TypeError('Network request failed')
+    return { messages: there }
+  },
+  refreshLists: () => undefined,
   startConversation: async () => ({ conversation: { id: '7' } }),
   sendMessage: async (_: string, text: string) => {
     sends++
@@ -38,6 +43,7 @@ beforeEach(() => {
   disk.clear()
   there = []
   sends = 0
+  readable = true
   onSend = (text) => post(text)
 })
 
@@ -74,6 +80,27 @@ test('Try again looks first: one that came late is not sent twice', async () => 
   await pass(1000)
   expect(waiting()).toEqual([])
   expect(sends).toBe(1)
+})
+
+test("sent, but the conversation couldn't be read after it: it isn't sent again", async () => {
+  onSend = (text) => {
+    post(text)
+    readable = false
+    throw new ApiError(502, { type: 'campus-virtual-written' })
+  }
+  send(TO, 'da')
+  await pass(20_000)
+  expect(waiting()).toEqual([])
+  expect(sends).toBe(1)
+})
+
+test('nothing was written: it says so at once, without looking for it', async () => {
+  onSend = () => {
+    throw new ApiError(502, { type: 'campus-virtual-unavailable' })
+  }
+  send(TO, 'da')
+  await pass(1000)
+  expect(waiting().map((p) => [p.state, p.unsure, p.refused])).toEqual([['failed', false, false]])
 })
 
 test("only Campus Virtual's own no is called that", async () => {

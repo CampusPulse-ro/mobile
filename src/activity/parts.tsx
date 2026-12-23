@@ -346,7 +346,7 @@ export function CompletionRow({
     setBusy(true)
     setProblem(null)
     try {
-      const next = await setCompletion(courseId, state.cmid, done)
+      const next = (await setCompletion(courseId, state.cmid, done)) ?? { ...state, done }
       queryClient.setQueryData<CvCompletion[]>(completionKey(courseId), (list) =>
         (list ?? []).map((item) => (item.cmid === next.cmid ? next : item)),
       )

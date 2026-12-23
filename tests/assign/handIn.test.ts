@@ -308,6 +308,24 @@ describe('the answer is lost', () => {
     expect(waiting().text).toBe('if (a == b)')
   })
 
+  test("saved, but the answer couldn't show it: read again, it is there", async () => {
+    server.saveUnshown()
+    expect(await save({ text: 'Sent' }, both)).toBe('done')
+    expect(server.sent.length).toBe(1)
+  })
+
+  test("saved, and Campus Virtual can't be read: it says so, and never sends it again", async () => {
+    server.saveUnshown()
+    server.readable(false)
+    expect(await save({ text: 'Sent' }, both)).toBe('written')
+    // The page read again later is its receipt.
+    server.readable(true)
+    expect(noticeArrival(KEY, server.now() as never)).toBe(true)
+    expect(handInOf(KEY)?.step).toBe('done')
+    expect(server.sent.length).toBe(1)
+    expect(waiting().text).toBe(null)
+  })
+
   test('the app is closed before anyone knows: the next start still knows what went', async () => {
     server.loseTheAnswer()
     server.readable(false)

@@ -15,7 +15,7 @@ import { CryptoDigestAlgorithm, digest } from 'expo-crypto'
 import { Directory, File, Paths } from 'expo-file-system'
 import { useSyncExternalStore } from 'react'
 
-import { ApiError, campusVirtualRefused, mayHaveHappened, problemType } from '@/api/client'
+import { ApiError, fateOf, problemType, turnedDown } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import { accessTokenAfterUnauthorized, getAccessToken } from '@/auth/session'
 import {
@@ -53,6 +53,8 @@ export type HandInFailure =
   | { kind: 'filesDiffer' }
   /** No answer, and Campus Virtual couldn't be read either: it may have it. */
   | { kind: 'unknown' }
+  /** Campus Virtual has it, but couldn't be read to show it. */
+  | { kind: 'written' }
   /** It never went, and a file it needs isn't on the phone any more. */
   | { kind: 'filesGone' }
   /** No answer, and Campus Virtual has something else since: not this. */
@@ -305,7 +307,7 @@ async function check(job: HandIn) {
     else receive(now, next)
   } catch {
     // Saved, says the API; Campus Virtual can't be read to show it.
-    await interrupted(job, 'dropped')
+    await interrupted(job, 'dropped', SAVED)
   }
 }
 
@@ -321,6 +323,22 @@ const connected = () =>
     })
   })
 
+/** How a hand-in ends when Campus Virtual, read again, doesn't have it, has something else, or can't
+ * be read. */
+type Endings = Record<'missing' | 'other' | 'unread', HandInFailure>
+/** No answer came: it may be there or not. */
+const LOST: Endings = {
+  missing: { kind: 'dropped' },
+  other: { kind: 'differs' },
+  unread: { kind: 'unknown' },
+}
+/** The API says it is saved. */
+const SAVED: Endings = {
+  missing: { kind: 'notRecorded' },
+  other: { kind: 'filesDiffer' },
+  unread: { kind: 'written' },
+}
+
 /**
  * After a Stop or a dropped connection, without the API's answer. The device module takes back
  * only what it hasn't sent yet, and the API finishes a save whose bytes all arrived, so Campus
@@ -332,7 +350,7 @@ const connected = () =>
 async function interrupted(
   job: HandIn,
   how: 'stopped' | 'dropped',
-  missing: HandInFailure = { kind: 'dropped' },
+  { missing, other, unread }: Endings = LOST,
 ) {
   update(job, { step: how === 'stopped' ? 'stopping' : 'checking' })
   const look = async (): Promise<'settled' | 'missing' | 'other' | 'unread'> => {
@@ -349,9 +367,9 @@ async function interrupted(
     }
   }
   const conclude = (seen: 'missing' | 'other' | 'unread') => {
-    if (seen === 'unread') finish(job, { kind: 'unknown' })
+    if (seen === 'unread') finish(job, unread)
     else if (how === 'stopped') stopped(job)
-    else finish(job, seen === 'other' ? { kind: 'differs' } : missing)
+    else finish(job, seen === 'other' ? other : missing)
   }
   await wait(1500)
   let seen = await look()
@@ -380,7 +398,10 @@ async function interrupted(
 export function noticeArrival(key: string, next: CvAssignmentDetail): boolean {
   const job = handIns.get(key)
   const lost =
-    job?.step === 'failed' && (job.failure?.kind === 'dropped' || job.failure?.kind === 'unknown')
+    job?.step === 'failed' &&
+    (job.failure?.kind === 'dropped' ||
+      job.failure?.kind === 'unknown' ||
+      job.failure?.kind === 'written')
   if (!job || (!lost && job.step !== 'stopped')) return false
   const became = becameOf(job, next)
   if (became === 'there') receive(job, next, job.step === 'stopped')
@@ -396,10 +417,10 @@ function stopped(job: HandIn) {
 
 function finish(job: HandIn, failure: HandInFailure) {
   if (!current(job)) return
-  // Not known yet: the record stays, so a restart looks again.
-  if (failure.kind !== 'unknown') keep(job.key, null)
+  // Not seen yet: the record stays, so a restart looks again.
+  if (failure.kind !== 'unknown' && failure.kind !== 'written') keep(job.key, null)
   update(job, { step: 'failed', failure })
-  haptic('reject')
+  if (failure.kind !== 'written') haptic('reject')
 }
 
 /** The device module's progress for one of ours, as steps. */
@@ -459,8 +480,8 @@ const submissionMoved = (error: unknown) =>
   (error instanceof ApiError && (error.body as { changed?: boolean } | null)?.changed === true)
 
 /**
- * The request ended in an error: a refusal says why. Without the API's own word (no answer, or a
- * gateway's 502, 503 or 504) it may have been saved all the same, so Campus Virtual decides.
+ * The request ended in an error: a refusal says why. When it was saved without being read again, or
+ * nobody knows whether it was (`fateOf`), Campus Virtual says what it has.
  */
 async function failed(job: HandIn, error: unknown) {
   if (submissionMoved(error)) {
@@ -469,12 +490,16 @@ async function failed(job: HandIn, error: unknown) {
     const now = current(job)
     if (now && next && becameOf(now, next) === 'there') receive(now, next)
     else finish(job, { kind: 'refused', error })
-  } else if (!mayHaveHappened(error)) finish(job, { kind: 'refused', error })
+    return
+  }
+  const fate = fateOf(error)
+  if (fate === 'not') finish(job, { kind: 'refused', error })
+  else if (fate === 'made') await interrupted(job, 'dropped', SAVED)
   else
     await interrupted(
       job,
       'dropped',
-      campusVirtualRefused(error) ? { kind: 'refused', error } : { kind: 'dropped' },
+      turnedDown(error) ? { ...LOST, missing: { kind: 'refused', error } } : LOST,
     )
 }
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, StyleSheet, View } from 'react-native'
 
-import { mayHaveHappened } from '@/api/client'
+import { fateOf } from '@/api/client'
 import {
   assignmentAfterWrite,
   assignmentKey,
@@ -290,6 +290,8 @@ export function Actions({
     setAccepted(false)
     setPickerNote(null)
   }
+  /** It is there, and only couldn't be read again: nothing to send, the page to load. */
+  const unread = job?.step === 'failed' && job.failure?.kind === 'written'
   const jobFailure =
     job?.step === 'stopped'
       ? t('assign.send.stopped')
@@ -298,15 +300,17 @@ export function Actions({
           ? t('assign.send.dropped')
           : job.failure.kind === 'unknown'
             ? t('assign.send.unknown')
-            : job.failure.kind === 'filesGone'
-              ? t('assign.send.filesGone')
-              : job.failure.kind === 'notRecorded'
-                ? t('assignments.outcome.notRecorded')
-                : job.failure.kind === 'differs'
-                  ? t('assign.send.differs')
-                  : job.failure.kind === 'filesDiffer'
-                    ? t('assignments.outcome.filesDiffer')
-                    : text.failure(job.failure.error).text
+            : job.failure.kind === 'written'
+              ? t('assign.written')
+              : job.failure.kind === 'filesGone'
+                ? t('assign.send.filesGone')
+                : job.failure.kind === 'notRecorded'
+                  ? t('assignments.outcome.notRecorded')
+                  : job.failure.kind === 'differs'
+                    ? t('assign.send.differs')
+                    : job.failure.kind === 'filesDiffer'
+                      ? t('assignments.outcome.filesDiffer')
+                      : text.failure(job.failure.error).text
         : null
 
   const prepareGrading = async () => {
@@ -332,10 +336,10 @@ export function Actions({
         acceptStatement: rules.statement !== null && accepted,
         modifiedAt,
       }).catch(async (error: unknown) => {
-        // No word from the API: it may have gone through all the same, now or in a moment, so
-        // Campus Virtual says.
-        if (!mayHaveHappened(error)) throw error
-        for (const pause of [1500, 10_000]) {
+        // It went through, or it may have, now or in a moment: Campus Virtual says.
+        const fate = fateOf(error)
+        if (fate === 'not') throw error
+        for (const pause of fate === 'made' ? [0] : [1500, 10_000]) {
           await new Promise((resolve) => setTimeout(resolve, pause))
           const seen = await assignmentAfterWrite(courseId, rules.id).catch(() => null)
           if (seen?.submission.status === 'submitted') return seen
@@ -351,8 +355,10 @@ export function Actions({
       )
       haptic('success')
     } catch (error) {
-      setOutcome(text.failure(error))
-      haptic('reject')
+      const failed = text.failure(error)
+      setOutcome(failed)
+      if (failed.ok) setAccepted(false)
+      haptic(failed.ok ? 'success' : 'reject')
       void queryClient.invalidateQueries({ queryKey: assignmentKey(courseId, rules.id) })
     } finally {
       setStep('idle')
@@ -632,8 +638,18 @@ export function Actions({
           ) : null}
           {jobFailure ? (
             <Banner
-              tone="error"
+              tone={unread ? 'warning' : 'error'}
               alert
+              action={
+                unread ? (
+                  <Button
+                    label={t('assign.loadAgain')}
+                    variant="text"
+                    loading={step === 'checking'}
+                    onPress={() => void readAgain()}
+                  />
+                ) : undefined
+              }
               onDismiss={() => dismissHandIn(key)}
               dismissLabel={t('common.close')}
             >
@@ -644,7 +660,7 @@ export function Actions({
           {receipt}
           {sending && job ? (
             <HandInSteps job={job} onStop={() => stopHandIn(key)} />
-          ) : receipt && !changed ? null : (
+          ) : (receipt && !changed) || unread ? null : (
             <Button
               label={
                 jobFailure

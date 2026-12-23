@@ -7,7 +7,7 @@
  */
 import { useInfiniteQuery, useQuery, type InfiniteData } from '@tanstack/react-query'
 
-import { api, unwrap } from '@/api/client'
+import { afterWrite, api, unwrap } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import { htmlToText, sameWords } from '@/activity/html'
 import type { components } from '@/api/schema'
@@ -151,14 +151,16 @@ export const announcementsChanged = () => queryClient.invalidateQueries({ queryK
 
 /** "Mark all as read", of one course or of every one. */
 export async function markAnnouncementsRead(courseId: number | null) {
-  const feed = await read(async () =>
-    unwrap(
-      await api.POST('/me/campus-virtual/announcements/read', {
-        params: { query: { course: courseId ?? undefined } },
-      }),
+  const feed = await afterWrite(() =>
+    read(async () =>
+      unwrap(
+        await api.POST('/me/campus-virtual/announcements/read', {
+          params: { query: { course: courseId ?? undefined } },
+        }),
+      ),
     ),
   )
-  queryClient.setQueryData(announcementsKey(courseId), feed)
+  if (feed) queryClient.setQueryData(announcementsKey(courseId), feed)
   void announcementsChanged()
   void queryClient.invalidateQueries({ queryKey: coursesKey })
 }
@@ -266,13 +268,20 @@ export async function editPost(postId: number, message: string) {
 
 /** Deletes one of the student's posts; a discussion's first one takes the discussion with it. */
 export async function deletePost(post: Post, discussion: Discussion): Promise<{ gone: boolean }> {
-  const answer = await read(async () =>
-    unwrap(
-      await api.DELETE('/me/campus-virtual/posts/{postId}', {
-        params: { path: { postId: post.id } },
-      }),
+  const answer = await afterWrite(() =>
+    read(async () =>
+      unwrap(
+        await api.DELETE('/me/campus-virtual/posts/{postId}', {
+          params: { path: { postId: post.id } },
+        }),
+      ),
     ),
   )
+  if (!answer) {
+    newsChanged(discussion.forumCmid)
+    void queryClient.invalidateQueries({ queryKey: discussionKey(discussion.id) })
+    return { gone: discussion.posts[0]?.id === post.id }
+  }
   if (answer.discussion) written(answer.discussion)
   else {
     queryClient.removeQueries({ queryKey: discussionKey(discussion.id) })
