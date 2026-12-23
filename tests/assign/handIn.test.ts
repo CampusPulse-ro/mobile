@@ -4,13 +4,14 @@ import './phone'
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { fieldsOf, goesAway, type Change } from '../../src/activity/assign/request'
+import { cleanName, countWords, setProblems } from '../../src/activity/checks'
 import { pass, resetTime } from '../clock'
 import { disk } from './phone'
 import { server } from './server'
 
-const { dismissHandIn, handIn, noticeArrival, onHandInEnd } =
+const { dismissHandIn, handIn, handInOf, noticeArrival, onHandInEnd } =
   await import('../../src/activity/assign/handIns')
-const { addFiles, clearStage, setText, stagedFiles } =
+const { addFiles, clearStage, keepText, putTextAside, setText, stagedFiles, takeTextBack } =
   await import('../../src/activity/assign/staging')
 
 const KEY = '2-26'
@@ -31,17 +32,33 @@ function staged(...names: string[]) {
   )!
 }
 
+const both = ['report.pdf', 'data.csv']
+/** The stage as it is on the phone (`stage.json`). */
+const kept = () => JSON.parse(disk.get(`doc/staging/${KEY}/stage.json`) ?? '{}')
+const waiting = () => ({
+  text: kept().text ?? null,
+  files: (kept().files ?? []).map((f: { name: string }) => f.name),
+})
+
 /** How each hand-in ended, and whether it left something behind. */
 const ends: string[] = []
 onHandInEnd((job) =>
   ends.push(`${job.failure?.kind ?? job.step}${job.leftover ? ', the rest stays' : ''}`),
 )
 
-/** Hands the change in, as confirmed, and says how it ended. */
-async function save(change: Change, after: string[]) {
+/** Hands the change in, as confirmed on `modifiedAt`, and says how it ended. */
+async function save(
+  what: Partial<Change>,
+  after: string[],
+  modifiedAt = server.now().submission.modifiedAt,
+) {
+  const change: Change = { modifiedAt, ...what }
   if (change.text !== undefined) setText(KEY, change.text)
   ends.length = 0
-  const before = server.now().submission.modifiedAt
+  const bytesOf = (name: string) =>
+    (change.files ?? []).find((file) => file.name === name)?.size ??
+    server.now().submission.files.find((file) => file.name === name)?.bytes ??
+    null
   void handIn(
     KEY,
     {
@@ -50,14 +67,17 @@ async function save(change: Change, after: string[]) {
       cmid: 27,
       name: 'Essay',
       drafts: true,
-      names: after,
-      before,
+      files: after.map((name) => ({ name: cleanName(name), bytes: bytesOf(name) })),
+      before: modifiedAt,
     },
     change,
   )
   for (let second = 0; second < 60 && ends.length === 0; second++) await pass(1000)
   return ends.join(', ')
 }
+
+/** The version that `reset` leaves there. */
+const modifiedAt = '2026-12-23T10:00:00.000Z'
 
 beforeEach(() => {
   resetTime()
@@ -70,13 +90,13 @@ beforeEach(() => {
 describe('what goes out', () => {
   test('text only: nothing about files, and they stay', async () => {
     expect(await save({ text: 'New' }, ['report.pdf', 'data.csv'])).toBe('done')
-    expect(server.sent).toEqual([{ by: 'fetch', fields: { text: 'New' }, parts: 0 }])
+    expect(server.sent).toEqual([{ by: 'fetch', fields: { text: 'New', modifiedAt }, parts: 0 }])
     expect(there()).toEqual(['report.pdf', 'data.csv'])
   })
 
   test('the text cleared: only the text', async () => {
     expect(await save({ text: '' }, ['report.pdf', 'data.csv'])).toBe('done')
-    expect(server.sent[0].fields).toEqual({ text: '' })
+    expect(server.sent[0].fields).toEqual({ text: '', modifiedAt })
     expect(there()).toEqual(['report.pdf', 'data.csv'])
   })
 
@@ -86,7 +106,7 @@ describe('what goes out', () => {
     const names = ['report.pdf', 'data.csv', 'more.txt']
     expect(await save({ keep, files }, names)).toBe('done')
     expect(server.sent[0].by).toBe('device')
-    expect(Object.keys(server.sent[0].fields)).toEqual(['keep', 'files'])
+    expect(Object.keys(server.sent[0].fields)).toEqual(['modifiedAt', 'keep', 'files'])
     expect(server.now().submission.text).toBe('Old')
     expect(there()).toEqual(names)
   })
@@ -114,8 +134,10 @@ describe('what goes out', () => {
 })
 
 describe('no file goes away unseen', () => {
-  const names = (change: Change) =>
-    goesAway(fieldsOf(change), server.now().submission.files).map((file) => file.name)
+  const names = (change: Partial<Change>) =>
+    goesAway(fieldsOf({ modifiedAt, ...change }), server.now().submission.files).map(
+      (file) => file.name,
+    )
 
   test('the confirmation reads what the request removes', () => {
     expect(names({ text: 'New' })).toEqual([])
@@ -125,7 +147,7 @@ describe('no file goes away unseen', () => {
   })
 
   test('a file without an id can only be replaced, and is named', () => {
-    const fields = fieldsOf({ keep: ['a'], files: [] })
+    const fields = fieldsOf({ modifiedAt, keep: ['a'], files: [] })
     expect(goesAway(fields, [{ fileId: null }, { fileId: 'a' }])).toEqual([{ fileId: null }])
   })
 
@@ -134,17 +156,96 @@ describe('no file goes away unseen', () => {
   })
 })
 
-describe('the answer is lost', () => {
-  const both = ['report.pdf', 'data.csv']
-  /** What waits on the phone, as `stage.json` has it. */
-  const waiting = () => {
-    const list = JSON.parse(disk.get(`doc/staging/${KEY}/stage.json`) ?? '{}')
-    return {
-      text: list.text ?? null,
-      files: (list.files ?? []).map((f: { name: string }) => f.name),
-    }
-  }
+describe('newer work on Campus Virtual', () => {
+  test('an upload that waited while something newer was saved changes nothing', async () => {
+    const files = staged('old.txt')
+    server.save({ text: 'The final version, from a computer' })
+    expect(await save({ text: 'Mine', keep: [], files }, ['old.txt'], modifiedAt)).toBe('refused')
+    expect(server.sent[0].fields.modifiedAt).toBe(modifiedAt)
+    expect(server.now().submission.text).toBe('The final version, from a computer')
+    expect(there()).toEqual(['report.pdf', 'data.csv'])
+    expect(waiting()).toEqual({ text: 'Mine', files: ['old.txt'] })
+  })
 
+  test('sent again after its answer was lost: refused as changed, and it is the receipt', async () => {
+    server.loseTheAnswer()
+    await save({ text: 'Sent' }, both)
+    server.arrive()
+    expect(await save({ text: 'Sent' }, both, modifiedAt)).toBe('done')
+    expect(server.sent.length).toBe(2)
+  })
+
+  test('the old file of that name is not taken for the new one', async () => {
+    const files = staged('report.pdf')
+    server.loseTheAnswer()
+    const keep = [idOf('data.csv')]
+    expect(await save({ keep, files }, ['data.csv', 'report.pdf'])).toBe('dropped')
+    noticeArrival(KEY, server.now() as never)
+    expect(ends).toEqual(['dropped'])
+    expect(waiting().files).toEqual(['report.pdf'])
+  })
+
+  /** What stops a hand-in of the stage's text, with what is on Campus Virtual now. */
+  const stops = () =>
+    setProblems({
+      rules: { onlineText: { wordLimit: null }, files: null } as never,
+      submission: server.now().submission as never,
+      added: [],
+      files: [],
+      filesChanged: false,
+      text: kept().text ?? null,
+      textBase: kept().textBase ?? null,
+      statementAccepted: false,
+      needsStatement: false,
+    }).map((problem) => problem.kind)
+
+  test('another text there than the one it was started from: the student chooses', () => {
+    setText(KEY, 'M', 'Old')
+    setText(KEY, 'Mine', 'Old')
+    expect(stops()).toEqual([])
+    server.save({ text: 'From a computer' })
+    expect(stops()).toEqual(['textElsewhere'])
+    keepText(KEY, 'From a computer')
+    expect(stops()).toEqual([])
+  })
+
+  test('the other one, and then their own again', () => {
+    setText(KEY, 'Mine', 'Old')
+    server.save({ text: 'From a computer' })
+    putTextAside(KEY)
+    expect([kept().text, kept().textAside]).toEqual([null, 'Mine'])
+    setText(KEY, 'From a computer, and more', 'From a computer')
+    takeTextBack(KEY, 'From a computer')
+    expect([kept().text, kept().textAside]).toEqual(['Mine', 'From a computer, and more'])
+    expect(stops()).toEqual([])
+  })
+
+  test('what was written after a hand-in goes on from what arrived', async () => {
+    server.loseTheAnswer()
+    await save({ text: 'Sent' }, both)
+    setText(KEY, 'Sent, and more', 'Old')
+    server.arrive()
+    await pass(12_000)
+    expect(kept().textBase).toBe('Sent')
+    expect(stops()).toEqual([])
+  })
+})
+
+describe('as Moodle has it', () => {
+  test('a name that Moodle changes is still the file that was sent', async () => {
+    const files = staged('Lab 3 & 4: "final".pdf')
+    expect(await save({ keep: [], files }, ['Lab 3 & 4: "final".pdf'])).toBe('done')
+    expect(there()).toEqual(['Lab 3  4 final.pdf'])
+  })
+
+  test('words', () => {
+    expect(countWords("It's a-b_c, 1.5 – see https://upt.ro/a-b — ok.")).toBe(6)
+    expect(countWords('• one\n• two')).toBe(4)
+    expect(countWords('  \n ')).toBe(0)
+  })
+})
+
+describe('the answer is lost', () => {
   test('it arrives while the app still looks: only what went leaves the phone', async () => {
     server.loseTheAnswer()
     expect(await save({ text: 'Sent' }, both)).toBe('dropped')
@@ -193,7 +294,8 @@ describe('the answer is lost', () => {
     server.save({ text: 'From the browser' })
     await pass(60_000)
     noticeArrival(KEY, server.now() as never)
-    expect(ends).toEqual(['dropped'])
+    // …and the app says that something else is there.
+    expect(handInOf(KEY)?.failure?.kind).toBe('differs')
     expect(waiting().text).toBe('Mine')
   })
 

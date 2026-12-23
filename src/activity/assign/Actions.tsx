@@ -27,7 +27,7 @@ import { deviceAvailable } from '@/device'
 import { safeName } from '@/files/store'
 import { color, radius, space, type } from '@/theme'
 
-import { countWords, fileProblems, setProblems } from '../checks'
+import { cleanName, countWords, fileProblems, setProblems } from '../checks'
 import { fileIcon } from '../FileRow'
 import { useAssignmentText, type Outcome } from '../text'
 import { rowOffer, scanFirst, setOffers, type Offer } from './offers'
@@ -48,10 +48,13 @@ import { HandInSteps, ReceiptCard } from './Sending'
 import { AddSheet, OfferStrip, runOffer, StagedRow, useFailureText } from './Staged'
 import {
   addFiles,
+  keepText,
+  putTextAside,
   removeFile,
   setRemoved as storeRemoved,
   setText,
   stageKey,
+  takeTextBack,
   undoConversion,
   useStage,
 } from './staging'
@@ -61,14 +64,18 @@ type Confirm =
       kind: 'save'
       title: string
       lines: string[]
+      newer: string | null
       /** What goes out when it is confirmed, as the lines say. */
       change: Change
-      /** The files Campus Virtual should list after it. */
-      names: string[]
-      /** When Campus Virtual's copy was last changed, as read for the confirmation. */
-      before: string | null
+      /** The files Campus Virtual should list after it, as it names them. */
+      files: { name: string; bytes: number | null }[]
     }
-  | { kind: 'grade' | 'gradeFinal' }
+  | {
+      kind: 'grade' | 'gradeFinal'
+      /** That Campus Virtual had newer work than the screen showed, when it had. */
+      newer: string | null
+      modifiedAt: string | null
+    }
 
 /**
  * Changing the submission and submitting it for grading, only where Campus Virtual's own answer
@@ -100,7 +107,7 @@ export function Actions({
   const key = stageKey(courseId, rules.id)
   const stage = useStage(key)
   const draft = stage.text
-  const setDraft = (text: string | null) => setText(key, text)
+  const setDraft = (text: string) => setText(key, text, submission.text)
   const added = stage.files
   const removed = stage.removed
   const setRemoved = (change: (ids: string[]) => string[]) => storeRemoved(key, change(removed))
@@ -119,27 +126,35 @@ export function Actions({
   const [pickerNote, setPickerNote] = useState<string | null>(null)
   const busy = step !== 'idle' || handInRunning(key)
 
-  // What the save would leave on Campus Virtual: the kept files (by id), then the new ones. A file
-  // the API gave no id for can't be kept: a save that sends files replaces it.
   const filesChanged = added.length > 0 || removed.length > 0
-  const kept = submission.files.filter((f) => f.fileId && !removed.includes(f.fileId))
-  const after = filesChanged ? [...kept, ...added] : submission.files
-  const textChanged = draft !== null && draft !== submission.text
-  const changed = textChanged || filesChanged
   // Without drafts, saving IS submitting: the statement is accepted before it, as on the website.
   const needsStatement = !rules.drafts && rules.statement !== null
-  const problems = setProblems({
-    rules,
-    submission,
-    added,
-    files: after,
-    filesChanged,
-    text: textChanged ? draft : null,
-    statementAccepted: accepted,
-    needsStatement,
-  })
-  const perFile = added.map((file) => fileProblems(file, after, rules))
-  const blocked = problems.length > 0 || perFile.some((list) => list.length > 0)
+  /** What a save would leave on Campus Virtual, with this there now, and what stops it. */
+  const plan = (there: CvAssignmentDetail) => {
+    // The kept files (by id), then the new ones. A file the API gave no id for can't be kept: a
+    // save that sends files replaces it.
+    const kept = there.submission.files.filter((f) => f.fileId && !removed.includes(f.fileId))
+    const after = filesChanged ? [...kept, ...added] : there.submission.files
+    const textChanged = draft !== null && draft !== there.submission.text
+    const problems = setProblems({
+      rules: there.assignment,
+      submission: there.submission,
+      added,
+      files: after,
+      filesChanged,
+      text: textChanged ? draft : null,
+      textBase: stage.textBase,
+      statementAccepted: accepted,
+      needsStatement,
+    })
+    const perFile = added.map((file) => fileProblems(file, after, there.assignment))
+    const blocked = problems.length > 0 || perFile.some((list) => list.length > 0)
+    return { kept, after, textChanged, problems, perFile, blocked }
+  }
+  const { kept, textChanged, problems, perFile, blocked } = plan(detail)
+  const changed = textChanged || filesChanged
+  // Another text on Campus Virtual than the one this was started from: which one, first.
+  const elsewhere = problems.some((problem) => problem.kind === 'textElsewhere')
   const course = text.course(rules)
   const values = { name: rules.name, course }
 
@@ -150,18 +165,32 @@ export function Actions({
     void queryClient.invalidateQueries({ queryKey: assignmentsKey })
   }
 
-  /** The assignment read again for a confirmation; null after saying why there is none. */
+  /**
+   * The assignment read again for a confirmation: the screen may have been open for hours, and they
+   * may have handed in from a computer meanwhile. Null when there is nothing to ask: it couldn't be
+   * read (said), or an earlier hand-in without an answer is there after all (its receipt shows).
+   */
   const readAgain = async (): Promise<CvAssignmentDetail | null> => {
     setOutcome(null)
     setStep('checking')
     try {
-      return await freshAssignment(courseId, rules.id)
+      const fresh = await freshAssignment(courseId, rules.id)
+      return noticeArrival(key, fresh) ? null : fresh
     } catch (error) {
       setOutcome(text.failureBefore(error))
       return null
     } finally {
       setStep('idle')
     }
+  }
+
+  /** That there is newer work than the screen showed, for the confirmation. */
+  const newerThanShown = (fresh: CvAssignmentDetail): string | null => {
+    const { modifiedAt } = fresh.submission
+    if (modifiedAt === submission.modifiedAt) return null
+    return modifiedAt
+      ? t('assign.confirm.newer', { date: text.when(Date.parse(modifiedAt), now) })
+      : t('assign.confirm.newerGone')
   }
 
   const prepareSave = async () => {
@@ -172,37 +201,44 @@ export function Actions({
       setOutcome({ ok: false, text: t('assignments.outcome.notAllowed') })
       return
     }
+    // With what is there now: it can stop this (another text), and the form says why.
+    const next = plan(fresh)
+    if (next.blocked) return
     const resubmits = !rules.drafts && fresh.submission.status === 'submitted'
     const names = (list: { name: string }[]) => list.map((f) => f.name).join(', ')
-    // From what is there now: another device may have changed the files since this screen read them.
     const there = fresh.submission.files
-    const stay = there.filter((f) => f.fileId && !removed.includes(f.fileId))
     const change: Change = {
-      text: textChanged && draft !== null ? draft : undefined,
+      text: next.textChanged && draft !== null ? draft : undefined,
       acceptStatement: needsStatement ? accepted : undefined,
-      keep: filesChanged ? stay.map((f) => f.fileId ?? '') : undefined,
+      modifiedAt: fresh.submission.modifiedAt,
+      keep: filesChanged ? next.kept.map((f) => f.fileId ?? '') : undefined,
       files: filesChanged ? added : undefined,
     }
     // Read back from the request itself: no file goes away without its name here.
     const gone = goesAway(fieldsOf(change), there)
-    const left = filesChanged ? [...stay, ...added] : there
+    // Until the API says whether the text has any (`textHasFormatting`).
+    const formatting =
+      change.text !== undefined &&
+      fresh.submission.text.trim() !== '' &&
+      (fresh.submission as { textHasFormatting?: boolean }).textHasFormatting !== false
     const lines = [
       rules.drafts
         ? t('assignments.confirm.draft', values)
         : resubmits
           ? t('assignments.confirm.change', values)
           : t('assignments.confirm.submit', values),
-      textChanged && draft !== null
-        ? draft.trim() === ''
+      change.text !== undefined
+        ? change.text.trim() === ''
           ? t('assignments.confirm.textCleared')
-          : t('assignments.confirm.text', { n: countWords(draft) })
+          : t('assignments.confirm.text', { n: countWords(change.text) })
         : null,
+      formatting ? t('assign.confirm.plain') : null,
       added.length > 0 ? t('assignments.confirm.files', { names: names(added) }) : null,
-      filesChanged && stay.length > 0
-        ? t('assignments.confirm.keeps', { names: names(stay) })
+      filesChanged && next.kept.length > 0
+        ? t('assignments.confirm.keeps', { names: names(next.kept) })
         : null,
       gone.length > 0 ? t('assignments.confirm.removes', { names: names(gone) }) : null,
-      filesChanged && left.length === 0 ? t('assignments.confirm.noFiles') : null,
+      filesChanged && next.after.length === 0 ? t('assignments.confirm.noFiles') : null,
     ].filter((line): line is string => line !== null)
     ask({
       kind: 'save',
@@ -212,9 +248,12 @@ export function Actions({
           ? t('assignments.confirm.changeTitle')
           : t('assignments.confirm.submitTitle'),
       lines,
+      newer: newerThanShown(fresh),
       change,
-      names: left.map((f) => f.name),
-      before: fresh.submission.modifiedAt,
+      files: [
+        ...(filesChanged ? next.kept : there).map(({ name, bytes }) => ({ name, bytes })),
+        ...added.map(({ name, size }) => ({ name: cleanName(name), bytes: size })),
+      ],
     })
   }
 
@@ -222,7 +261,7 @@ export function Actions({
    * Hands in what was confirmed (`handIns.ts`): uploading, handing in, checking, then the receipt
    * from Campus Virtual's re-read. It goes on if the student leaves; the stage clears on a receipt.
    */
-  const save = ({ change, names, before }: Extract<Confirm, { kind: 'save' }>) => {
+  const save = ({ change, files }: Extract<Confirm, { kind: 'save' }>) => {
     closeConfirm()
     setOutcome(null)
     void handIn(
@@ -233,8 +272,8 @@ export function Actions({
         cmid: rules.cmid,
         name: rules.name,
         drafts: rules.drafts,
-        names,
-        before,
+        files,
+        before: change.modifiedAt,
       },
       change,
     )
@@ -245,7 +284,7 @@ export function Actions({
   useEffect(() => {
     void resumeHandIn(key)
   }, [key])
-  useEffect(() => noticeArrival(key, detail), [key, detail])
+  useEffect(() => void noticeArrival(key, detail), [key, detail])
   const sending = job !== null && isRunning(job.step)
   // After a receipt the form starts over.
   const [settled, setSettled] = useState<HandIn | null>(null)
@@ -266,9 +305,11 @@ export function Actions({
               ? t('assign.send.filesGone')
               : job.failure.kind === 'notRecorded'
                 ? t('assignments.outcome.notRecorded')
-                : job.failure.kind === 'filesDiffer'
-                  ? t('assignments.outcome.filesDiffer')
-                  : text.failure(job.failure.error).text
+                : job.failure.kind === 'differs'
+                  ? t('assign.send.differs')
+                  : job.failure.kind === 'filesDiffer'
+                    ? t('assignments.outcome.filesDiffer')
+                    : text.failure(job.failure.error).text
         : null
 
   const prepareGrading = async () => {
@@ -279,23 +320,30 @@ export function Actions({
       setOutcome({ ok: false, text: t('assignments.outcome.notAllowed') })
       return
     }
-    ask({ kind: 'grade' })
+    ask({
+      kind: 'grade',
+      newer: newerThanShown(fresh),
+      modifiedAt: fresh.submission.modifiedAt,
+    })
   }
 
-  const grade = async () => {
+  const grade = async (modifiedAt: string | null) => {
     closeConfirm()
     setStep('grading')
     try {
-      const next = await submitForGrading(
-        courseId,
-        rules.id,
-        rules.statement !== null && accepted,
-      ).catch(async (error: unknown) => {
-        // No word from the API: it may have gone through all the same, so Campus Virtual says.
+      const next = await submitForGrading(courseId, rules.id, {
+        acceptStatement: rules.statement !== null && accepted,
+        modifiedAt,
+      }).catch(async (error: unknown) => {
+        // No word from the API: it may have gone through all the same, now or in a moment, so
+        // Campus Virtual says.
         if (!mayHaveHappened(error)) throw error
-        const seen = await assignmentAfterWrite(courseId, rules.id).catch(() => null)
-        if (seen?.submission.status !== 'submitted') throw error
-        return seen
+        for (const pause of [1500, 10_000]) {
+          await new Promise((resolve) => setTimeout(resolve, pause))
+          const seen = await assignmentAfterWrite(courseId, rules.id).catch(() => null)
+          if (seen?.submission.status === 'submitted') return seen
+        }
+        throw error
       })
       settle(next)
       setAccepted(false)
@@ -405,6 +453,19 @@ export function Actions({
             <Text style={[type.bodyM, styles.muted]}>{t('assignments.edit.resubmitAbout')}</Text>
           ) : null}
 
+          {elsewhere && draft !== null ? (
+            <TextElsewhere
+              there={submission.text}
+              since={
+                submission.modifiedAt ? text.when(Date.parse(submission.modifiedAt), now) : null
+              }
+              onKeep={() => keepText(key, submission.text)}
+              onTake={() => {
+                putTextAside(key)
+                AccessibilityInfo.announceForAccessibility(t('assign.elsewhere.taken'))
+              }}
+            />
+          ) : null}
           {rules.onlineText ? (
             <TextField
               label={t('assignments.detail.onlineText')}
@@ -420,6 +481,25 @@ export function Actions({
               }
               error={tooManyWords ? text.setProblem(tooManyWords) : null}
             />
+          ) : null}
+          {stage.textAside !== null ? (
+            <View style={styles.aside}>
+              <Icon name="history" size={16} color={color.onSurfaceVariant} />
+              <Text style={[type.bodyS, styles.muted, styles.flex]}>
+                {t('assign.elsewhere.aside', { count: countWords(stage.textAside) })}
+              </Text>
+              <Button
+                label={t('assign.elsewhere.back')}
+                icon="undo"
+                variant="text"
+                size="sm"
+                disabled={busy}
+                onPress={() => {
+                  takeTextBack(key, submission.text)
+                  AccessibilityInfo.announceForAccessibility(t('assign.elsewhere.backSaid'))
+                }}
+              />
+            </View>
           ) : null}
 
           {rules.files ? (
@@ -665,18 +745,19 @@ export function Actions({
               <Button
                 label={t('assignments.grading.continue')}
                 variant="text"
-                onPress={() => setConfirm({ kind: 'gradeFinal' })}
+                onPress={() => setConfirm({ ...confirm, kind: 'gradeFinal' })}
               />
             ) : (
               <Button
                 label={t('assignments.grading.button')}
                 variant="text"
-                onPress={() => void grade()}
+                onPress={() => void (confirm && grade(confirm.modifiedAt))}
               />
             )}
           </>
         }
       >
+        {confirm?.newer ? <Text style={[type.bodyM, styles.warn]}>{confirm.newer}</Text> : null}
         {confirm?.kind === 'save' ? (
           confirm.lines.map((line) => (
             <Text key={line} style={[type.bodyM, styles.muted]}>
@@ -692,6 +773,42 @@ export function Actions({
         )}
       </Dialog>
     </View>
+  )
+}
+
+/** Campus Virtual has another text than the one this was started from: which of the two goes. */
+function TextElsewhere({
+  there,
+  since,
+  onKeep,
+  onTake,
+}: {
+  there: string
+  since: string | null
+  onKeep: () => void
+  onTake: () => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <Banner
+      tone="warning"
+      alert
+      title={t('assign.elsewhere.title')}
+      action={
+        <>
+          <Button label={t('assign.elsewhere.keep')} variant="text" onPress={onKeep} />
+          <Button label={t('assign.elsewhere.take')} variant="text" onPress={onTake} />
+        </>
+      }
+    >
+      <Text style={[type.bodyM, styles.elsewhere]}>
+        {since ? t('assign.elsewhere.since', { date: since }) : t('assign.elsewhere.body')}
+      </Text>
+      {/* All of it is in the submission above. */}
+      <Text style={[type.bodyM, styles.elsewhere, styles.quote]} numberOfLines={6}>
+        {there.trim() || t('assign.elsewhere.empty')}
+      </Text>
+    </Banner>
   )
 }
 
@@ -780,6 +897,14 @@ const styles = StyleSheet.create({
   muted: { color: color.onSurfaceVariant },
   error: { color: color.error },
   warn: { color: color.tertiary },
+  elsewhere: { color: color.onLiveQuiet },
+  quote: {
+    marginTop: space.sm,
+    paddingLeft: space.md,
+    borderLeftWidth: 2,
+    borderColor: color.onLiveQuiet,
+  },
+  aside: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   out: { color: color.outline, textDecorationLine: 'line-through' },
   reason: {
     flexDirection: 'row',

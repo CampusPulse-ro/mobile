@@ -177,14 +177,14 @@ function readAssignment(courseId: number, assignmentId: number, signal?: AbortSi
 }
 
 /**
- * The assignment as Campus Virtual has it now (read again when the copy is older than 30 s): what
- * a confirmation is built from, so it describes what is there.
+ * The assignment as Campus Virtual has it now, read again: what a confirmation is built from, so it
+ * describes what is there. A save from another device can be seconds old.
  */
 export function freshAssignment(courseId: number, assignmentId: number) {
   return queryClient.fetchQuery({
     queryKey: assignmentKey(courseId, assignmentId),
     queryFn: ({ signal }) => readAssignment(courseId, assignmentId, signal),
-    staleTime: 30_000,
+    staleTime: 0,
     // Never the copy kept on the phone, which a cold start answers from.
     persister: undefined,
   })
@@ -316,17 +316,20 @@ export async function saveSubmission(
   )
 }
 
-/** Submits for grading: no more changes after this (Moodle's "submit for grading"). */
+/**
+ * Submits for grading: no more changes after this (Moodle's "submit for grading"). `modifiedAt`: the
+ * version the student confirmed on; another one isn't submitted.
+ */
 export async function submitForGrading(
   courseId: number,
   assignmentId: number,
-  acceptStatement: boolean,
+  { acceptStatement, modifiedAt }: { acceptStatement: boolean; modifiedAt: string | null },
 ): Promise<CvAssignmentDetail> {
   return read(async () =>
     unwrap(
       await api.POST(
         '/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/submission/submit-for-grading',
-        { params: { path: { courseId, assignmentId } }, body: { acceptStatement } },
+        { params: { path: { courseId, assignmentId } }, body: { acceptStatement, modifiedAt } },
       ),
     ),
   )

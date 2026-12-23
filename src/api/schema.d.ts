@@ -3331,6 +3331,14 @@ export interface components {
             text: string;
             textHasEmbeddedFiles: boolean;
             files: components["schemas"]["CampusVirtualSubmittedFile"][];
+            group: null | components["schemas"]["CampusVirtualSubmissionGroup"];
+        };
+        CampusVirtualSubmissionGroup: {
+            name: null | string;
+            isDefault: boolean;
+            /** Format: int32 */
+            waitingFor: number;
+            submittedByYou: boolean;
         };
         /** @enum {unknown} */
         CampusVirtualSubmissionStatus: "none" | "new" | "draft" | "submitted" | "reopened";
@@ -3385,6 +3393,8 @@ export interface components {
         /** @description The 422 of Campus Virtual's writes: campus-virtual-write-refused, Moodle's reasons as plain text (often one). */
         CampusVirtualWriteRefusedProblem: components["schemas"]["ProblemDetails"] & {
             reasons?: string[];
+            /** @description true: refused, yet what was there may have changed (Moodle saves a submission part by part): read it again. Absent: nothing changed. */
+            changed?: boolean;
         };
         ChangeEmailStartResponse: {
             /** Format: int32 */
@@ -3815,6 +3825,7 @@ export interface components {
          *     - `campus-virtual-attendance-unsupported` (409): An attendance page CampusPulse can't read (another plugin version): open it on Campus Virtual.
          *     - `campus-virtual-questionnaire-unsupported` (409): A questionnaire page CampusPulse can't show (a question type or layout it doesn't know): open the questionnaire on Campus Virtual.
          *     - `campus-virtual-feedback-unsupported` (409): A feedback activity page with an item CampusPulse doesn't know (a captcha, another plugin's item): answer it on Campus Virtual.
+         *     - `campus-virtual-submission-changed` (409): The submission isn't the version the client showed (modifiedAt), or changed while its files were uploaded: read it again. Nothing was sent.
          *     - `campus-virtual-quiz-changed` (409): These questions (slots) changed since the read the answers were given on (another device or Campus Virtual in a browser saved them): read them again; nothing was sent.
          *     - `https://tools.ietf.org/html/rfc9110#section-15.5.1` (400): A 400 without a type of its own (a study group, subject offer, reminder time, push token or date range that isn't valid; a list of file ids to link that is empty or too long).
          *     - `https://tools.ietf.org/html/rfc9110#section-15.5.5` (404): A 404 without a type of its own (no such deadline, subject, room or study group; no timetable; no such Campus Virtual assignment, activity, file or kept course, questionnaire or feedback page, submission or database; a file link that isn't one this server signed).
@@ -3823,7 +3834,7 @@ export interface components {
          *     - `https://tools.ietf.org/html/rfc9110#section-15.6.5` (504): The request took too long and was cancelled (or nginx in front of the API gave up waiting).
          * @enum {string}
          */
-        ProblemType: "invalid-request" | "body-too-large" | "rate-limited" | "account-gone" | "sign-in-unavailable" | "refresh-invalid" | "microsoft-unavailable" | "microsoft-token-invalid" | "upt-previously-linked" | "nothing-to-reconnect" | "account-uses-another-email" | "invalid-email" | "invalid-code" | "code-burned" | "invalid-current-code" | "current-code-burned" | "current-code-required" | "too-many-codes" | "email-unavailable" | "identity-in-use" | "already-linked" | "last-sign-in-method" | "unlink-code-required" | "unlink-code-not-needed" | "unlink-too-soon" | "email-already-verified" | "no-email" | "email-unchanged" | "email-in-use" | "email-changed" | "invalid-deadline" | "deadline-limit" | "campus-virtual-not-configured" | "campus-virtual-not-connected" | "campus-virtual-reconnect" | "campus-virtual-token-invalid" | "campus-virtual-needs-upt" | "campus-virtual-wrong-account" | "campus-virtual-unavailable" | "campus-virtual-error" | "campus-virtual-not-allowed" | "campus-virtual-choice-full" | "campus-virtual-review-unavailable" | "campus-virtual-cannot-block-staff" | "campus-virtual-invalid-input" | "campus-virtual-write-refused" | "campus-virtual-no-access" | "campus-virtual-link-expired" | "campus-virtual-quiz-not-in-app" | "campus-virtual-quiz-not-allowed" | "campus-virtual-quiz-password-needed" | "campus-virtual-quiz-password-wrong" | "conversion-unsupported" | "conversion-failed" | "conversion-unavailable" | "campus-virtual-watch-refused" | "conversion-limit" | "campus-virtual-attendance-unsupported" | "campus-virtual-questionnaire-unsupported" | "campus-virtual-feedback-unsupported" | "campus-virtual-quiz-changed" | "https://tools.ietf.org/html/rfc9110#section-15.5.1" | "https://tools.ietf.org/html/rfc9110#section-15.5.5" | "https://tools.ietf.org/html/rfc9110#section-15.6.1" | "https://tools.ietf.org/html/rfc9110#section-15.6.3" | "https://tools.ietf.org/html/rfc9110#section-15.6.5";
+        ProblemType: "invalid-request" | "body-too-large" | "rate-limited" | "account-gone" | "sign-in-unavailable" | "refresh-invalid" | "microsoft-unavailable" | "microsoft-token-invalid" | "upt-previously-linked" | "nothing-to-reconnect" | "account-uses-another-email" | "invalid-email" | "invalid-code" | "code-burned" | "invalid-current-code" | "current-code-burned" | "current-code-required" | "too-many-codes" | "email-unavailable" | "identity-in-use" | "already-linked" | "last-sign-in-method" | "unlink-code-required" | "unlink-code-not-needed" | "unlink-too-soon" | "email-already-verified" | "no-email" | "email-unchanged" | "email-in-use" | "email-changed" | "invalid-deadline" | "deadline-limit" | "campus-virtual-not-configured" | "campus-virtual-not-connected" | "campus-virtual-reconnect" | "campus-virtual-token-invalid" | "campus-virtual-needs-upt" | "campus-virtual-wrong-account" | "campus-virtual-unavailable" | "campus-virtual-error" | "campus-virtual-not-allowed" | "campus-virtual-choice-full" | "campus-virtual-review-unavailable" | "campus-virtual-cannot-block-staff" | "campus-virtual-invalid-input" | "campus-virtual-write-refused" | "campus-virtual-no-access" | "campus-virtual-link-expired" | "campus-virtual-quiz-not-in-app" | "campus-virtual-quiz-not-allowed" | "campus-virtual-quiz-password-needed" | "campus-virtual-quiz-password-wrong" | "conversion-unsupported" | "conversion-failed" | "conversion-unavailable" | "campus-virtual-watch-refused" | "conversion-limit" | "campus-virtual-attendance-unsupported" | "campus-virtual-questionnaire-unsupported" | "campus-virtual-feedback-unsupported" | "campus-virtual-submission-changed" | "campus-virtual-quiz-changed" | "https://tools.ietf.org/html/rfc9110#section-15.5.1" | "https://tools.ietf.org/html/rfc9110#section-15.5.5" | "https://tools.ietf.org/html/rfc9110#section-15.6.1" | "https://tools.ietf.org/html/rfc9110#section-15.6.3" | "https://tools.ietf.org/html/rfc9110#section-15.6.5";
         ProgrammeResponse: {
             code: string;
             name: string;
@@ -3916,9 +3927,11 @@ export interface components {
             text?: string;
             /** @description true when the student accepted the assignment's statement: needed to save an assignment without drafts that has one (such a save submits). */
             acceptStatement?: boolean;
+            /** @description submission.modifiedAt as the client showed it when the student confirmed, as it came; empty when it was null. When the submission isn't that version any more (another device, Campus Virtual in a browser), nothing is sent: 409 campus-virtual-submission-changed, read it again. Absent: not checked. */
+            modifiedAt?: string;
             /** @description JSON, ["<fileId>", …]: submitted files to keep (their fileId in the submission's files), copied into the new set before the new files. */
             keep?: string;
-            /** @description JSON, [{ "name": "report.pdf", "bytes": 12345 }]: the new files. With keep or files, the submitted files become exactly the kept and the new ones; with neither, they stay. A save may not leave the submission empty (no file, no text): 400 empty. */
+            /** @description JSON, [{ "name": "report.pdf", "bytes": 12345 }]: the new files, kept under the names Moodle allows (without control characters and & < > " ` | ' :). With keep or files, the submitted files become exactly the kept and the new ones; with neither, they stay. A save may not leave the submission empty (no file, no text): 400 empty. */
             files?: string;
             /** @description One part per entry of files, after the fields, each exactly that entry's bytes (its filename isn't used: the entry's name is). */
             file?: string[];
@@ -3978,6 +3991,8 @@ export interface components {
         SubmitForGradingRequest: {
             /** @default false */
             acceptStatement: boolean;
+            /** Format: date-time */
+            modifiedAt?: null | string;
         };
         TeachingWeekResponse: {
             /** Format: int32 */

@@ -579,7 +579,7 @@
       "leaveNote": "Poți ieși din ecran sau din aplicație: continuă, iar notificarea arată cât a ajuns.",
       "leaveScreenNote": "Poți ieși din ecran: continuă, și un mesaj îți spune când e gata.",
       "stopped": "Oprit. Nu s-a predat nimic; fișierele tale sunt tot aici.",
-      "dropped": "Conexiunea s-a întrerupt și Campus Virtual nu o are. Nepredat; fișierele tale sunt tot aici.",
+      "dropped": "Conexiunea s-a întrerupt. Campus Virtual nu are lucrarea deocamdată, iar fișierele tale sunt tot aici.",
       "tryAgain": "Încearcă din nou",
       "handedInAt": "Predat pe {{when}}",
       "draftAt": "Ciornă salvată pe {{when}}",
@@ -621,8 +621,31 @@
       "signOutTitle": "Încă se predă",
       "signOutBody": "{{names}} încă se trimite. Dacă te deconectezi, se oprește și s-ar putea să nu fie predată.",
       "quoted": "„{{name}}”",
-      "leftover": "Ce ai adăugat sau ai schimbat după ce a plecat nu e inclus. E încă aici: trimite din nou ca să predai și asta."
-    }
+      "leftover": "Ce ai adăugat sau ai schimbat după ce a plecat nu e inclus. E încă aici: trimite din nou ca să predai și asta.",
+      "differs": "Conexiunea s-a întrerupt, iar pe Campus Virtual e altceva decât ai trimis. Pagina arată ce e acolo acum, iar ce ai adăugat e tot aici."
+    },
+    "elsewhere": {
+      "title": "Pe Campus Virtual e alt text",
+      "since": "A fost salvat pe {{date}}, după ce l-ai început pe al tău. Dacă îl predai pe al tău, îl înlocuiește.",
+      "body": "S-a schimbat după ce l-ai început pe al tău. Dacă îl predai pe al tău, îl înlocuiește.",
+      "empty": "Nu mai are niciun text.",
+      "take": "Folosește-l pe acela",
+      "keep": "Păstrează-l pe al meu",
+      "first": "Alege întâi ce text predai.",
+      "aside_one": "Textul tău, {{count}} cuvânt, e păstrat aici.",
+      "aside_few": "Textul tău, {{count}} cuvinte, e păstrat aici.",
+      "aside_other": "Textul tău, {{count}} de cuvinte, e păstrat aici.",
+      "back": "Pune-l la loc pe al meu",
+      "backSaid": "Textul tău e la loc",
+      "taken": "Textul tău e acum cel de pe Campus Virtual"
+    },
+    "confirm": {
+      "newer": "Pe Campus Virtual e ceva mai nou decât arăta pagina, salvat pe {{date}}. Verifică ce rămâne.",
+      "newerGone": "Pe Campus Virtual nu mai e ce arăta pagina. Verifică ce trimiți.",
+      "plain": "Dacă are formatare pe Campus Virtual (text îngroșat, liste, linkuri), nu se păstrează: textul tău se salvează ca text simplu."
+    },
+    "changedMeanwhile": "Ce ai predat pe Campus Virtual s-a schimbat între timp, așa că nu s-a trimis nimic. Pagina arată ce e acolo acum, iar ce ai adăugat e tot aici.",
+    "refusedPartly": "Campus Virtual nu a acceptat tot: {{message}} Pagina arată ce are acum."
   },
   "language": {
     "en": "English",
