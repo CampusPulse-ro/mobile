@@ -11,12 +11,14 @@
  *   just made is deleted again and the student is signed out.
  * - Signing in happens in `signIn.ts`, which hands the tokens to `beginSession`.
  */
+import { onlineManager } from '@tanstack/react-query'
 import * as SecureStore from 'expo-secure-store'
 import { useSyncExternalStore } from 'react'
 
 import { ApiError, plainApi, unwrap } from '@/api/http'
 import { forgetLegacyToken } from '@/campusVirtual/legacyToken'
 
+import { endLeftSessions, endSession } from './ending'
 import {
   clearMicrosoftRefreshToken,
   readMicrosoftRefreshToken,
@@ -24,12 +26,18 @@ import {
 } from './legacy'
 import { isRefusedByMicrosoft, refreshMicrosoft } from './microsoft'
 import { offerPersonalEmail } from './personalEmail'
-import { createTokenKeeper, type Recovered, type TokenResponse } from './tokens'
+import { createTokenKeeper, subjectOf, type Recovered, type TokenResponse } from './tokens'
+import { disownWork, keepWork, ownWork, workOwner } from './workOwner'
 
 export type SessionStatus = 'loading' | 'signedOut' | 'signedIn'
 export type SignOutNotice = 'accountGone' | 'expired' | 'uptUnlinked' | null
 
-type State = { status: SessionStatus; notice: SignOutNotice }
+type State = {
+  status: SessionStatus
+  notice: SignOutNotice
+  /** Signed out only because the phone couldn't read whether there is a session: nothing is forgotten. */
+  unread?: boolean
+}
 
 let state: State = { status: 'loading', notice: null }
 const listeners = new Set<() => void>()
@@ -48,6 +56,20 @@ export function useSession(): State {
     },
     () => state,
   )
+}
+
+// --- what goes with a session ---
+
+/** Clears everything of the student on this phone, unsent work too (the root layout knows it all). */
+let forgetStudent: () => Promise<void> = async () => undefined
+export const forgetStudentWith = (forget: () => Promise<void>) => {
+  forgetStudent = forget
+}
+
+const leaving = new Set<() => void>()
+/** Runs whenever a session ends, however it does. */
+export const onSessionEnd = (listener: () => void) => {
+  leaving.add(listener)
 }
 
 // --- storage ---
@@ -77,7 +99,12 @@ async function refreshSession(refreshToken: string): Promise<TokenResponse | 'en
   for (let attempt = 1; ; attempt++) {
     try {
       const result = await plainApi.POST('/auth/refresh', { body: { refreshToken } })
-      return result.response.status === 401 ? 'ended' : unwrap(result)
+      if (result.response.status === 401) return 'ended'
+      const tokens = unwrap(result)
+      // A phone that signed in with an app before `workOwner` learns it here.
+      const student = subjectOf(tokens.accessToken)
+      if (student) void ownWork(student)
+      return tokens
     } catch (error) {
       if (error instanceof ApiError || attempt === 3) throw error
       await wait(attempt === 1 ? 2000 : 5000)
@@ -164,24 +191,44 @@ const keeper = createTokenKeeper({
 
 // --- what the rest of the app uses ---
 
-/** Reads the stored session once, at app start. Offline still counts as signed in. */
+/**
+ * The stored session, or `unread`: a Keystore read that failed or never answers (seen on some
+ * Android devices) says nothing about whether there is one.
+ */
 const LOAD_TIMEOUT_MS = 4000
+const readStored = (): Promise<string | null | 'unread'> =>
+  Promise.race([
+    (async () => (await store.read()) ?? (await readMicrosoftRefreshToken()))().catch(
+      () => 'unread' as const,
+    ),
+    wait(LOAD_TIMEOUT_MS).then(() => 'unread' as const),
+  ])
 
+/** When to read again after that (ms, each after the read before it). */
+const READ_AGAIN = [1000, 5000, 15_000, 60_000]
+
+/** Reads the stored session once, at app start. Offline still counts as signed in. */
 export async function loadSession(): Promise<void> {
-  try {
-    // A Keystore read that never answers (seen on some Android devices) must not keep the splash
-    // up forever: after the timeout the student signs in again.
-    const found = await Promise.race([
-      (async () => (await store.read()) ?? (await readMicrosoftRefreshToken()))(),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), LOAD_TIMEOUT_MS)),
-    ])
-    if (!found) return setState({ status: 'signedOut', notice: null })
-    setState({ status: 'signedIn', notice: null })
-    // Get an access token now, so the first screen's requests don't each wait for one.
-    void getAccessToken().catch(() => undefined)
-  } catch {
-    setState({ status: 'signedOut', notice: null })
+  // What a sign-out with no connection left to do.
+  void endLeftSessions()
+  onlineManager.subscribe((online) => {
+    if (online) void endLeftSessions()
+  })
+  let found = await readStored()
+  for (const pause of READ_AGAIN) {
+    if (found !== 'unread') break
+    // The splash can't stay up for this: they can sign in, or it is found after all.
+    if (state.status === 'loading') setState({ status: 'signedOut', notice: null, unread: true })
+    await wait(pause)
+    if (!state.unread) return
+    found = await readStored()
+    if (!state.unread) return
   }
+  if (found === 'unread') return
+  if (!found) return setState({ status: 'signedOut', notice: null })
+  setState({ status: 'signedIn', notice: null })
+  // Get an access token now, so the first screen's requests don't each wait for one.
+  void getAccessToken().catch(() => undefined)
 }
 
 /** A valid access token for our API (refreshed when needed), or null when signed out. */
@@ -206,6 +253,10 @@ export async function sessionGone(token: string): Promise<void> {
 
 /** Starts the session a sign-in returned (`signIn.ts`). */
 export async function beginSession(tokens: TokenResponse): Promise<void> {
+  // What a session that ended by itself left here is only for the same student.
+  const student = subjectOf(tokens.accessToken)
+  if (student === null || student !== (await workOwner())) await forgetStudent()
+  if (student) await ownWork(student)
   await keeper.begin(tokens)
   // A phone that signs in fresh has no use for an old Microsoft session any more.
   await clearMicrosoftRefreshToken().catch(() => undefined)
@@ -215,18 +266,19 @@ export async function beginSession(tokens: TokenResponse): Promise<void> {
 /**
  * Drops the tokens, and the Campus Virtual connection with them: its token is full access to the
  * student's Moodle account and must not stay for whoever signs in next. `notice` says why on the
- * sign-in screen (deleted elsewhere, expired); without one it's the student's own sign-out, and the
- * session is also ended on the server (without waiting: offline, it ends on this phone anyway).
+ * sign-in screen (deleted elsewhere, expired); without one it's the student's own sign-out: it is
+ * done on this phone at once, and the server hears of it when it can (`ending.ts`). A session that
+ * ended by itself keeps what they hadn't sent (`workOwner.ts`).
  */
 export async function signOut(notice: SignOutNotice = null): Promise<void> {
   offerPersonalEmail(false)
   try {
     const refreshToken = await keeper.forget()
-    if (refreshToken && notice === null) {
-      void plainApi.POST('/auth/sign-out', { body: { refreshToken } }).catch(() => undefined)
-    }
+    if (refreshToken && notice === null) void endSession(refreshToken)
+    await (notice === 'expired' || notice === 'uptUnlinked' ? keepWork() : disownWork())
     await Promise.allSettled([clearMicrosoftRefreshToken(), forgetLegacyToken()])
   } finally {
+    leaving.forEach((listener) => listener())
     setState({ status: 'signedOut', notice })
   }
 }

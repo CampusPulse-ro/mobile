@@ -645,7 +645,7 @@
     "unofficial": "CampusPulse is a student project, not an official UPT app.",
     "notice": {
       "accountGone": "Your account was deleted, so you've been signed out.",
-      "expired": "Your session expired. Sign in again.",
+      "expired": "Your session has expired. Sign in again: anything you hadn't sent is still here.",
       "uptUnlinked": "Your UPT account was unlinked from your CampusPulse account. Continue with UPT to reconnect it, or sign in with your email."
     },
     "account": "Account",

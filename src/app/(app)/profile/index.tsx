@@ -24,7 +24,6 @@ import { FilesSection } from '@/profile/FilesSection'
 import { NotificationsSection } from '@/profile/NotificationsSection'
 import { RemindersSection } from '@/profile/RemindersSection'
 import { TimetableSection } from '@/profile/TimetableSection'
-import { unregisterPush } from '@/push'
 import { color, space, type } from '@/theme'
 
 /**
@@ -87,7 +86,7 @@ export default function ProfileScreen() {
               variant="tonal"
               size="lg"
               icon="logout"
-              onPress={() => (sending.length > 0 ? setAsking(true) : void signOutHere())}
+              onPress={() => (sending.length > 0 ? setAsking(true) : void signOut())}
             />
             <Text style={[type.bodyS, styles.muted]}>{t('profile.signOutAbout')}</Text>
           </View>
@@ -117,7 +116,7 @@ export default function ProfileScreen() {
               variant="text"
               onPress={() => {
                 setAsking(false)
-                void signOutHere()
+                void signOut()
               }}
             />
           </>
@@ -129,12 +128,6 @@ export default function ProfileScreen() {
       </Dialog>
     </View>
   )
-}
-
-/** Signing out forgets this phone for push first, while the token still works; then the session. */
-async function signOutHere() {
-  await unregisterPush()
-  await signOut()
 }
 
 const styles = StyleSheet.create({

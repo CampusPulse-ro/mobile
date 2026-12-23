@@ -645,7 +645,7 @@
     "unofficial": "CampusPulse este un proiect studențesc, nu o aplicație oficială UPT.",
     "notice": {
       "accountGone": "Contul tău a fost șters, așa că ai fost deconectat.",
-      "expired": "Sesiunea a expirat. Conectează-te din nou.",
+      "expired": "Sesiunea a expirat. Conectează-te din nou: ce nu ai trimis încă e tot aici.",
       "uptUnlinked": "Contul tău UPT a fost dezasociat de contul CampusPulse. Continuă cu UPT ca să-l reconectezi sau conectează-te cu emailul."
     },
     "account": "Cont",
