@@ -2128,7 +2128,8 @@
     "review": {
       "loading": "Se încarcă răspunsurile…",
       "none": "Fără răspuns"
-    }
+    },
+    "losesFormatting": "Răspunsul se salvează fără formatarea de pe Campus Virtual."
   },
   "feedbackActivity": {
     "loading": "Se încarcă feedbackul…",
