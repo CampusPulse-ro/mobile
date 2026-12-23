@@ -26,7 +26,7 @@ import {
   type NotificationItem,
   type NotificationKind,
 } from '@/notifications/api'
-import { destinationOf } from '@/notifications/targets'
+import { destinationOf, stepNow } from '@/notifications/targets'
 import { TurnOnCard } from '@/notifications/TurnOnCard'
 import { daysFrom } from '@/shared/timetable/dates'
 import { color, space, type } from '@/theme'
@@ -101,6 +101,7 @@ export default function NotificationsScreen() {
     const destination = destinationOf(item.target)
     if (destination === null) return
     if ('web' in destination) openLink(destination.web)
+    else if ('step' in destination) void stepNow(destination.step).then((href) => router.push(href))
     else router.push(destination.href)
   }
   const markAll = async () => {

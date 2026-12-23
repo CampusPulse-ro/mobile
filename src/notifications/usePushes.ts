@@ -10,7 +10,7 @@ import { openChat } from '@/messages/openChat'
 import { isClassReminder, targetOfPush } from '@/push'
 
 import { markNotificationsRead, refreshInbox } from './api'
-import { destinationOf } from './targets'
+import { destinationOf, stepNow } from './targets'
 
 const STARTED_KEY = 'campuspulse.startedByPush'
 
@@ -50,6 +50,8 @@ export function usePushes(ready: boolean) {
       const destination = destinationOf(targetOfPush(notification))
       if (destination === null) router.navigate('/notifications')
       else if ('web' in destination) openLink(destination.web)
+      else if ('step' in destination)
+        void stepNow(destination.step).then((href) => router.navigate(href))
       else router.navigate(destination.href)
     }
     const last = Notifications.getLastNotificationResponse()
