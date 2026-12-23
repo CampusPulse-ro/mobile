@@ -1,7 +1,8 @@
 /**
  * One assignment's submission behind our API, with the API's rule for a save: a form with `keep`
  * or `files` replaces the files (the kept ones and the new ones); a form with neither leaves them.
- * It can lose an answer, save late, and stop answering reads.
+ * A save that names another version than the one there changes nothing. It can lose an answer, save
+ * late, and stop answering reads.
  */
 type Submitted = { name: string; fileId: string; bytes: number }
 
@@ -33,6 +34,10 @@ const detail = () => ({
 })
 
 const answer = () => ({ data: detail(), response: new Response(null, { status: 200 }) })
+/** How Moodle keeps a name. */
+const kept = (name: string) => name.replace(/[&<>"`|':\\/]/g, '')
+/** The API's 409. */
+export const CHANGED = { type: 'campus-virtual-submission-changed', status: 409 }
 
 export const server = {
   reset(there: { text?: string; files?: string[] }) {
@@ -56,14 +61,18 @@ export const server = {
   },
   sent,
   now: detail,
-  /** Whether there was an answer. */
-  receive(by: Sent['by'], fields: Record<string, string>, parts: string[]): boolean {
+  /** The status the app gets: 504 for no answer. */
+  receive(by: Sent['by'], fields: Record<string, string>, parts: string[]): number {
     sent.push({ by, fields, parts: parts.length })
-    if (!losing) server.save(fields)
-    else onTheWay.push(() => server.save(fields))
-    const answered = !losing
+    const save = () => {
+      if (fields.modifiedAt !== detail().submission.modifiedAt) return 409
+      server.save(fields)
+      return 200
+    }
+    if (!losing) return save()
+    onTheWay.push(save)
     losing = false
-    return answered
+    return 504
   },
   save(fields: Record<string, string>) {
     if (fields.text !== undefined) text = fields.text
@@ -72,7 +81,7 @@ export const server = {
       const added = JSON.parse(fields.files ?? '[]') as { name: string; bytes: number }[]
       files = [
         ...files.filter((file) => keep.includes(file.fileId)),
-        ...added.map((file) => ({ ...file, fileId: `f${nextId++}` })),
+        ...added.map((file) => ({ ...file, name: kept(file.name), fileId: `f${nextId++}` })),
       ]
     }
     minute++
@@ -88,8 +97,11 @@ export const server = {
       for (const [name, value] of body.entries())
         if (name === 'file') parts.push(name)
         else fields[name] = value as string
-      if (!server.receive('fetch', fields, parts)) throw new TypeError('Network request failed')
-      return answer()
+      const status = server.receive('fetch', fields, parts)
+      if (status === 504) throw new TypeError('Network request failed')
+      return status === 200
+        ? answer()
+        : { error: CHANGED, response: new Response(null, { status }) }
     },
   },
 }

@@ -577,16 +577,13 @@
       "leaveNote": "You can leave this screen or the app: it goes on, and the notification shows how far.",
       "leaveScreenNote": "You can leave this screen: it goes on, and a message says when it's done.",
       "stopped": "Stopped. Nothing was handed in; your files are still here.",
-      "dropped": "The connection dropped and Campus Virtual doesn't have it. Not handed in; your files are still here.",
+      "dropped": "The connection dropped. Campus Virtual doesn't have it so far, and your files are still here.",
       "tryAgain": "Try again",
       "handedInAt": "Handed in on {{when}}",
       "draftAt": "Draft saved on {{when}}",
       "cvHas_one": "Campus Virtual has {{count}} file",
       "cvHas_few": "Campus Virtual has {{count}} files",
       "cvHas_other": "Campus Virtual has {{count}} files",
-      "cvHasText_one": "Campus Virtual has your text, {{count}} word",
-      "cvHasText_few": "Campus Virtual has your text, {{count}} words",
-      "cvHasText_other": "Campus Virtual has your text, {{count}} words",
       "receiptTitle": "CampusPulse receipt",
       "receiptAssignment": "Assignment: {{name}}",
       "receiptText_one": "and your text, {{count}} word",
@@ -616,11 +613,34 @@
       "filesGone": "It didn't go out, and a file you added isn't on this phone any more. Add it again and hand in.",
       "liveWaiting": "{{name}} waits for a connection",
       "endedUnknown": "{{name}}: not known yet whether it was handed in",
-      "signOutTitle": "Still handing in",
-      "signOutBody": "{{names}} is still being sent. Signing out stops it, and it may not be handed in.",
-      "quoted": "“{{name}}”",
-      "leftover": "What you added or changed after it went out isn't in it. It's still here: send it again to hand that in too."
-    }
+      "cvHasText_one": "Campus Virtual has your text, {{count}} word",
+      "cvHasText_few": "Campus Virtual has your text, {{count}} words",
+      "cvHasText_other": "Campus Virtual has your text, {{count}} words",
+      "leftover": "What you added or changed after it went out isn't in it. It's still here: send it again to hand that in too.",
+      "differs": "The connection dropped, and Campus Virtual has something else than what you sent. The page shows what's there now, and what you added is still here."
+    },
+    "elsewhere": {
+      "title": "Campus Virtual has another text",
+      "since": "It was saved on {{date}}, after you started yours. Handing yours in replaces it.",
+      "body": "It changed after you started yours. Handing yours in replaces it.",
+      "empty": "It has no text any more.",
+      "take": "Use that one",
+      "keep": "Keep mine",
+      "first": "Choose which text to hand in first.",
+      "aside_one": "Your own text, {{count}} word, is kept here.",
+      "aside_few": "Your own text, {{count}} words, is kept here.",
+      "aside_other": "Your own text, {{count}} words, is kept here.",
+      "back": "Put mine back",
+      "backSaid": "Your own text is back",
+      "taken": "Your text is now the one on Campus Virtual"
+    },
+    "confirm": {
+      "newer": "Campus Virtual has newer work than this page showed, saved on {{date}}. Check what stays.",
+      "newerGone": "Campus Virtual doesn't have what this page showed any more. Check what you're sending.",
+      "losesFormatting": "Your text is saved without the formatting it has on Campus Virtual, like bold text, lists and links."
+    },
+    "changedMeanwhile": "Your submission on Campus Virtual changed in the meantime, so nothing was sent. The page shows what's there now, and what you added is still here.",
+    "refusedPartly": "Campus Virtual didn't accept all of it: {{message}} The page shows what it has now."
   },
   "language": {
     "en": "English",
@@ -648,7 +668,7 @@
     "unofficial": "CampusPulse is a student project, not an official UPT app.",
     "notice": {
       "accountGone": "Your account was deleted, so you've been signed out.",
-      "expired": "Your session expired. Sign in again.",
+      "expired": "Your session has expired. Sign in again: anything you hadn't sent is still here.",
       "uptUnlinked": "Your UPT account was unlinked from your CampusPulse account. Continue with UPT to reconnect it, or sign in with your email."
     },
     "account": "Account",
@@ -713,7 +733,20 @@
     "continueWithEmail": "Continue with email",
     "emailWhy": "With email you get your timetable and your own deadlines; you can link UPT any time.",
     "uptWaiting": "Finish signing in in the Microsoft window. Closed it? Select Continue with UPT again.",
-    "privacy": "Privacy policy"
+    "privacy": "Privacy policy",
+    "leaving": {
+      "title": "Sign out and lose this?",
+      "body": "It isn't on Campus Virtual yet, and signing out removes it from this device.",
+      "handIn": "Your work for “{{name}}”, not handed in yet",
+      "handInUnnamed": "Your work for an assignment, not handed in yet",
+      "messages_one": "{{count}} message not sent yet",
+      "messages_few": "{{count}} messages not sent yet",
+      "messages_other": "{{count}} messages not sent yet",
+      "drafts_one": "{{count}} message or post you started",
+      "drafts_few": "{{count}} messages or posts you started",
+      "drafts_other": "{{count}} messages or posts you started",
+      "stay": "Stay"
+    }
   },
   "account": {
     "loading": "Loading your account…",
@@ -2125,7 +2158,8 @@
     "review": {
       "loading": "Loading your answers…",
       "none": "No answer"
-    }
+    },
+    "losesFormatting": "This answer is saved without the formatting it has on Campus Virtual."
   },
   "feedbackActivity": {
     "loading": "Loading the feedback…",

@@ -31,6 +31,13 @@ export interface Stage {
   files: StagedFile[]
   /** The online text being written, or null while it isn't being changed. */
   text: string | null
+  /**
+   * The text Campus Virtual had when that one was started: if it has another one now, someone
+   * changed it since (the student, on another device). Null: not known.
+   */
+  textBase: string | null
+  /** The student's own text, while they go on with the one on Campus Virtual instead. */
+  textAside: string | null
   /** A new discussion's subject (a forum post staged the same way). */
   subject: string
   /** Handed-in files (their `fileId`) taken out: the next save leaves them out. */
@@ -53,6 +60,8 @@ export interface Picked {
 const empty: Stage = {
   files: [],
   text: null,
+  textBase: null,
+  textAside: null,
   subject: '',
   removed: [],
   converting: [],
@@ -91,6 +100,7 @@ function load(key: string): Stage {
       if (
         files.length > 0 ||
         (saved.text ?? null) !== null ||
+        (saved.textAside ?? null) !== null ||
         saved.subject ||
         (saved.removed ?? []).length > 0
       )
@@ -98,6 +108,8 @@ function load(key: string): Stage {
           ...empty,
           files,
           text: saved.text ?? null,
+          textBase: saved.textBase ?? null,
+          textAside: saved.textAside ?? null,
           subject: saved.subject ?? '',
           removed: saved.removed ?? [],
           restored: true,
@@ -113,13 +125,14 @@ function load(key: string): Stage {
 function save(key: string, stage: Stage) {
   try {
     const dir = folderOf(key)
-    const { files, text, subject, removed } = stage
-    if (files.length === 0 && text === null && !subject && removed.length === 0) {
+    const { files, text, textBase, textAside, subject, removed } = stage
+    const written = text !== null || textAside !== null || subject !== ''
+    if (files.length === 0 && !written && removed.length === 0) {
       if (dir.exists) dir.delete()
       return
     }
     dir.create({ intermediates: true, idempotent: true })
-    listOf(key).write(JSON.stringify({ files, text, subject, removed }))
+    listOf(key).write(JSON.stringify({ files, text, textBase, textAside, subject, removed }))
   } catch {
     // Kept in memory for this run; the phone's copy is a convenience.
   }
@@ -140,6 +153,21 @@ export function useStage(key: string): Stage {
     },
     () => load(key),
   )
+}
+
+/** Every stage on this phone, by its key. */
+export function allStages(): [string, Stage][] {
+  try {
+    const keys = root().exists
+      ? root()
+          .list()
+          .filter((entry) => entry instanceof Directory)
+          .map((entry) => entry.name)
+      : []
+    return keys.map((key) => [key, load(key)])
+  } catch {
+    return [...stages]
+  }
 }
 
 /** The stage's files by id, in that order; null when one isn't on the phone any more. */
@@ -233,8 +261,34 @@ export function moveFile(key: string, id: string, by: -1 | 1): number {
   return position
 }
 
-export function setText(key: string, text: string | null) {
-  set(key, (stage) => ({ ...stage, text, restored: false }))
+/** `current`: the text on Campus Virtual now, which the first change starts from. */
+export function setText(key: string, text: string | null, current: string | null = null) {
+  set(key, (stage) => ({
+    ...stage,
+    text,
+    textBase: text === null ? null : stage.text === null ? current : stage.textBase,
+    restored: false,
+  }))
+}
+
+/** The student saw that Campus Virtual has another text now: theirs is to replace that one… */
+export function keepText(key: string, current: string) {
+  set(key, (stage) => ({ ...stage, textBase: current }))
+}
+
+/** …or they go on with that one, and can have theirs back. */
+export function putTextAside(key: string) {
+  set(key, (stage) => ({ ...stage, text: null, textBase: null, textAside: stage.text }))
+}
+
+/** Theirs again, over the one on Campus Virtual now; what they changed since is put aside. */
+export function takeTextBack(key: string, current: string) {
+  set(key, (stage) => ({
+    ...stage,
+    text: stage.textAside,
+    textBase: current,
+    textAside: stage.text,
+  }))
 }
 
 /** Starts a text from `text`, unless one is being written already. */
@@ -316,16 +370,18 @@ export function takenNow(key: string, files: StagedFile[]): Taken {
 
 /**
  * After a hand-in arrived: what went with it leaves the stage. What was added or changed since (the
- * form is open again while nobody knows whether it arrived) stays: nothing else has it. Says whether
- * something did.
+ * form is open again while nobody knows whether it arrived) stays: nothing else has it. `current`:
+ * the text on Campus Virtual now, which the one that stays goes on from. Says whether something did.
  */
-export function takeOut(key: string, taken: Taken): boolean {
+export function takeOut(key: string, taken: Taken, current: string): boolean {
   const stage = load(key)
   const went = stage.files.filter((f) => taken.files.includes(f.id))
   const files = stage.files.filter((f) => !went.includes(f))
   const text = stage.text === taken.text ? null : stage.text
   const removed = stage.removed.filter((id) => !taken.removed.includes(id))
-  if (files.length === 0 && text === null && removed.length === 0) {
+  // A text put aside stays until a text is handed in: that was the choice.
+  const textAside = taken.text === null ? stage.textAside : null
+  if (files.length === 0 && text === null && textAside === null && removed.length === 0) {
     clearStage(key)
     return false
   }
@@ -335,8 +391,18 @@ export function takeOut(key: string, taken: Taken): boolean {
     .flatMap(allFiles)
     .filter((f) => !kept.has(f.uri))
     .forEach(deleteFile)
-  set(key, (now) => ({ ...now, files, text, removed, failed: null, restored: false }))
-  return true
+  const textBase = text === null ? null : current
+  set(key, (now) => ({
+    ...now,
+    files,
+    text,
+    textBase,
+    textAside,
+    removed,
+    failed: null,
+    restored: false,
+  }))
+  return files.length > 0 || text !== null || removed.length > 0
 }
 
 /** After a successful save: the stage is empty again (its files deleted). */

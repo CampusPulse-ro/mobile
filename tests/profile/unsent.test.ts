@@ -1,0 +1,43 @@
+import '../assign/phone'
+
+import { beforeEach, expect, mock, test } from 'bun:test'
+
+import { disk } from '../assign/phone'
+
+let waiting = 0
+mock.module('@/messages/outbox', () => ({ waitingMessages: () => waiting }))
+const { addFiles, clearAllStages, setText } = await import('../../src/activity/assign/staging')
+const { queryClient } = await import('@/api/queryClient')
+const { isAnything, unsentWork } = await import('../../src/profile/unsent')
+
+beforeEach(() => {
+  clearAllStages()
+  disk.clear()
+  queryClient.clear()
+  waiting = 0
+})
+
+test('nothing waits: nothing to ask', () => {
+  setText('chat-7', '  \n')
+  // The text as Campus Virtual has it: they typed and took it back.
+  queryClient.setQueryData(['campusVirtual', 'assignment', 2, 26], {
+    assignment: { name: 'Essay' },
+    submission: { text: 'As it is' },
+  })
+  setText('2-26', 'As it is')
+  expect(isAnything(unsentWork())).toBe(false)
+})
+
+test('names every assignment, and counts messages and drafts', () => {
+  queryClient.setQueryData(
+    ['campusVirtual', 'assignments'],
+    [{ id: 5, courseId: 3, name: 'Lab 2' }],
+  )
+  disk.set('picked/a.c', 'int')
+  addFiles('3-5', [{ uri: 'picked/a.c', name: 'a.c', mimeType: 'text/plain' }])
+  setText('9-1', 'A text')
+  setText('chat-7', 'Bună')
+  setText('post-reply-4', 'Mulțumesc')
+  waiting = 2
+  expect(unsentWork()).toEqual({ handIns: ['Lab 2', null], messages: 2, drafts: 2 })
+})

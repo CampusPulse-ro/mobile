@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { htmlToText, moodleText } from '@/activity/html'
+import { moodleText } from '@/activity/html'
 import { Loaded } from '@/activity/Loaded'
 import { useAssignmentText } from '@/activity/text'
 import { Text } from '@/components/Text'
@@ -133,8 +133,6 @@ function useAnswerLines() {
       case 'oneChoice':
       case 'dropdown':
         return [option(answer.value)]
-      case 'essay':
-        return [htmlToText(answer.value)]
       case 'date':
         return [dayName(answer.value)]
       case 'number':

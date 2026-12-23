@@ -141,6 +141,12 @@ export function QuestionnaireQuestion({
           keyboardType={question.kind === 'number' ? 'decimal-pad' : undefined}
           value={draft.value ?? ''}
           onChangeText={(value) => onDraft({ value })}
+          // Untouched it goes back as it came, and keeps it.
+          hint={
+            question.answerHasFormatting && draft.value !== question.answer?.value
+              ? t('questionnaire.losesFormatting')
+              : undefined
+          }
         />
       )
   }
