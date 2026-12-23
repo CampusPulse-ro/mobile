@@ -3,7 +3,13 @@
  * API"). Everything a student owns sits under the `['me', …]` keys, so invalidating `['me']`
  * after a change (or on sign-out) refreshes all of it.
  */
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
@@ -30,28 +36,44 @@ export function useSettings({ enabled = true }: { enabled?: boolean } = {}) {
   })
 }
 
+const HOUR = 60 * 60_000
+
+/**
+ * "There is none yet" changes the moment a semester's timetable is loaded, so it's asked again every
+ * time a screen needs it, also when it came from the copy on the phone; and while it is, the screen
+ * doesn't know yet, rather than saying "none" (#128).
+ */
+function askAgainWhenNone<T>(query: UseQueryResult<T>, none: (data: T) => boolean) {
+  const asking = query.isFetching && query.data !== undefined && none(query.data)
+  return asking ? { ...query, data: undefined, isPending: true as const } : query
+}
+const noSemester = (semester: Semester | null) => semester === null
+const noProgrammes = (programmes: Programme[]) => programmes.length === 0
+
 /** The current semester's calendar; `null` when no semester has been imported yet (404). */
 export function useSemester() {
-  return useQuery({
+  const query = useQuery({
     queryKey: ['semester', 'current'],
     queryFn: async ({ signal }) => {
       const result = await api.GET('/semesters/current', { signal })
       return result.response.status === 404 ? null : unwrap(result)
     },
-    staleTime: 60 * 60_000,
+    staleTime: ({ state }) => (state.data ? HOUR : 0),
   })
+  return askAgainWhenNone(query, noSemester)
 }
 
 /** Programmes → years → study groups, to pick a group from. Empty when there's no semester. */
 export function useProgrammes() {
-  return useQuery({
+  const query = useQuery({
     queryKey: ['timetable', 'programmes'],
     queryFn: async ({ signal }) => {
       const result = await api.GET('/timetable/programmes', { signal })
       return result.response.status === 404 ? [] : unwrap(result)
     },
-    staleTime: 60 * 60_000,
+    staleTime: ({ state }) => (state.data?.length ? HOUR : 0),
   })
+  return askAgainWhenNone(query, noProgrammes)
 }
 
 /** The subjects a group's students choose (`optional` / `pickSlot`), with their offered slots. */
