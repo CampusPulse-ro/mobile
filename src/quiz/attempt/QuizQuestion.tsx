@@ -248,7 +248,7 @@ function Control({
                     {
                       value: draft.text?.trim() || null,
                       number: 1,
-                      correct: input.correct,
+                      correct: input.correct ?? null,
                       onPress: () => undefined,
                     },
                   ],
