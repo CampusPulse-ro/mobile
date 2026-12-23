@@ -11,6 +11,7 @@ import { Button, IconButton } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { EmptyState } from '@/components/EmptyState'
 import { List, SectionTitle } from '@/components/List'
+import { SavedNotice } from '@/components/SavedNotice'
 import { useSnackbar } from '@/components/Snackbar'
 import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { useConnected, useCourseList } from '@/courses/api'
@@ -104,7 +105,7 @@ export default function AnnouncementsScreen() {
   else
     body = (
       <>
-        {feed.isError ? <Banner tone="warning">{t('activity.refreshFailed')}</Banner> : null}
+        <SavedNotice query={feed} />
         {BUCKETS.map((bucket) => {
           const group = items.filter((item) => bucketOf(item, now) === bucket)
           return group.length === 0 ? null : (
