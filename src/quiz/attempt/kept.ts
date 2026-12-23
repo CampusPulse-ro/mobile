@@ -116,7 +116,7 @@ function changed() {
 }
 
 function setAll(next: RunningQuiz[]) {
-  const sorted = next.toSorted((a, b) => (a.endsAt ?? Infinity) - (b.endsAt ?? Infinity) || 0)
+  const sorted = [...next].sort((a, b) => (a.endsAt ?? Infinity) - (b.endsAt ?? Infinity) || 0)
   if (JSON.stringify(sorted) === JSON.stringify(running)) return
   running = sorted
   changed()

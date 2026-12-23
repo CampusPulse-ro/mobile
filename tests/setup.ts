@@ -10,6 +10,9 @@ installClock()
 // Nothing is there, and nothing asks it.
 process.env.EXPO_PUBLIC_API_BASE = 'http://127.0.0.1:1'
 Object.assign(globalThis, { __DEV__: false })
+// The app's engine (Hermes) doesn't have these; Bun does.
+for (const missing of ['toSorted', 'toReversed', 'toSpliced', 'with'])
+  delete (Array.prototype as unknown as Record<string, unknown>)[missing]
 
 /** The phone's storage; `restart` in the tests keeps it. */
 export const storage = new Map<string, string>()

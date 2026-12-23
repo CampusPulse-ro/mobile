@@ -532,7 +532,7 @@ export class AttemptSession {
     const unsaved = [
       ...this.state.unsaved.filter((one) => !lost.some((other) => other.slot === one.slot)),
       ...lost,
-    ].toSorted((a, b) => a.slot - b.slot)
+    ].sort((a, b) => a.slot - b.slot)
     this.set({ unsaved })
     void keepUnsaved(this.cmid, { attemptId: this.id, answers: unsaved })
   }
