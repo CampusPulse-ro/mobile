@@ -160,5 +160,20 @@ export function dueSoon(items: DueItem[], now: number, count = 3): DueItem[] {
   return [...late.slice(-room), ...ahead].slice(0, count)
 }
 
+/**
+ * Late ones shown on Deadlines before "Show all": an assignment without a cut-off stays late for
+ * good, and a semester of them would hide what is due next (the web's rule too).
+ */
+const LATE_SHOWN = 3
+
+/** The late ones, the last to pass first, and how many of them "Show all" would add. */
+export function lateFirst(late: DueItem[], all: boolean): { shown: DueItem[]; more: number } {
+  const newest = [...late].sort((a, b) => b.dueAt - a.dueAt)
+  return {
+    shown: all ? newest : newest.slice(0, LATE_SHOWN),
+    more: Math.max(0, newest.length - LATE_SHOWN),
+  }
+}
+
 /** Still to do: not ticked off, and not a Campus Virtual assignment past its cut-off. */
 export const isOpen = (item: DueItem) => !item.done && !(item.source === 'cv' && item.closed)

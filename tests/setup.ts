@@ -18,4 +18,5 @@ for (const missing of ['toSorted', 'toReversed', 'toSpliced', 'with'])
 mock.module('@/api/client', () => import('@/api/http'))
 mock.module('@/api/queryClient', () => ({
   queryClient: { invalidateQueries: async () => undefined, setQueryData: () => undefined },
+  showStored: async () => undefined,
 }))

@@ -3,7 +3,7 @@
  * kept beside the app's own files until Campus Virtual has them, so leaving the conversation or
  * closing the app loses nothing; one that didn't go says so, with Try again.
  *
- * A message is never sent twice: after a request without an answer (`mayHaveHappened`) the
+ * A message is never sent twice: after a request without an answer (`fateOf`) the
  * conversation is read again before it is called not sent, and once more before it is sent again.
  */
 import { onlineManager } from '@tanstack/react-query'
@@ -11,13 +11,14 @@ import { File, Paths } from 'expo-file-system'
 import { useSyncExternalStore } from 'react'
 
 import { sameWords } from '@/activity/html'
-import { campusVirtualRefused, mayHaveHappened, tooManyUntil, turnedDown } from '@/api/client'
+import { fateOf, tooManyUntil, turnedDown } from '@/api/client'
 import { haptic } from '@/design/haptics'
 
 import {
   conversationIdOf,
   knownMessages,
   readLatest,
+  refreshLists,
   sendMessage,
   startConversation,
   type Message,
@@ -197,9 +198,19 @@ async function deliver(to: Recipient, id: string) {
     }
     if (mine === session) drop(to.key, id)
   } catch (error) {
-    if (!mayHaveHappened(error))
-      return fail({ refused: turnedDown(error), until: tooManyUntil(error) })
-    const refused = campusVirtualRefused(error)
+    const fate = fateOf(error)
+    if (fate === 'not') return fail({ refused: turnedDown(error), until: tooManyUntil(error) })
+    if (fate === 'made') {
+      // It is there: read for the conversation to show it, now or when it is opened again.
+      for (const pause of [0, ...LOOK_AFTER]) {
+        await wait(pause)
+        if (mine !== session) return
+        if (await look(to, { ...pending, after }).catch(() => false)) break
+      }
+      refreshLists()
+      return drop(to.key, id)
+    }
+    const refused = turnedDown(error)
     for (const pause of refused ? [0] : LOOK_AFTER) {
       await wait(pause)
       if (mine !== session) return

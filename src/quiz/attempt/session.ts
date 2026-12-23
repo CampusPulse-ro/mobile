@@ -2,7 +2,7 @@ import { onlineManager } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
 
-import { ApiError, mayHaveHappened } from '@/api/client'
+import { ApiError, fateOf } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 
 import { quizKey, takenHere, type Quiz, type QuizAttempt } from '../api'
@@ -73,6 +73,12 @@ const CHANGED = 'campus-virtual-quiz-changed'
 const ONLY_HAND_IN = 'campus-virtual-quiz-hand-in'
 const WRITTEN = 'campus-virtual-written'
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/** The API or Campus Virtual said no. Anything else is no answer to what was asked. */
+const saidNo = (error: unknown) => error instanceof ApiError && error.status < 500
+/** It was made, or nobody knows (`fateOf`): only what Campus Virtual has now says so. */
+const mayBeIn = (error: unknown) =>
+  !(error instanceof Closing) && !saidNo(error) && fateOf(error) !== 'not'
 
 /** Not done: the attempt ends any moment now, and what the student answered goes with its hand-in. */
 export class Closing extends Error {
@@ -791,7 +797,7 @@ export class AttemptSession {
       this.set({ save: { kind: 'saved', at: Date.now() } })
     } catch (error) {
       if (error instanceof Closing) return this.set({ save })
-      if (!mayHaveHappened(error) && (await this.isOver())) return
+      if (saidNo(error) && (await this.isOver())) return
       this.set({ save: { kind: onlineManager.isOnline() ? 'failed' : 'offline' } })
     }
   }
@@ -823,7 +829,7 @@ export class AttemptSession {
         this.saved(sent)
         return void this.keepNow()
       }
-      if (error instanceof Closing || mayHaveHappened(error)) throw error
+      if (!saidNo(error)) throw error
       const still = () => this.sendable().filter((slot) => sent.has(slot))
       if (type === CHANGED) {
         if (!again) throw error
@@ -877,7 +883,7 @@ export class AttemptSession {
     try {
       this.takePage(await this.ask(() => readPage(this.cmid, this.id, page)))
     } catch (error) {
-      if (error instanceof Closing || mayHaveHappened(error) || !(await this.isOver())) throw error
+      if (!saidNo(error) || !(await this.isOver())) throw error
     }
   }
 
@@ -890,7 +896,7 @@ export class AttemptSession {
       if (this.state.attempt.sequential || this.inGrace) await this.readCurrent()
       else this.takeBehind(await this.ask(() => readPage(this.cmid, this.id, page)))
     }).catch(async (error: unknown) => {
-      if (!(error instanceof Closing) && !mayHaveHappened(error)) await this.isOver()
+      if (saidNo(error)) await this.isOver()
     })
   }
 
@@ -930,8 +936,9 @@ export class AttemptSession {
       )
     } catch (error) {
       const { type, refusal, slots: named } = problemOf(error)
-      const lost = !(error instanceof Closing) && mayHaveHappened(error)
-      // Refused: this one wasn't made.
+      // Also when it was made, and only the page it goes to couldn't be read.
+      const lost = mayBeIn(error)
+      // Refused, or never written: this one wasn't made.
       if (!lost && this.went === went) this.went = before
       if (error instanceof Closing) throw error
       if (!lost && type !== CHANGED && refusal !== 'notThisPage') {
@@ -939,7 +946,7 @@ export class AttemptSession {
           // Saving finds out which answer isn't taken, and marks it.
           await this.save()
           if (this.state.refused.size > refused.size) return false
-        } else if (await this.isOver()) return false
+        } else if (saidNo(error) && (await this.isOver())) return false
         throw error
       }
       const { replaced } = this
@@ -979,8 +986,8 @@ export class AttemptSession {
       } catch (error) {
         const { type } = problemOf(error)
         if (error instanceof Closing) throw error
-        if (type !== CHANGED && !mayHaveHappened(error)) {
-          if (await this.isOver()) return
+        if (type !== CHANGED && !mayBeIn(error)) {
+          if (saidNo(error) && (await this.isOver())) return
           throw error
         }
         // It may be done, or changed elsewhere: shown as it is now, and nothing is said to be done.
@@ -1059,8 +1066,8 @@ export class AttemptSession {
         this.files.delete(slot)
         throw error
       }
-      if (type !== CHANGED && !mayHaveHappened(error)) {
-        if (await this.isOver()) return
+      if (type !== CHANGED && !mayBeIn(error)) {
+        if (saidNo(error) && (await this.isOver())) return
         return failed()
       }
       await this.readAgain([slot]).catch(() => undefined)
@@ -1161,8 +1168,8 @@ export class AttemptSession {
         if (tries < 2 && type === CHANGED) await this.readAgain(named, sent).catch(() => undefined)
         // Answers can't change any more, but it can be handed in.
         else if (tries < 2 && refusal === 'overdue') await this.isOver()
-        // Without an answer it may be in; asked again, it says so.
-        else if (tries < 1 && mayHaveHappened(error)) await wait(1000)
+        // It may be in, or it is and couldn't be read; asked again, it says so.
+        else if (tries < (type === WRITTEN ? 3 : 1) && !saidNo(error)) await wait(1000 * 2 ** tries)
         else if ((await this.isOver()) && this.state.ended) return 'done'
         else throw error
       }

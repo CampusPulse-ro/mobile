@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Linking, StyleSheet, View } from 'react-native'
 
 import { useAssignmentText } from '@/activity/text'
-import { useOnline } from '@/api/online'
-import { Banner } from '@/components/Banner'
+import { useCanSend } from '@/campusVirtual/access'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Button } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { List, ListItem, SectionTitle } from '@/components/List'
@@ -46,21 +46,13 @@ export function QuizView({ cmid, enabled, now }: { cmid: number; enabled: boolea
   }, [quiz])
   if (!quiz)
     return query.isError ? (
-      <Banner
-        tone="error"
-        title={t('activity.loadFailed')}
-        action={
-          <Button label={t('activity.retry')} variant="text" onPress={() => void query.refetch()} />
-        }
-      >
-        {t('activity.loadFailedAbout')}
-      </Banner>
-    ) : enabled ? (
-      <Waiting label={t('quiz.loading')} style={styles.view}>
+      <LoadFailed onRetry={() => void query.refetch()} />
+    ) : (
+      <Waiting label={t('quiz.loading')} style={styles.view} enabled={enabled}>
         <Skeleton style={styles.skFacts} />
         <Skeleton style={styles.skCard} />
       </Waiting>
-    ) : null
+    )
   return (
     <View style={styles.view}>
       <SavedNotice query={query} />
@@ -165,7 +157,7 @@ function AttemptCard({ quiz, now, onOpened }: { quiz: Quiz; now: number; onOpene
   const running = quiz.attempts.find((a) => a.state === 'inProgress' || a.state === 'overdue')
   const inApp = takenHere(quiz)
   const router = useRouter()
-  const online = useOnline()
+  const online = useCanSend()
   const [starting, setStarting] = useState(false)
   const toAttempt = () =>
     router.push({ pathname: '/quiz/[cmid]/attempt', params: { cmid: String(quiz.cmid) } })
@@ -306,7 +298,13 @@ function AttemptCard({ quiz, now, onOpened }: { quiz: Quiz; now: number; onOpene
     <View style={styles.card}>
       <View style={styles.cardBody}>{body}</View>
       {later ? (
-        <RemindSwitch cmid={cmid} kind="quizOpens" watched={watched} onOpen={onOpened} />
+        <RemindSwitch
+          cmid={cmid}
+          kind="quizOpens"
+          watched={watched}
+          opensAt={opens}
+          onOpen={onOpened}
+        />
       ) : null}
       <StartDialog
         quiz={quiz}

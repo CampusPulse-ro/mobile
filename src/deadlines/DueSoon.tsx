@@ -2,12 +2,14 @@ import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
+import { AccessEnded } from '@/campusVirtual/AccessEnded'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { List, SectionTitle } from '@/components/List'
 import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
+import { NotHere, Waiting } from '@/components/Waiting'
 import { color, radius, space, type } from '@/theme'
 
 import type { CampusVirtualDeadlines } from './api'
@@ -29,7 +31,12 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
 
   let content
   if ((own.isPending && !own.data) || (next.length === 0 && cv.pending && uptLinked)) {
-    content = <Skeleton style={styles.skeleton} />
+    content =
+      cv.line === 'missing' && own.data ? null : (
+        <Waiting own label={t('deadlines.loading')}>
+          <Skeleton style={styles.skeleton} />
+        </Waiting>
+      )
   } else if (own.isError && !own.data && next.length === 0) {
     content = (
       <Banner
@@ -41,6 +48,9 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
         {t('deadlines.loadFailed')}
       </Banner>
     )
+  } else if (next.length === 0 && cv.unread) {
+    // Not "Nothing due": the line above says what is missing.
+    content = null
   } else if (next.length === 0) {
     content = <Text style={[type.bodyM, styles.muted]}>{t('today.nothingDue')}</Text>
   } else {
@@ -79,11 +89,16 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
           />
         }
       >
-        {t('today.dueSoon')}
+        {next.length > 0 && next.every((item) => item.dueAt < now)
+          ? t('today.late')
+          : t('today.dueSoon')}
       </SectionTitle>
       <View style={styles.body}>
-        <SavedNotice query={copy} />
-        <CampusVirtualLine campusVirtual={cv} uptLinked={uptLinked} />
+        <SavedNotice own query={copy} />
+        {/* With nothing on the phone at all, one line says it for both. */}
+        {cv.line === 'missing' && !own.data ? null : (
+          <CampusVirtualLine campusVirtual={cv} uptLinked={uptLinked} />
+        )}
         {content}
       </View>
     </View>
@@ -92,7 +107,8 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
 
 /**
  * Campus Virtual's state when it adds nothing to the list: not connected (Profile connects it;
- * left out while UPT isn't linked, where the UPT banner says it), expired, or failing.
+ * left out while UPT isn't linked, where the UPT banner says it), expired, failing, or never read on
+ * this phone while it is offline: a list that is short without a word would look complete.
  */
 export function CampusVirtualLine({
   campusVirtual,
@@ -105,11 +121,13 @@ export function CampusVirtualLine({
   const router = useRouter()
   const { line } = campusVirtual
 
-  if (line === 'expired' || (line === 'connect' && uptLinked)) {
+  if (line === 'expired')
+    return <AccessEnded savedAt={campusVirtual.data ? (campusVirtual.savedAt ?? null) : null} />
+  if (line === 'connect' && uptLinked) {
     return (
       <Banner
-        tone={line === 'expired' ? 'warning' : 'info'}
-        icon={line === 'expired' ? 'cloudOff' : 'link'}
+        tone="info"
+        icon="link"
         action={
           <Button
             label={t('deadlines.goToProfile')}
@@ -118,10 +136,11 @@ export function CampusVirtualLine({
           />
         }
       >
-        {line === 'expired' ? t('deadlines.expired') : t('deadlines.connect')}
+        {t('deadlines.connect')}
       </Banner>
     )
   }
+  if (line === 'missing' && uptLinked !== false) return <NotHere>{t('deadlines.missing')}</NotHere>
   if (line === 'failed') {
     return (
       <Banner

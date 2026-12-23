@@ -1,6 +1,7 @@
 import { useIsFocused } from 'expo-router'
 
 import { useMe } from '@/auth/account'
+import { useAccessEnd } from '@/campusVirtual/access'
 import {
   useActivity,
   useAssignment,
@@ -17,12 +18,13 @@ import type { CourseRef } from './course'
  * Everything the activity screen shows about one activity (`cmid`), from the API: the activity
  * itself (kind, name, description, files, dates), its timeline entry when it has one (the due
  * line), for an assignment its rules and the student's submission, and its completion. Reads go
- * out only while the connection works; a stored copy shows offline or after it expired.
+ * out only while the connection works; a stored copy shows offline, or once the access has ended.
  */
 export function useActivityInfo(cmid: number | null) {
   const me = useMe()
   const status = useCampusVirtualStatus({ enabled: me.data !== undefined })
   const connected = status.data?.connected === true
+  const ended = useAccessEnd() !== null
   const activity = useActivity(cmid, { enabled: connected })
   // The deadlines are usually loaded already (the row that opened this screen came from them).
   const deadlines = useCampusVirtualDeadlines({ enabled: connected })
@@ -58,6 +60,7 @@ export function useActivityInfo(cmid: number | null) {
   return {
     status,
     connected,
+    ended,
     activity,
     deadline,
     modName,

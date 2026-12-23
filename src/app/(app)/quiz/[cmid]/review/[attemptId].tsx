@@ -7,8 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { FileRow } from '@/activity/FileRow'
 import { useAssignmentText } from '@/activity/text'
-import { Banner } from '@/components/Banner'
-import { Button } from '@/components/Button'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Icon } from '@/components/Icon'
 import { List } from '@/components/List'
 import { SavedNotice } from '@/components/SavedNotice'
@@ -65,19 +64,7 @@ export default function QuizReviewScreen() {
   let body
   if (!data)
     body = review.isError ? (
-      <Banner
-        tone="error"
-        title={t('activity.loadFailed')}
-        action={
-          <Button
-            label={t('activity.retry')}
-            variant="text"
-            onPress={() => void review.refetch()}
-          />
-        }
-      >
-        {t('activity.loadFailedAbout')}
-      </Banner>
+      <LoadFailed onRetry={() => void review.refetch()} />
     ) : (
       <Waiting label={t('quiz.review.loading')} style={styles.content}>
         <Skeleton style={styles.skHead} />

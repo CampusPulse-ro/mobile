@@ -16,6 +16,8 @@ import {
   elsewhere,
   loseAnswers,
   loseRequests,
+  unreadable,
+  unreached,
   makeSlow,
   openQuiz,
   slowAnswers,
@@ -293,6 +295,35 @@ describe('an answer that was changed elsewhere', () => {
   })
 })
 
+describe('Check', () => {
+  test("made, but it couldn't be read again: the question is read, and shows as checked", async () => {
+    const session = await open()
+    type(session, 1, 'frog')
+    unreadable.check = 1
+    const checked = session.check(1).then(
+      () => 'done',
+      () => 'failed',
+    )
+    await pass(MOMENT * 3)
+    expect(await checked).toBe('done')
+    expect(calls('check').length).toBe(1)
+    expect(session.state.questions.get(1)?.input?.readOnly).toBe(true)
+  })
+
+  test('that Campus Virtual never got is told, and works the next time', async () => {
+    const session = await open()
+    type(session, 1, 'frog')
+    unreached.check = 1
+    const checked = session.check(1).catch(() => 'failed')
+    await pass(MOMENT * 3)
+    expect(await checked).toBe('failed')
+    expect(cv.questions[1].closed).toBe(false)
+    void session.check(1)
+    await pass(MOMENT * 3)
+    expect(cv.questions[1].closed).toBe(true)
+  })
+})
+
 describe("an essay's files", () => {
   test('what is typed while they upload stays, and is saved after', async () => {
     const session = await open()
@@ -373,6 +404,41 @@ describe('a sequential quiz', () => {
     expect(session.state.unsaved).toEqual([])
   })
 
+  test("goes on when Next was made but the page after it couldn't be read", async () => {
+    const session = await open({ sequential: true })
+    type(session, 1, 'one')
+    unreadable.move = 1
+    expect(await next(session)).toBe(true)
+    expect(session.state.page).toBe(1)
+    expect(calls('move').length).toBe(1)
+    expect(cv.questions[1].text).toBe('one')
+    expect(session.state.unsaved).toEqual([])
+  })
+
+  test('nor could it be read afterwards: the next press goes there, and nothing is lost', async () => {
+    const session = await open({ sequential: true })
+    type(session, 1, 'one')
+    unreadable.move = 1
+    loseRequests.read = 1
+    expect(await next(session)).toBe('failed')
+    expect(cv.current).toBe(1)
+    expect(await next(session)).toBe(true)
+    expect(session.state.page).toBe(1)
+    expect(cv.current).toBe(1)
+    expect(session.state.unsaved).toEqual([])
+  })
+
+  test('Next that Campus Virtual never got is told, and goes the next time', async () => {
+    const session = await open({ sequential: true })
+    type(session, 1, 'one')
+    unreached.move = 1
+    expect(await next(session)).toBe('failed')
+    expect([session.state.page, cv.current]).toEqual([0, 0])
+    expect(await next(session)).toBe(true)
+    expect(session.state.page).toBe(1)
+    expect(cv.questions[1].text).toBe('one')
+  })
+
   test('goes on when its answers went but the page did not turn', async () => {
     const session = await open({ sequential: true })
     type(session, 1, 'one')
@@ -432,6 +498,19 @@ describe('handing in', () => {
     loseRequests.save = 9
     loseAnswers.finish = 1
     expect(await submit(session)).toBe('done')
+    expect(cv.questions[1].text).toBe('frog')
+    expect(session.state.unsaved).toEqual([])
+  })
+
+  test("handed in, but it couldn't be read again: it says so once it can", async () => {
+    const session = await open()
+    type(session, 1, 'frog')
+    unreadable.finish = 2
+    session.askFinish()
+    await pass(1000)
+    const done = session.finish().catch(() => 'failed')
+    await pass(10_000)
+    expect(await done).toBe('done')
     expect(cv.questions[1].text).toBe('frog')
     expect(session.state.unsaved).toEqual([])
   })

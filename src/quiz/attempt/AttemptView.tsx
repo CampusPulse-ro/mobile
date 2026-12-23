@@ -10,6 +10,7 @@ import {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { fateOf } from '@/api/client'
 import { useOnline } from '@/api/online'
 import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
@@ -103,9 +104,13 @@ export function AttemptView({ session }: { session: AttemptSession }) {
   useBack(back)
 
   const closing = t(attempt.state === 'overdue' ? 'quiz.closingGrace' : 'quiz.closing')
-  /** What went wrong; or nothing did, and it is the end that comes: the answers go with it. */
+  /**
+   * What went wrong; or nothing did: it is the end that comes, and the answers go with it, or it was
+   * done and only couldn't be read again.
+   */
   const tell = (error: unknown, failed: string, late = closing) => {
     if (error instanceof Closing) return snackbar(late)
+    if (fateOf(error) === 'made') return snackbar(t('assign.written'))
     haptic('reject')
     snackbar(failed)
   }

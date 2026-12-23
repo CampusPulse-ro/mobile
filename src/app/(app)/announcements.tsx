@@ -6,8 +6,9 @@ import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { shortCodeOf } from '@/activity/course'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Banner } from '@/components/Banner'
-import { Button, IconButton } from '@/components/Button'
+import { IconButton } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { EmptyState } from '@/components/EmptyState'
 import { List, SectionTitle } from '@/components/List'
@@ -16,7 +17,12 @@ import { useSnackbar } from '@/components/Snackbar'
 import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
 import { useConnected, useCourseList } from '@/courses/api'
 import { AnnouncementRow } from '@/forums/AnnouncementRow'
-import { markAnnouncementsRead, useAnnouncements, type Announcement } from '@/forums/api'
+import {
+  markAnnouncementsRead,
+  refreshAnnouncements,
+  useAnnouncements,
+  type Announcement,
+} from '@/forums/api'
 import { Rows } from '@/forums/ForumView'
 import { daysFrom } from '@/shared/timetable/dates'
 import { color, space } from '@/theme'
@@ -49,8 +55,9 @@ export default function AnnouncementsScreen() {
   const now = useNow().getTime()
   const params = useLocalSearchParams<{ course?: string }>()
   const only = Number(params.course) > 0 ? Number(params.course) : null
-  const [course, setCourse] = useState<number | null>(only)
-  const { connected, status } = useConnected()
+  const [picked, setPicked] = useState<number | null>(null)
+  const course = only ?? picked
+  const { connected, ended, status } = useConnected()
   const feed = useAnnouncements(course, { enabled: connected })
   // The chips come from the whole feed, whichever course is shown.
   const all = useAnnouncements(null, { enabled: connected && only === null })
@@ -61,13 +68,15 @@ export default function AnnouncementsScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'))
 
   const items = feed.data?.items ?? []
+  // The API's own copy can be older than its answer. A copy an older version stored has no time.
+  const readAt = Date.parse(feed.data?.asOf ?? '') || undefined
   const chips = only === null ? (all.data?.courses ?? []) : []
   const anyNew = items.some((item) => item.isNew)
   const onlyCourse = only === null ? null : names.get(only)
 
   const refresh = async () => {
     setRefreshing(true)
-    await Promise.all([feed.refetch(), all.refetch()]).catch(() => undefined)
+    await refreshAnnouncements().catch(() => undefined)
     setRefreshing(false)
   }
   const markAll = async () => {
@@ -82,30 +91,19 @@ export default function AnnouncementsScreen() {
   }
 
   let body
-  if (!connected && !status.isPending)
+  if (!connected && !ended && !status.isPending)
     body = (
       <Banner tone="info" icon="linkOff" title={t('activity.notConnected')}>
         {t('courses.connectAbout')}
       </Banner>
     )
-  else if (!feed.data && feed.isError)
-    body = (
-      <Banner
-        tone="error"
-        title={t('activity.loadFailed')}
-        action={
-          <Button label={t('activity.retry')} variant="text" onPress={() => void feed.refetch()} />
-        }
-      >
-        {t('activity.loadFailedAbout')}
-      </Banner>
-    )
+  else if (!feed.data && feed.isError) body = <LoadFailed onRetry={() => void feed.refetch()} />
   else if (!feed.data) body = <Rows label={t('news.loading')} count={5} />
   else if (items.length === 0) body = <EmptyState icon="campaign" title={t('news.empty')} />
   else
     body = (
       <>
-        <SavedNotice query={feed} />
+        <SavedNotice query={feed} readAt={readAt} />
         {BUCKETS.map((bucket) => {
           const group = items.filter((item) => bucketOf(item, now) === bucket)
           return group.length === 0 ? null : (
@@ -157,7 +155,7 @@ export default function AnnouncementsScreen() {
               kind="filter"
               label={t('news.all')}
               selected={course === null}
-              onPress={() => setCourse(null)}
+              onPress={() => setPicked(null)}
             />
             {chips.map((c) => (
               <Chip
@@ -171,7 +169,7 @@ export default function AnnouncementsScreen() {
                   .filter(Boolean)
                   .join(', ')}
                 selected={course === c.courseId}
-                onPress={() => setCourse(c.courseId)}
+                onPress={() => setPicked(c.courseId)}
               />
             ))}
           </ScrollView>

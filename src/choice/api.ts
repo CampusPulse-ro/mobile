@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { api, ApiError, mayHaveHappened, unwrap } from '@/api/client'
+import { api, ApiError, fateOf, unwrap } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { completionKey, read, retryOnce } from '@/campusVirtual/api'
@@ -37,25 +37,31 @@ export function answerIs(choice: Choice, optionIds: number[]) {
   return chosen.length === optionIds.length && optionIds.every((id) => chosen.includes(id))
 }
 
-/** A write got no answer, and neither did reading the choice after it: it may be saved. */
-export class Unsure extends Error {}
+/** The choice couldn't be read after a write: it may be saved, or it is (`made`). */
+export class Unsure extends Error {
+  constructor(readonly made: boolean) {
+    super('the choice could not be read after the write')
+    this.name = 'Unsure'
+  }
+}
 
 /**
- * A write to the choice, which answers it read again. Without the API's own word (a dropped
- * connection, a gateway error) it may have happened all the same: the choice is read again and
- * says whether the answer is `wanted`. When that gets no answer either, it throws `Unsure`.
+ * A write to the choice, which answers it read again. When it was made without that, or nobody
+ * knows whether it was (`fateOf`), the choice is read again and says whether the answer is
+ * `wanted`. When that gets no answer either, it throws `Unsure`.
  */
 async function write(cmid: number, wanted: number[], send: () => Promise<Choice>) {
   let choice: Choice
   try {
     choice = await read(send)
   } catch (error) {
-    if (!mayHaveHappened(error)) throw error
+    const fate = fateOf(error)
+    if (fate === 'not') throw error
     choice = await readChoice(cmid).catch(() => {
-      throw new Unsure()
+      throw new Unsure(fate === 'made')
     })
     queryClient.setQueryData(choiceKey(cmid), choice)
-    if (!answerIs(choice, wanted)) throw error
+    if (fate !== 'made' && !answerIs(choice, wanted)) throw error
   }
   queryClient.setQueryData(choiceKey(cmid), choice)
   // Campus Virtual ticks it off by itself.

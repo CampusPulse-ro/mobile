@@ -258,7 +258,7 @@ export default function WeekScreen() {
     )
   } else if (loading) {
     body = skeleton ? (
-      <Waiting label={t('states.loading')}>
+      <Waiting own label={t('states.loading')}>
         <Skeleton style={styles.skeleton} />
       </Waiting>
     ) : (
@@ -273,7 +273,7 @@ export default function WeekScreen() {
   } else {
     body = (
       <View style={styles.views} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        <SavedNotice query={timetable} />
+        <SavedNotice own query={timetable} />
         {/* Only the shown view is in TalkBack's reach (the other waits off screen). */}
         <Animated.View
           style={[view === 'grid' ? null : styles.behind, gridStyle]}

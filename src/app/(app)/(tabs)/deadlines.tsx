@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
@@ -21,7 +21,7 @@ import { BAR, LargeTitle, TopAppBar } from '@/components/TopAppBar'
 import { Waiting } from '@/components/Waiting'
 import { CampusVirtualLine } from '@/deadlines/DueSoon'
 import { DeadlineSheet, type Editing } from '@/deadlines/DeadlineSheet'
-import { bucketOf, buckets, isOpen, type Bucket, type DueItem } from '@/deadlines/items'
+import { bucketOf, buckets, isOpen, lateFirst, type Bucket, type DueItem } from '@/deadlines/items'
 import { useSetDeadlineDone, type ManualDeadline } from '@/deadlines/manual'
 import { CvDueRow, OwnDueRow } from '@/deadlines/rows'
 import { useDueItems } from '@/deadlines/useDueItems'
@@ -47,6 +47,9 @@ export default function DeadlinesScreen() {
   const { items, ended, own, cv, now, copy } = useDueItems({ past: true })
   const setDone = useSetDeadlineDone()
   const [refreshing, setRefreshing] = useState(false)
+  /** Every late one, not only the newest; closed again the next time the screen is made. */
+  const [allLate, setAllLate] = useState(false)
+  const page = useRef<Animated.ScrollView>(null)
   const [titleBottom, setTitleBottom] = useState(0)
   const [layout, move] = useMoving()
 
@@ -110,6 +113,8 @@ export default function DeadlinesScreen() {
     grouped.set(bucket, [...(grouped.get(bucket) ?? []), item])
   }
 
+  const late = lateFirst(grouped.get('overdue') ?? [], allLate)
+
   const row = (item: DueItem) =>
     item.source === 'cv' ? (
       <CvDueRow key={item.key} item={item} now={now} />
@@ -143,7 +148,7 @@ export default function DeadlinesScreen() {
         {t('deadlines.own.unreachable')}
       </EmptyState>
     )
-  } else if (items.length === 0 && ended.length === 0 && !cv.pending) {
+  } else if (items.length === 0 && ended.length === 0 && !cv.pending && !cv.unread) {
     body = (
       <EmptyState
         icon="checklist"
@@ -162,10 +167,10 @@ export default function DeadlinesScreen() {
   } else {
     body = (
       <>
-        {linked && cv.pending && !cvShown ? (
+        {linked && cv.pending && !cvShown && cv.line !== 'missing' ? (
           <ListSkeleton label={t('deadlines.loadingCv')} />
         ) : null}
-        {open.length === 0 && !(linked && cv.pending) ? (
+        {open.length === 0 && !cv.unread && !(linked && cv.pending) ? (
           <EmptyState icon="celebration" shape="sunny" title={t('deadlines.allDone')} />
         ) : null}
         {buckets.map((bucket) => {
@@ -178,7 +183,26 @@ export default function DeadlinesScreen() {
                 count={group.length}
                 danger={bucket === 'overdue'}
               />
-              <List>{group.map(row)}</List>
+              <List>{(bucket === 'overdue' ? late.shown : group).map(row)}</List>
+              {bucket === 'overdue' && late.more > 0 ? (
+                <View style={styles.start}>
+                  <Button
+                    label={
+                      allLate
+                        ? t('deadlines.showFewerLate')
+                        : t('deadlines.showAllLate', { count: group.length })
+                    }
+                    icon={allLate ? 'keyboardArrowUp' : 'keyboardArrowDown'}
+                    variant="text"
+                    onPress={() => {
+                      move()
+                      setAllLate(!allLate)
+                      // They were the page above it: back to where the late ones start.
+                      if (allLate) page.current?.scrollTo({ y: 0, animated: true })
+                    }}
+                  />
+                </View>
+              ) : null}
             </Animated.View>
           )
         })}
@@ -205,6 +229,7 @@ export default function DeadlinesScreen() {
   return (
     <View style={styles.screen}>
       <Animated.ScrollView
+        ref={page}
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + BAR }]}
@@ -224,13 +249,15 @@ export default function DeadlinesScreen() {
           onBottom={setTitleBottom}
         />
         <View style={styles.list}>
-          <SavedNotice query={copy} />
-          <CampusVirtualLine campusVirtual={cv} uptLinked={me.data?.uptLinked} />
+          <SavedNotice own query={copy} />
+          {cv.line === 'missing' && !own.data ? null : (
+            <CampusVirtualLine campusVirtual={cv} uptLinked={me.data?.uptLinked} />
+          )}
           {body}
           <View style={styles.about}>
             <Icon name="info" size={16} color={color.onSurfaceVariant} />
             <Text style={[type.bodyS, styles.muted, styles.flex]}>
-              {cvShown ? t('deadlines.aboutBoth') : t('deadlines.aboutOwn')}
+              {cvShown || cv.unread ? t('deadlines.aboutBoth') : t('deadlines.aboutOwn')}
             </Text>
           </View>
           <UptNudge />
@@ -334,7 +361,7 @@ function Collapsed({
 
 function ListSkeleton({ label }: { label: string }) {
   return (
-    <Waiting label={label} style={styles.skeleton}>
+    <Waiting own label={label} style={styles.skeleton}>
       <Skeleton style={styles.skTitle} />
       <Skeleton style={[styles.skRow, styles.skFirst]} />
       <Skeleton style={styles.skRow} />
@@ -358,6 +385,7 @@ const styles = StyleSheet.create({
   },
   groupText: { fontFamily: 'RobotoFlex-SemiBold' },
   count: { opacity: 0.8, fontVariant: ['tabular-nums'] },
+  start: { alignItems: 'flex-start' },
   collapsed: { marginTop: space.xl, gap: 2 },
   fold: {
     flexDirection: 'row',

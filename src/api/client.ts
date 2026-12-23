@@ -17,8 +17,10 @@ import { fetchWithSession } from './http'
 import type { paths } from './schema'
 
 export {
+  afterWrite,
   ApiError,
   campusVirtualRefused,
+  fateOf,
   isUnreachable,
   mayHaveHappened,
   problemType,

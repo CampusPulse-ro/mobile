@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { moodleText } from '@/activity/html'
-import { mayHaveHappened } from '@/api/client'
+import { fateOf } from '@/api/client'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { Text } from '@/components/Text'
@@ -72,7 +72,7 @@ export function StartDialog({
       else {
         // Without an answer it may have started: the quiz, read again, says so and offers to go on.
         onChanged()
-        if (mayHaveHappened(error)) setProblem({ password: false, text: t('quiz.startUnsure') })
+        if (fateOf(error) !== 'not') setProblem({ password: false, text: t('quiz.startUnsure') })
         else
           setProblem({
             password: false,

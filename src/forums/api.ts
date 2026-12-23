@@ -7,12 +7,13 @@
  */
 import { useInfiniteQuery, useQuery, type InfiniteData } from '@tanstack/react-query'
 
-import { api, unwrap } from '@/api/client'
+import { afterWrite, api, unwrap } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import { htmlToText, sameWords } from '@/activity/html'
 import type { components } from '@/api/schema'
 import type { StagedFile } from '@/activity/assign/staging'
 import { appendFiles, coursesKey, read, retryOnce } from '@/campusVirtual/api'
+import { copyThenNow } from '@/campusVirtual/keptCopy'
 import { textToHtml } from '@/html/plain'
 
 type Schemas = components['schemas']
@@ -70,7 +71,7 @@ export function useDiscussions(cmid: number, { enabled = true }: { enabled?: boo
 /** Reading or writing a discussion changes what is new elsewhere. */
 function newsChanged(forumCmid: number) {
   void queryClient.invalidateQueries({ queryKey: discussionsKey(forumCmid) })
-  void queryClient.invalidateQueries({ queryKey: newsKey })
+  void announcementsChanged()
   void queryClient.invalidateQueries({ queryKey: coursesKey })
 }
 
@@ -97,6 +98,17 @@ export function useDiscussion(id: number, { enabled = true }: { enabled?: boolea
   })
 }
 
+/** From the API's kept copy (`fresh` false: at once), or read on Campus Virtual now. */
+const readNews = (courseId: number | null, fresh: boolean, signal: AbortSignal) =>
+  read(async () =>
+    unwrap(
+      await api.GET('/me/campus-virtual/announcements', {
+        params: { query: { course: courseId ?? undefined, fresh } },
+        signal,
+      }),
+    ),
+  )
+
 /** The announcements forums' latest posts, of one course or of all of them, newest first. */
 export function useAnnouncements(
   courseId: number | null,
@@ -105,13 +117,9 @@ export function useAnnouncements(
   return useQuery({
     queryKey: announcementsKey(courseId),
     queryFn: ({ signal }) =>
-      read(async () =>
-        unwrap(
-          await api.GET('/me/campus-virtual/announcements', {
-            params: { query: { course: courseId ?? undefined } },
-            signal,
-          }),
-        ),
+      copyThenNow(
+        (fresh) => readNews(courseId, fresh, signal),
+        (copy) => queryClient.setQueryData(announcementsKey(courseId), copy),
       ),
     enabled,
     staleTime: 5 * 60_000,
@@ -119,20 +127,41 @@ export function useAnnouncements(
   })
 }
 
-/** Pull to refresh on a screen that shows announcements among other things. */
-export const refreshAnnouncements = () => queryClient.invalidateQueries({ queryKey: newsKey })
+/** Pull to refresh: what is on the screen is read on Campus Virtual now, the rest when it opens. */
+export async function refreshAnnouncements() {
+  // One on its way may be answered with the older copy.
+  await queryClient.cancelQueries({ queryKey: newsKey })
+  await queryClient.invalidateQueries({ queryKey: newsKey, refetchType: 'none' })
+  const shown = queryClient.getQueryCache().findAll({ queryKey: newsKey, type: 'active' })
+  await Promise.all(
+    shown.map(({ queryKey }) => {
+      const courseId = Number(queryKey[newsKey.length]) || null
+      return queryClient.fetchQuery({
+        queryKey: announcementsKey(courseId),
+        queryFn: ({ signal }) => readNews(courseId, true, signal),
+        staleTime: 0,
+        retry: retryOnce,
+      })
+    }),
+  )
+}
+
+/** One was announced, or read: the API's copy already has that. */
+export const announcementsChanged = () => queryClient.invalidateQueries({ queryKey: newsKey })
 
 /** "Mark all as read", of one course or of every one. */
 export async function markAnnouncementsRead(courseId: number | null) {
-  const feed = await read(async () =>
-    unwrap(
-      await api.POST('/me/campus-virtual/announcements/read', {
-        params: { query: { course: courseId ?? undefined } },
-      }),
+  const feed = await afterWrite(() =>
+    read(async () =>
+      unwrap(
+        await api.POST('/me/campus-virtual/announcements/read', {
+          params: { query: { course: courseId ?? undefined } },
+        }),
+      ),
     ),
   )
-  queryClient.setQueryData(announcementsKey(courseId), feed)
-  void queryClient.invalidateQueries({ queryKey: newsKey })
+  if (feed) queryClient.setQueryData(announcementsKey(courseId), feed)
+  void announcementsChanged()
   void queryClient.invalidateQueries({ queryKey: coursesKey })
 }
 
@@ -239,13 +268,20 @@ export async function editPost(postId: number, message: string) {
 
 /** Deletes one of the student's posts; a discussion's first one takes the discussion with it. */
 export async function deletePost(post: Post, discussion: Discussion): Promise<{ gone: boolean }> {
-  const answer = await read(async () =>
-    unwrap(
-      await api.DELETE('/me/campus-virtual/posts/{postId}', {
-        params: { path: { postId: post.id } },
-      }),
+  const answer = await afterWrite(() =>
+    read(async () =>
+      unwrap(
+        await api.DELETE('/me/campus-virtual/posts/{postId}', {
+          params: { path: { postId: post.id } },
+        }),
+      ),
     ),
   )
+  if (!answer) {
+    newsChanged(discussion.forumCmid)
+    void queryClient.invalidateQueries({ queryKey: discussionKey(discussion.id) })
+    return { gone: discussion.posts[0]?.id === post.id }
+  }
   if (answer.discussion) written(answer.discussion)
   else {
     queryClient.removeQueries({ queryKey: discussionKey(discussion.id) })

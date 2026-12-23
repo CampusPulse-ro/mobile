@@ -1,4 +1,4 @@
-import { campusVirtualRefused, mayHaveHappened, problemType } from './http'
+import { fateOf, turnedDown } from './http'
 
 /** When to look for a write that had no answer (ms, each after the look before it). */
 export const LOOK_AFTER = [1500, 4000, 8000]
@@ -59,7 +59,7 @@ export const forgetSends = () => unanswered.clear()
  * answer comes. After a send without an answer the next one looks first, also when the student left
  * and came back. `what` is what is being sent, to tell a second try from something new. `post` gets
  * what there was before. `onLook`: no answer came, and it is looked for now. A refusal is thrown;
- * `campus-virtual-written` (it is there, only the page after it couldn't be read) isn't one.
+ * a write that was made without the page after it (`fateOf`) is `done`.
  */
 export async function sendOnce<S>(
   key: string,
@@ -85,17 +85,19 @@ export async function sendOnce<S>(
     unanswered.delete(key)
     return 'done'
   } catch (error) {
-    if (problemType(error) === 'campus-virtual-written') {
+    const fate = fateOf(error)
+    if (fate === 'made') {
       unanswered.delete(key)
       return 'done'
     }
-    if (!mayHaveHappened(error)) throw error
+    if (fate === 'not') throw error
     unanswered.set(key, { before, what })
     onLook?.()
     // Whether it is there; undefined: it couldn't be looked up.
     let seen: boolean | null | undefined
-    // Campus Virtual's own error is an answer; else what is still on its way gets some time.
-    for (const pause of campusVirtualRefused(error) ? [0] : LOOK_AFTER) {
+    // After a refusal nothing is on its way any more; else it gets some time.
+    const refused = turnedDown(error)
+    for (const pause of refused ? [0] : LOOK_AFTER) {
       await wait(pause)
       try {
         seen = look.arrived(before, await look.read())
@@ -107,9 +109,12 @@ export async function sendOnce<S>(
         seen = undefined
       }
     }
-    if (campusVirtualRefused(error)) throw error
     if (seen === undefined) return 'unknown'
-    if (seen === false) return 'missing'
+    if (seen === false) {
+      if (!refused) return 'missing'
+      unanswered.delete(key)
+      throw error
+    }
     unanswered.set(key, { before, what, untold: true })
     return 'untold'
   }

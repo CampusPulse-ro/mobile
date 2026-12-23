@@ -40,10 +40,13 @@ import { dropSessions } from '@/quiz/attempt/session'
 import { forgetRemindOff } from '@/quiz/RemindSwitch'
 import { color } from '@/theme'
 import { useSettings } from '@/timetable'
+import { forgetShown } from '@/campusVirtual/kept'
 import { keepWidgetCurrent } from '@/widget/keep'
 import { updateNextClassWidget } from '@/widget/task'
 
 void SplashScreen.preventAutoHideAsync()
+
+export { Crashed as ErrorBoundary } from '@/components/Crashed'
 
 const theme = {
   ...DarkTheme,
@@ -66,6 +69,7 @@ async function forgetData() {
   clearAllFiles()
   forgetRemindOff()
   forgetSeenGrades()
+  forgetShown()
   await forgetStoredCache().catch(() => undefined)
   // The widget too: it reads the stored timetable.
   await updateNextClassWidget()
@@ -164,10 +168,11 @@ function Routes() {
     })
   }, [status, unread])
 
-  // A settings request that failed (offline) still opens the tabs, which show their own errors.
+  // Settings that can't be read still open the tabs, which say what is missing: the request failed,
+  // or it waits for a connection and the phone has no copy (a week old, or of an older version).
   const needsSetup = signedIn && settings.isSuccess && !settings.data.studyGroup
   const phase =
-    status === 'loading' || (signedIn && settings.isPending)
+    status === 'loading' || (signedIn && settings.isPending && !settings.isPaused)
       ? 'loading'
       : !signedIn
         ? 'signedOut'

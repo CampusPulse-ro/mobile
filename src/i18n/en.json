@@ -75,14 +75,18 @@
       "details": "Details: {{subject}}, {{time}}, {{room}}",
       "units": {
         "min": "min",
-        "minLeft": "min left",
-        "minFree": "min free",
-        "minHours": "h {{minutes}}",
-        "minLeftHours": "h {{minutes}} left",
-        "minFreeHours": "h {{minutes}} free",
-        "minHoursOnly": "h",
-        "minLeftHoursOnly": "h left",
-        "minFreeHoursOnly": "h free"
+        "minLeft_one": "min left",
+        "minLeft_few": "min left",
+        "minLeft_other": "min left",
+        "minFree_one": "min free",
+        "minFree_few": "min free",
+        "minFree_other": "min free",
+        "minHours": "{{minutes}} min",
+        "minLeftHours": "{{minutes}} min left",
+        "minFreeHours": "{{minutes}} min free",
+        "minLeftHoursOnly": "left",
+        "minFreeHoursOnly": "free",
+        "hour": "h"
       },
       "allOver_one": "Your one class is over",
       "allOver_few": "All {{count}} classes are over",
@@ -96,7 +100,8 @@
     "moreAnnouncements_one": "{{count}} more new",
     "moreAnnouncements_few": "{{count}} more new",
     "moreAnnouncements_other": "{{count}} more new",
-    "allAnnouncements": "All announcements"
+    "allAnnouncements": "All announcements",
+    "late": "Late"
   },
   "timetable": {
     "title": "Timetable",
@@ -233,8 +238,6 @@
     "connected": "Connected",
     "connectedAs": "Connected as {{name}}",
     "disconnect": "Disconnect",
-    "expired": "Your Campus Virtual connection has expired. Connect again to keep your data up to date.",
-    "reconnect": "Reconnect",
     "errorUnreachable": "Couldn't reach Campus Virtual. Check your internet connection and try again.",
     "retry": "Try again",
     "server": {
@@ -299,7 +302,17 @@
         }
       }
     },
-    "connectingAfterUpt": "Connecting Campus Virtual…"
+    "connectingAfterUpt": "Connecting Campus Virtual…",
+    "notice": {
+      "ended": "Your Campus Virtual access has ended.",
+      "endedOn": "Your Campus Virtual access ended on {{date}}.",
+      "endedSaved": "What you see is from {{when}}.",
+      "endedNothing": "Connect again to see this.",
+      "reconnect": "Connect again"
+    },
+    "until": "Until {{date}} at the latest",
+    "untilWhy": "Campus Virtual can end it sooner. Then you connect again.",
+    "expiredBody": "Connections to Campus Virtual end after 12 weeks. Connect again to keep your courses and deadlines up to date."
   },
   "deadlines": {
     "title": "Deadlines",
@@ -307,7 +320,6 @@
     "failed": "Couldn't load your Campus Virtual deadlines.",
     "retry": "Try again",
     "connect": "Connect Campus Virtual on Profile to see your deadlines here.",
-    "expired": "Your Campus Virtual connection has expired. Reconnect it on Profile.",
     "own": {
       "gone": "This deadline isn't there any more. It may have been deleted on another device.",
       "unreachable": "Couldn't reach CampusPulse. Check your internet connection and try again."
@@ -377,7 +389,10 @@
     "doneCheckbox": "Done",
     "openHint": "Opens it to change or delete it",
     "goToProfile": "Profile",
-    "showMore": "Show {{count}} more"
+    "showMore": "Show {{count}} more",
+    "missing": "You're offline, and Campus Virtual's deadlines aren't on your phone yet: there may be more than you see here.",
+    "showAllLate": "Show all {{count}}",
+    "showFewerLate": "Show fewer"
   },
   "assignments": {
     "back": "Back",
@@ -640,7 +655,25 @@
       "losesFormatting": "Your text is saved without the formatting it has on Campus Virtual, like bold text, lists and links."
     },
     "changedMeanwhile": "Your submission on Campus Virtual changed in the meantime, so nothing was sent. The page shows what's there now, and what you added is still here.",
-    "refusedPartly": "Campus Virtual didn't accept all of it: {{message}} The page shows what it has now."
+    "refusedPartly": "Campus Virtual didn't accept all of it: {{message}} The page shows what it has now.",
+    "symbolsMissing": "The PDF can't show these characters: {{symbols}} Make the PDF in the app you wrote it in, or convert it without them.",
+    "convertWithout": "Convert without them",
+    "checkConverted": "Converted. Open it and check it before handing in.",
+    "group": {
+      "title": "Your group's submission",
+      "titleOf": "Your group's submission: {{group}}",
+      "shared": "You aren't in exactly one group here, so Campus Virtual shares one submission between you and everyone else like that.",
+      "byYou": "You've submitted it.",
+      "waiting_one": "It waits for {{count}} more member of the group to submit it.",
+      "waiting_few": "It waits for {{count}} more members of the group to submit it.",
+      "waiting_other": "It waits for {{count}} more members of the group to submit it.",
+      "waitingYou": "It only waits for you to submit it.",
+      "waitingYouAnd_one": "It waits for you and {{count}} more member of the group to submit it.",
+      "waitingYouAnd_few": "It waits for you and {{count}} more members of the group to submit it.",
+      "waitingYouAnd_other": "It waits for you and {{count}} more members of the group to submit it."
+    },
+    "written": "Campus Virtual has it, but couldn't be read again just now. This page may still show what was there before.",
+    "loadAgain": "Load again"
   },
   "language": {
     "en": "English",
@@ -866,7 +899,7 @@
     }
   },
   "nudge": {
-    "text": "Link your UPT account to get your deadlines automatically",
+    "text": "Link your UPT account to see your Campus Virtual deadlines, courses, grades and messages here.",
     "link": "Link",
     "linkHint": "Opens Profile, where you link your UPT account",
     "dismiss": "Hide this suggestion"
@@ -951,21 +984,10 @@
     "loading": "Loading…"
   },
   "push": {
-    "title": "Class reminders",
-    "about": "Get a notification before your classes. Allow notifications to turn them on.",
-    "on": "Notifications are on for this phone.",
-    "turnOn": "Turn on reminders",
-    "test": "Send me a test notification",
     "testSent": "Sent: it should arrive in a few seconds.",
     "noDevices": "This phone isn't registered yet. Try again in a moment.",
     "wait": "One test a minute. Try again shortly.",
-    "blocked": "Notifications are off for CampusPulse in Android's settings.",
     "failed": "That didn't work. Check your connection and try again.",
-    "leadLabel": "Remind me before each class",
-    "leadOff": "Off",
-    "leadMinutes": "{{n}} min",
-    "leadAbout": "A notification {{n}} minutes before each of your classes.",
-    "leadOffAbout": "No reminders before classes.",
     "channel": {
       "reminders": "Class reminders",
       "messages": "Messages",
@@ -1167,11 +1189,8 @@
     "retry": "Try again",
     "notConnected": "Campus Virtual isn't connected",
     "notConnectedAbout": "Connect it to see this activity and hand in from here.",
-    "expired": "Your Campus Virtual access expired",
-    "expiredAbout": "Connect again to see this activity and hand in from here.",
     "needsUpt": "Campus Virtual connects through your UPT account. Link it on Profile first.",
     "connect": "Connect Campus Virtual",
-    "connectAgain": "Connect again",
     "goToProfile": "Go to Profile",
     "restricted": "Not available to you yet",
     "cutoff": "Cut-off: nothing is accepted after it",
@@ -1616,15 +1635,15 @@
     },
     "byEmail": "Campus Virtual also emails the posts.",
     "teachersOnly": "Only the teaching staff post here.",
-    "needDiscussions_one": "Start {{count}} discussion",
-    "needDiscussions_few": "Start {{count}} discussions",
-    "needDiscussions_other": "Start {{count}} discussions",
-    "needReplies_one": "Write {{count}} reply",
-    "needReplies_few": "Write {{count}} replies",
-    "needReplies_other": "Write {{count}} replies",
-    "needPosts_one": "Post once",
-    "needPosts_few": "Post {{count}} times",
-    "needPosts_other": "Post {{count}} times",
+    "needDiscussions_one": "start {{count}} discussion",
+    "needDiscussions_few": "start {{count}} discussions",
+    "needDiscussions_other": "start {{count}} discussions",
+    "needReplies_one": "write {{count}} reply",
+    "needReplies_few": "write {{count}} replies",
+    "needReplies_other": "write {{count}} replies",
+    "needPosts_one": "post once",
+    "needPosts_few": "post {{count}} times",
+    "needPosts_other": "post {{count}} times",
     "qanda": "Questions and answers: you see the others' replies after you post.",
     "closed": "You can't post here now.",
     "newDiscussion": "New discussion",
@@ -1711,7 +1730,8 @@
     "landedBefore": "Your first try was posted after all, as you wrote it then. Your text is still here: post it only if you want to add it.",
     "formattedTitle": "This post has formatting",
     "formattedBody": "The phone can't edit bold text, links, lists or pictures yet, and would lose them. On Campus Virtual you can edit the post and keep them.",
-    "tooMany": "Not sent: too many at once. Try again after {{time}}."
+    "tooMany": "Not sent: too many at once. Try again after {{time}}.",
+    "toComplete": "To complete it on Campus Virtual:"
   },
   "news": {
     "title": "Announcements",
@@ -2243,7 +2263,8 @@
       "limit": "You have as many reminders as CampusPulse keeps. Turn one off first."
     },
     "failed": "Couldn't change the reminder. Try again.",
-    "here": "A notification on this phone"
+    "here": "A notification on this phone",
+    "accessEnds": "Your Campus Virtual access ends on {{date}}, before this opens. Connect again before then, or this reminder can't come."
   },
   "choice": {
     "loading": "Loading the sign-up…",
@@ -2383,7 +2404,8 @@
     "notSentKept": "These answers weren't sent. Check them and send again.",
     "end": "That was the last question for you.",
     "endAbout": "Your answers are saved, but not sent yet.",
-    "endChanged": "There are questions for you on the last page now, so nothing was sent."
+    "endChanged": "There are questions for you on the last page now, so nothing was sent.",
+    "savedNotLoaded": "This page is saved, but the other one couldn't be loaded. Try again."
   },
   "questionnaire": {
     "loading": "Loading the questionnaire…",
@@ -2481,7 +2503,8 @@
     "notHere": "This session can't be marked from CampusPulse: it may be closed, or limited to the campus network (CampusPulse marks from its own server). Mark it on Campus Virtual from the campus network.",
     "unsure": "Campus Virtual didn't answer, so we can't tell whether it was recorded. Look at the sessions again.",
     "lookAgain": "Look again",
-    "status": "Status"
+    "status": "Status",
+    "recorded": "It's recorded on Campus Virtual, but the sessions couldn't be read again. Look at them again."
   },
   "database": {
     "loading": "Loading the database…",
@@ -2535,6 +2558,12 @@
       "earlier": "The entry you added before has arrived after all. This one wasn't added: add it only if you want both.",
       "unknown": "Campus Virtual didn't answer, so we can't tell yet whether the entry was added. What you wrote is still here. If you add it again, we look first and don't add it twice."
     }
+  },
+  "crashed": {
+    "title": "Something went wrong here",
+    "body": "Start again. What you haven't sent stays on this phone.",
+    "bodyAnew": "It happened again. Start again to load everything anew: until you're online, what was saved for offline won't be here. What you haven't sent stays on this phone.",
+    "again": "Start again"
   },
   "saved": {
     "offline": "You're offline. What you see is from {{when}}.",

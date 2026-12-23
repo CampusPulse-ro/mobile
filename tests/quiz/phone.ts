@@ -11,6 +11,7 @@ export const appState = (state: 'active' | 'background') => {
 }
 
 mock.module('react-native', () => ({
+  Linking: {},
   AppState: {
     currentState: 'active',
     addEventListener: (_: string, listener: Listener) => {
@@ -30,6 +31,7 @@ mock.module('@react-native-async-storage/async-storage', () => ({
 }))
 mock.module('@/api/client', () => import('@/api/http'))
 mock.module('@/api/queryClient', () => ({
+  showStored: async () => undefined,
   queryClient: { invalidateQueries: async () => undefined, setQueryData: () => undefined },
 }))
 mock.module('@/quiz/api', () => ({

@@ -548,6 +548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/semesters/{semesterId}/subjects-answered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AnswerStudentSubjects"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/subjects": {
         parameters: {
             query?: never;
@@ -1938,6 +1954,8 @@ export interface components {
         CampusVirtualAnnouncements: {
             items: components["schemas"]["CampusVirtualAnnouncement"][];
             courses: components["schemas"]["CampusVirtualAnnouncementCourse"][];
+            /** Format: date-time */
+            asOf: string;
         };
         CampusVirtualAssignment: {
             /** Format: int64 */
@@ -3341,6 +3359,8 @@ export interface components {
         };
         CampusVirtualSignups: {
             items: components["schemas"]["CampusVirtualSignup"][];
+            /** Format: date-time */
+            asOf: string;
         };
         CampusVirtualSlot: {
             day: components["schemas"]["DayOfWeek"];
@@ -3741,6 +3761,19 @@ export interface components {
         NextQuizPageRequest: {
             answers?: null | components["schemas"]["CampusVirtualQuizAnswer"][];
         };
+        NextSemesterResponse: {
+            /** Format: uuid */
+            semesterId: string;
+            academicYear: string;
+            /** Format: int32 */
+            number: number;
+            /** Format: date */
+            startsOn: string;
+            studyGroup: null | components["schemas"]["StudyGroupResponse"];
+            pickGroupAgain: boolean;
+            suggestedGroup: null | components["schemas"]["StudyGroupResponse"];
+            chooseSubjects: boolean;
+        };
         NonTeachingDayResponse: {
             /** Format: date */
             date: string;
@@ -4049,6 +4082,12 @@ export interface components {
             studyGroup: null | components["schemas"]["StudyGroupResponse"];
             noLongerOffered: boolean;
             fromAnotherSemester: boolean;
+            suggestedGroup?: null | components["schemas"]["StudyGroupResponse"];
+            /** @default false */
+            chooseSubjects: boolean;
+            /** Format: uuid */
+            semesterId?: null | string;
+            nextSemester?: null | components["schemas"]["NextSemesterResponse"];
         };
         StudentSubjectResponse: {
             /** Format: uuid */
@@ -4060,6 +4099,8 @@ export interface components {
             /** Format: uuid */
             offeredSlotId: null | string;
             noLongerOffered: boolean;
+            /** @default false */
+            fromAnotherSemester: boolean;
         };
         StudyGroupResponse: {
             /** Format: uuid */
@@ -4101,6 +4142,12 @@ export interface components {
             studyGroup: null | components["schemas"]["StudyGroupResponse"];
             occurrences: components["schemas"]["OccurrenceResponse"][];
             notes: components["schemas"]["TimetableNoteResponse"][];
+            /** @default false */
+            pickGroupAgain: boolean;
+            /** @default false */
+            chooseSubjects: boolean;
+            /** Format: uuid */
+            semesterId?: null | string;
         };
         TokenResponse: {
             accessToken: string;
@@ -7380,7 +7427,9 @@ export interface operations {
     };
     GetProgrammes: {
         parameters: {
-            query?: never;
+            query?: {
+                semesterId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7402,6 +7451,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
             /** @description Unauthorized */
             401: {
@@ -7731,6 +7789,71 @@ export interface operations {
             };
             /** @description Payload Too Large */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AnswerStudentSubjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                semesterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11506,6 +11629,7 @@ export interface operations {
         parameters: {
             query?: {
                 course?: number;
+                fresh?: boolean;
             };
             header?: never;
             path?: never;
@@ -12057,6 +12181,7 @@ export interface operations {
         parameters: {
             query?: {
                 course?: number;
+                fresh?: boolean;
             };
             header?: never;
             path?: never;

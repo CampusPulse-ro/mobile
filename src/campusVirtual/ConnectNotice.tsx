@@ -12,25 +12,24 @@ import { useCampusVirtual } from './useCampusVirtual'
 /**
  * What a tab made of Campus Virtual shows while the student isn't connected to it: the UPT account
  * to add, or the connection to make (`about` says what it brings). `notice` is null when there is
- * nothing to do; `sheet` goes at the end of the screen.
+ * nothing to do, and when the access has ended: then what was saved shows, under its own line
+ * (`AccessEnded`). `sheet` goes at the end of the screen.
  */
 export function useConnectNotice(about: string): { notice: ReactNode | null; sheet: ReactNode } {
   const { t } = useTranslation()
   const me = useMe()
   const campusVirtual = useCampusVirtual()
-  const state = campusVirtual.state.status
-  const expired = state === 'expired'
   const notice =
     me.data && me.data.uptLinked !== true ? (
       <UptNudge />
-    ) : state === 'disconnected' || expired ? (
+    ) : campusVirtual.state.status === 'disconnected' ? (
       <Banner
-        tone={expired ? 'warning' : 'info'}
-        icon={expired ? 'cloudOff' : 'linkOff'}
-        title={expired ? t('activity.expired') : t('activity.notConnected')}
+        tone="info"
+        icon="linkOff"
+        title={t('activity.notConnected')}
         action={
           <Button
-            label={expired ? t('activity.connectAgain') : t('activity.connect')}
+            label={t('activity.connect')}
             variant="text"
             onPress={() => void campusVirtual.connect()}
           />

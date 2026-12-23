@@ -92,7 +92,10 @@ mock.module('@/auth/session', () => ({
   accessTokenAfterUnauthorized: async () => 'token',
 }))
 mock.module('@/device', () => ({ device }))
-mock.module('@/api/queryClient', () => ({ queryClient: new QueryClient() }))
+mock.module('@/api/queryClient', () => ({
+  queryClient: new QueryClient(),
+  showStored: async () => undefined,
+}))
 mock.module('@/api/client', async () => ({
   ...(await import('@/api/http')),
   api: server.api,

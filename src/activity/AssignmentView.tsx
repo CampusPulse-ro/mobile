@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
-import { Banner } from '@/components/Banner'
-import { Button } from '@/components/Button'
+import { AccessEnded } from '@/campusVirtual/AccessEnded'
+import { LoadFailed } from '@/components/LoadFailed'
 import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Waiting } from '@/components/Waiting'
@@ -29,7 +29,7 @@ export function AssignmentView({
   now: number
 }) {
   const { t } = useTranslation()
-  const { assignment, assignments, ref, connected } = info
+  const { assignment, assignments, ref, connected, ended } = info
   const detail = assignment.data
 
   if (detail) {
@@ -44,26 +44,13 @@ export function AssignmentView({
       </View>
     )
   }
+  if (ended) return <AccessEnded savedAt={null} />
   if (!connected) return null
   // In the list but not found there (hidden, or the list is old): Campus Virtual shows it.
   if (assignments.data && !ref) return <CvOnlyCard modName="assign" cvUrl={cvUrl} />
   const failed = assignments.isError || assignment.isError
   if (failed) {
-    return (
-      <Banner
-        tone="error"
-        title={t('activity.loadFailed')}
-        action={
-          <Button
-            label={t('activity.retry')}
-            variant="text"
-            onPress={() => void (ref ? assignment.refetch() : assignments.refetch())}
-          />
-        }
-      >
-        {t('activity.loadFailedAbout')}
-      </Banner>
-    )
+    return <LoadFailed onRetry={() => void (ref ? assignment.refetch() : assignments.refetch())} />
   }
   return (
     <Waiting label={t('activity.loading')} style={styles.view}>

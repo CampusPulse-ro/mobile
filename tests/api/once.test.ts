@@ -1,7 +1,7 @@
 /** Sending something that must never be there twice. */
 import { beforeEach, expect, test } from 'bun:test'
 
-import { ApiError } from '../../src/api/http'
+import { ApiError, fateOf } from '../../src/api/http'
 import { byCount, forgetSends, leftUntold, recallSend, sendOnce } from '../../src/api/once'
 import { pass, resetTime } from '../clock'
 
@@ -82,4 +82,52 @@ test('a refusal is a refusal', async () => {
     throw new ApiError(422, { type: 'campus-virtual-write-refused' })
   }
   expect(await send(refuse)).toBe('refused: campus-virtual-write-refused')
+})
+
+test("refused, and an earlier try of the same request isn't there either: its reason counts", async () => {
+  const refuse = () => {
+    throw new ApiError(409, { type: 'campus-virtual-not-allowed', mayBeWritten: true })
+  }
+  expect(await send(refuse)).toBe('refused: campus-virtual-not-allowed')
+})
+
+test('refused, because the try before it is there', async () => {
+  const refuse = () => {
+    there++
+    throw new ApiError(409, { type: 'campus-virtual-not-allowed', mayBeWritten: true })
+  }
+  expect(await send(refuse)).toBe('done')
+})
+
+/** The table in the API's README. */
+const LIMIT = 'https://tools.ietf.org/html/rfc9110#section-15.6.5'
+const TABLE: [string, number, unknown, 'made' | 'unknown' | 'not'][] = [
+  ['made, only not read again', 502, { type: 'campus-virtual-written' }, 'made'],
+  ['Campus Virtual not reached', 502, { type: 'campus-virtual-unavailable' }, 'not'],
+  [
+    'Campus Virtual without an answer to the write',
+    502,
+    { type: 'campus-virtual-unavailable', mayBeWritten: true },
+    'unknown',
+  ],
+  ["Campus Virtual's own error", 502, { type: 'campus-virtual-error' }, 'not'],
+  ["the API's time limit", 504, { type: LIMIT }, 'not'],
+  ["a gateway's", 504, '<html>', 'unknown'],
+  ["a gateway's, without a body", 502, null, 'unknown'],
+  ['the API failed', 500, { type: LIMIT.replace('6.5', '6.1') }, 'unknown'],
+  ['a refusal', 422, { type: 'campus-virtual-write-refused' }, 'not'],
+  [
+    'a refusal after an earlier try',
+    409,
+    { type: 'campus-virtual-not-allowed', mayBeWritten: true },
+    'unknown',
+  ],
+]
+for (const [what, status, body, fate] of TABLE)
+  test(`${what}: ${fate}`, () => {
+    expect(fateOf(new ApiError(status, body))).toBe(fate)
+  })
+
+test('no answer at all', () => {
+  expect(fateOf(new TypeError('Network request failed'))).toBe('unknown')
 })

@@ -61,6 +61,11 @@ export default function NewDiscussionScreen() {
       { groupId, landed: (draft) => justStarted(cmid, draft, started) },
     )
     if (!made) return
+    if (made === 'unread') {
+      snackbar(t('assign.written'))
+      if (navigation.isFocused()) router.back()
+      return
+    }
     const params = { id: String(made.id), name: made.name }
     if (navigation.isFocused()) {
       snackbar(t('forum.started'))

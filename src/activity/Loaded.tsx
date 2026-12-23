@@ -1,10 +1,8 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
-import { Banner } from '@/components/Banner'
-import { Button } from '@/components/Button'
+import { LoadFailed } from '@/components/LoadFailed'
 import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Waiting } from '@/components/Waiting'
@@ -27,7 +25,6 @@ export function Loaded<T>({
   label: string
   children: (data: T) => ReactNode
 }) {
-  const { t } = useTranslation()
   if (query.data !== undefined)
     return (
       <View style={styles.view}>
@@ -35,24 +32,13 @@ export function Loaded<T>({
         {children(query.data)}
       </View>
     )
-  if (query.isError)
-    return (
-      <Banner
-        tone="error"
-        title={t('activity.loadFailed')}
-        action={
-          <Button label={t('activity.retry')} variant="text" onPress={() => void query.refetch()} />
-        }
-      >
-        {t('activity.loadFailedAbout')}
-      </Banner>
-    )
-  return enabled ? (
-    <Waiting label={label} style={styles.view}>
+  if (query.isError) return <LoadFailed onRetry={() => void query.refetch()} />
+  return (
+    <Waiting label={label} style={styles.view} enabled={enabled}>
       <Skeleton style={styles.line} />
       <Skeleton style={styles.card} />
     </Waiting>
-  ) : null
+  )
 }
 
 const styles = StyleSheet.create({

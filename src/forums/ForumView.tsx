@@ -3,12 +3,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
-import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { Icon } from '@/components/Icon'
 import { List, ListItem } from '@/components/List'
 import { PersonMark } from '@/components/PersonMark'
+import { LoadFailed } from '@/components/LoadFailed'
 import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
@@ -41,21 +41,12 @@ export function ForumView({ cmid, enabled, now }: { cmid: number; enabled: boole
     ? discussions.filter((d) => plain(`${d.name} ${d.authorName}`).includes(q))
     : discussions
 
-  const retry = (what: 'forum' | 'pages') => (
-    <Button
-      label={t('activity.retry')}
-      variant="text"
-      onPress={() => void (what === 'forum' ? forum.refetch() : pages.refetch())}
-    />
-  )
   if (!forum.data)
     return forum.isError ? (
-      <Banner tone="error" title={t('activity.loadFailed')} action={retry('forum')}>
-        {t('activity.loadFailedAbout')}
-      </Banner>
-    ) : enabled ? (
-      <Rows label={t('forum.loading')} />
-    ) : null
+      <LoadFailed onRetry={() => void forum.refetch()} />
+    ) : (
+      <Rows label={t('forum.loading')} enabled={enabled} />
+    )
 
   return (
     <View style={styles.view}>
@@ -71,11 +62,7 @@ export function ForumView({ cmid, enabled, now }: { cmid: number; enabled: boole
         />
       ) : null}
       <SavedNotice query={pages} />
-      {pages.isError && !pages.data ? (
-        <Banner tone="error" action={retry('pages')}>
-          {t('activity.loadFailed')}
-        </Banner>
-      ) : null}
+      {pages.isError && !pages.data ? <LoadFailed onRetry={() => void pages.refetch()} /> : null}
       {discussions.length > 5 ? (
         <TextField
           label={t('forum.search')}
@@ -124,7 +111,7 @@ function Rules({ forum }: { forum: Forum }) {
     : ''
   const rules = [
     forum.kind === 'news' ? t('forum.teachersOnly') : null,
-    need || null,
+    need ? `${t('forum.toComplete')} ${need}` : null,
     forum.kind === 'qAndA' ? t('forum.qanda') : null,
     forum.kind !== 'news' && !forum.canStartDiscussion && !forum.canReply
       ? t('forum.closed')
@@ -229,9 +216,19 @@ function DiscussionList({ discussions, now }: { discussions: DiscussionSummary[]
 }
 
 /** Rows on their way (the first load only). */
-export function Rows({ label, count = 4 }: { label: string; count?: number }) {
+export function Rows({
+  label,
+  count = 4,
+  own,
+  enabled,
+}: {
+  label: string
+  count?: number
+  own?: boolean
+  enabled?: boolean
+}) {
   return (
-    <Waiting label={label} style={styles.rows}>
+    <Waiting label={label} style={styles.rows} own={own} enabled={enabled}>
       {Array.from({ length: count }, (_, i) => (
         <Skeleton key={i} style={styles.row} />
       ))}

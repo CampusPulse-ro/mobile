@@ -10,6 +10,7 @@ import { Dialog } from '@/components/Dialog'
 import { List, ListItem, SectionTitle } from '@/components/List'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
+import { useDateTimeFormat } from '@/i18n/format'
 import { color, radius, space, type } from '@/theme'
 
 /**
@@ -24,18 +25,10 @@ export function CampusVirtualSection({
   campusVirtual: ReturnType<typeof useCampusVirtual>
 }) {
   const { t } = useTranslation()
+  const format = useDateTimeFormat()
   const [confirming, setConfirming] = useState(false)
   const { state, connect, disconnect, disconnectProblem, retry, problem, clearProblem } =
     campusVirtual
-
-  const disconnectButton = (
-    <Button
-      label={t('campusVirtual.disconnect')}
-      variant="text"
-      size="sm"
-      onPress={() => setConfirming(true)}
-    />
-  )
 
   let body
   if (state.status === 'loading') {
@@ -63,31 +56,57 @@ export function CampusVirtualSection({
     )
   } else if (state.status === 'connected') {
     body = (
-      <List>
-        <ListItem
-          icon="cloudDone"
-          headline={
-            state.fullname
-              ? t('campusVirtual.connectedAs', { name: state.fullname })
-              : t('campusVirtual.connected')
-          }
-          supporting={t('campusVirtual.server.saved')}
-          trailing={disconnectButton}
-        />
-      </List>
+      <View style={styles.stack}>
+        <List>
+          <ListItem
+            icon="cloudDone"
+            headline={
+              state.fullname
+                ? t('campusVirtual.connectedAs', { name: state.fullname })
+                : t('campusVirtual.connected')
+            }
+            supporting={[
+              state.until === null
+                ? null
+                : `${t('campusVirtual.until', { date: format.date(state.until) })}. ${t('campusVirtual.untilWhy')}`,
+              t('campusVirtual.server.saved'),
+            ]
+              .filter(Boolean)
+              .join('\n')}
+          />
+        </List>
+        <View style={styles.start}>
+          <Button
+            label={t('campusVirtual.disconnect')}
+            variant="text"
+            size="sm"
+            onPress={() => setConfirming(true)}
+          />
+        </View>
+      </View>
     )
   } else if (state.status === 'expired') {
     body = (
-      <List>
-        <ListItem
-          icon="cloudOff"
-          headline={t('campusVirtual.title')}
-          supporting={t('campusVirtual.expired')}
-          trailing={
-            <Button label={t('campusVirtual.reconnect')} size="sm" onPress={() => void connect()} />
-          }
-        />
-      </List>
+      <View style={styles.stack}>
+        <List>
+          <ListItem
+            icon="cloudOff"
+            headline={
+              state.at === null
+                ? t('campusVirtual.notice.ended')
+                : t('campusVirtual.notice.endedOn', { date: format.date(state.at) })
+            }
+            supporting={t('campusVirtual.expiredBody')}
+          />
+        </List>
+        <View style={styles.start}>
+          <Button
+            label={t('campusVirtual.notice.reconnect')}
+            icon="link"
+            onPress={() => void connect()}
+          />
+        </View>
+      </View>
     )
   } else {
     body = (

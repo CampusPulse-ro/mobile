@@ -13,6 +13,7 @@ import { zipSync } from 'fflate'
 import { PDFDocument, rgb } from 'pdf-lib/dist/pdf-lib.esm.js'
 
 import { extensionOf } from '../checks'
+import { missingIn, printable, without, wrap } from './textLayout'
 import { decodeText } from '@/files/text'
 
 export type Conversion = 'textToPdf' | 'imagesToPdf' | 'pdfsToPdf' | 'zip' | 'shrink'
@@ -49,14 +50,21 @@ async function fontBytes(mono: boolean): Promise<Uint8Array> {
   return new File(asset.localUri ?? asset.uri).bytes()
 }
 
-/** Text without what a PDF font can't draw: control characters (tabs become four spaces). */
-function printable(line: string): string {
-  // eslint-disable-next-line no-control-regex -- removing control characters is the point
-  return line.replace(/\t/g, '    ').replace(/[\u0000-\u001f\u007f]/g, '')
+/** The font can't draw some of the text's characters: the student decides, nothing is dropped unseen. */
+export class SymbolsMissing extends Error {
+  readonly symbols: string[]
+  constructor(symbols: string[]) {
+    super('characters without a glyph')
+    this.name = 'SymbolsMissing'
+    this.symbols = symbols
+  }
 }
 
-/** Text or code as a PDF: code in mono, prose wrapped at words; pages as it needs. */
-async function textToPdf(uri: string, name: string): Promise<Uint8Array> {
+/**
+ * Text or code as a PDF: code in mono, prose wrapped at words; pages as it needs. Characters the
+ * font can't draw stop it (`SymbolsMissing`), unless they are to be left out (`dropSymbols`).
+ */
+async function textToPdf(uri: string, name: string, dropSymbols: boolean): Promise<Uint8Array> {
   const mono = !PROSE.has(extensionOf(name))
   const doc = await PDFDocument.create()
   doc.registerFontkit(fontkit)
@@ -64,43 +72,14 @@ async function textToPdf(uri: string, name: string): Promise<Uint8Array> {
   const size = mono ? 9.5 : 11
   const leading = size * 1.45
   const width = A4[0] - 2 * MARGIN
-  // Missing glyphs (emoji, scripts the font lacks) are dropped rather than failing the whole file.
   const glyphs = new Set(font.getCharacterSet())
-  const safe = (text: string) =>
-    [...text].filter((char) => char === ' ' || glyphs.has(char.codePointAt(0) ?? 0)).join('')
-  const wrap = (line: string): string[] => {
-    const out: string[] = []
-    if (mono) {
-      let rest = line
-      while (font.widthOfTextAtSize(rest, size) > width) {
-        let cut = Math.max(
-          1,
-          Math.floor((rest.length * width) / font.widthOfTextAtSize(rest, size)),
-        )
-        while (cut > 1 && font.widthOfTextAtSize(rest.slice(0, cut), size) > width) cut--
-        out.push(rest.slice(0, cut))
-        rest = rest.slice(cut)
-      }
-      out.push(rest)
-      return out
-    }
-    let current = ''
-    for (const word of line.split(/(\s+)/)) {
-      const next = current + word
-      if (current && font.widthOfTextAtSize(next.trimEnd(), size) > width) {
-        out.push(current.trimEnd())
-        current = word.trimStart()
-      } else current = next
-    }
-    out.push(current)
-    return out
-  }
-
-  const text = decodeText(await new File(uri).bytes(), null).text
-  const lines = text
-    .replace(/\r\n?/g, '\n')
+  const text = printable(decodeText(await new File(uri).bytes(), null).text)
+  const missing = missingIn(text, glyphs)
+  if (missing.length > 0 && !dropSymbols) throw new SymbolsMissing(missing)
+  const measure = (part: string) => font.widthOfTextAtSize(part, size)
+  const lines = without(text, glyphs)
     .split('\n')
-    .flatMap((line) => wrap(safe(printable(line))))
+    .flatMap((line) => wrap(line, width, measure, { prose: !mono }))
   let page = doc.addPage(A4)
   let y = A4[1] - MARGIN - size
   for (const [i, line] of lines.entries()) {
@@ -193,12 +172,13 @@ export async function convert(
   zipName: string,
   /** What a converted file was made from (to make it again, smaller). */
   sources?: { uri: string; name: string }[],
+  { dropSymbols = false }: { dropSymbols?: boolean } = {},
 ): Promise<{ name: string; mimeType: string }> {
   const first = files[0]
   const pdf = `${baseName(first.name)}.pdf`
   switch (kind) {
     case 'textToPdf':
-      target.write(await textToPdf(first.uri, first.name))
+      target.write(await textToPdf(first.uri, first.name, dropSymbols))
       return { name: pdf, mimeType: 'application/pdf' }
     case 'imagesToPdf':
       target.write(await imagesToPdf(files.map((f) => f.uri)))

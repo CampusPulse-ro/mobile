@@ -70,23 +70,36 @@ export function DayCard({
   const press = usePress()
 
   const amount = (minutes: number, unit: Unit) => {
-    if (minutes < 100) return { big: minutes, unit: t(`today.card.units.${unit}`) }
+    if (minutes < 100)
+      return { big: minutes, unit: t(`today.card.units.${unit}`, { count: minutes }) }
     const rest = minutes % 60
     return {
       big: Math.floor(minutes / 60),
+      hours: true,
       unit: rest
         ? t(`today.card.units.${unit}Hours`, { minutes: rest })
-        : t(`today.card.units.${unit}HoursOnly`),
+        : unit === 'min'
+          ? null
+          : t(`today.card.units.${unit}HoursOnly`),
     }
   }
   const number = (minutes: number, unit: Unit) => {
     const value = amount(minutes, unit)
     return (
       <View style={styles.number}>
-        <NumberRoll value={value.big} style={{ ...styles.big, color: look.onBadge }} />
-        <Text style={[styles.unit, { color: look.onBadge }]} maxFontSizeMultiplier={1}>
-          {value.unit}
-        </Text>
+        <View style={styles.bigLine}>
+          <NumberRoll value={value.big} style={{ ...styles.big, color: look.onBadge }} />
+          {value.hours ? (
+            <Text style={[styles.big, { color: look.onBadge }]} maxFontSizeMultiplier={1}>
+              {` ${t('today.card.units.hour')}`}
+            </Text>
+          ) : null}
+        </View>
+        {value.unit ? (
+          <Text style={[styles.unit, { color: look.onBadge }]} maxFontSizeMultiplier={1}>
+            {value.unit}
+          </Text>
+        ) : null}
       </View>
     )
   }
@@ -380,6 +393,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4 },
   number: { alignItems: 'center' },
+  bigLine: { flexDirection: 'row' },
   big: { fontFamily: 'RobotoFlexNarrow-SemiBold', fontSize: 36, lineHeight: 38 },
   unit: { fontFamily: 'RobotoFlexNarrow-Medium', fontSize: 12, lineHeight: 16, marginTop: 2 },
   room: {

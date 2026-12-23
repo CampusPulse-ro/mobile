@@ -5,8 +5,8 @@ import { StyleSheet, View } from 'react-native'
 import { AnswerCard } from '@/activity/AnswerCard'
 import { moodleText } from '@/activity/html'
 import { Loaded } from '@/activity/Loaded'
-import { ApiError, mayHaveHappened } from '@/api/client'
-import { useOnline } from '@/api/online'
+import { ApiError, fateOf } from '@/api/client'
+import { useCanSend } from '@/campusVirtual/access'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Chip } from '@/components/Chip'
@@ -264,13 +264,13 @@ function SessionCard({
   const { t } = useTranslation()
   const format = useDateTimeFormat()
   const snackbar = useSnackbar()
-  const online = useOnline()
+  const online = useCanSend()
   const [statusId, setStatusId] = useState<number | null>(null)
   const [password, setPassword] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   /** The session as it was when a mark got no answer: looked at again, it's another one. */
-  const [unanswered, setUnanswered] = useState<Session | null>(null)
-  const unsure = unanswered === session
+  const [unanswered, setUnanswered] = useState<{ session: Session; made: boolean } | null>(null)
+  const unsure = unanswered?.session === session
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const { marking } = session
@@ -305,8 +305,9 @@ function SessionCard({
       snackbar(t('attendance.marked', { status: status.name }))
       onChange(next)
     } catch (error) {
-      haptic('reject')
-      if (mayHaveHappened(error)) setUnanswered(session)
+      const fate = fateOf(error)
+      haptic(fate === 'made' ? 'success' : 'reject')
+      if (fate !== 'not') setUnanswered({ session, made: fate === 'made' })
       else {
         const known = error instanceof ApiError ? error : null
         const body = (known?.body ?? {}) as {
@@ -393,7 +394,7 @@ function SessionCard({
           tone="warning"
           action={<Button label={t('attendance.lookAgain')} variant="text" onPress={onLookAgain} />}
         >
-          {t('attendance.unsure')}
+          {t(unanswered.made ? 'attendance.recorded' : 'attendance.unsure')}
         </Banner>
       ) : null}
       {!marking && !session.status ? (

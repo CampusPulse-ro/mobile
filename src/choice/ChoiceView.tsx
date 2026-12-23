@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 
 import { ApiError } from '@/api/client'
-import { useOnline } from '@/api/online'
+import { useCanSend } from '@/campusVirtual/access'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
@@ -61,7 +62,7 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
   const shown = useIsFocused()
   const snackbar = useSnackbar()
   const format = useDateTimeFormat()
-  const online = useOnline()
+  const online = useCanSend()
   const query = useChoice(cmid, { enabled, shown })
   const choice = query.data
   const opensAt = choice?.opensAt ? Date.parse(choice.opensAt) : null
@@ -78,7 +79,8 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
   })
   const [busy, setBusy] = useState(false)
   /** Something was sent and nobody could say yet whether it was saved. */
-  const [looking, setLooking] = useState(false)
+  /** The answer couldn't be read after it was sent: it may be saved, or it is. */
+  const [looking, setLooking] = useState<'unknown' | 'made' | null>(null)
   const [trouble, setTrouble] = useState<{ text: string; wanted: number[] } | null>(null)
 
   // At the opening second, read it again: the options become choosable.
@@ -93,22 +95,14 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
 
   if (!choice)
     return query.isError ? (
-      <Banner
-        tone="error"
-        title={t('activity.loadFailed')}
-        action={
-          <Button label={t('activity.retry')} variant="text" onPress={() => void refetch()} />
-        }
-      >
-        {t('activity.loadFailedAbout')}
-      </Banner>
-    ) : enabled ? (
-      <Waiting label={t('choice.loading')} style={styles.view}>
+      <LoadFailed onRetry={() => void refetch()} />
+    ) : (
+      <Waiting label={t('choice.loading')} style={styles.view} enabled={enabled}>
         <Skeleton style={styles.skLine} />
         <Skeleton style={styles.skRow} />
         <Skeleton style={styles.skRow} />
       </Waiting>
-    ) : null
+    )
 
   const group = choice.kind === 'group'
   const multiple = !group && choice.allowMultiple === true
@@ -151,12 +145,12 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
   }
 
   /** Looks until Campus Virtual says whether it was saved; it says so even after they left. */
-  const look = async (wanted: number[]) => {
-    setLooking(true)
+  const look = async (wanted: number[], made: boolean) => {
+    setLooking(made ? 'made' : 'unknown')
     const done = await lookAgain(cmid, wanted)
-    setLooking(false)
+    setLooking(null)
     if (done) saved()
-    else if (done === false) {
+    else if (done === false && !made) {
       haptic('reject')
       setTrouble({ text: t('choice.failed'), wanted })
     }
@@ -172,7 +166,7 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
       saved()
     } catch (error) {
       const known = error instanceof ApiError ? error : null
-      if (error instanceof Unsure) void look(wanted)
+      if (error instanceof Unsure) void look(wanted, error.made)
       else if (known?.type === 'campus-virtual-choice-full') {
         haptic('reject')
         setTrouble({ text: t('choice.lost', { option: ask.option }), wanted })
@@ -201,11 +195,16 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
     setAsking(false)
   }
 
-  // Once saved it can't be changed: a second, plainer question.
-  const twice = ask.what === 'answer' && final
+  // Once saved it can't be changed, or Campus Virtual doesn't say that it can: a second, plainer
+  // question.
+  const twice = ask.what === 'answer' && choice.allowUpdate !== true
   const [title, about, go] =
     ask.step === 2
-      ? [t('choice.sure'), t('choice.final'), t(group ? 'choice.joinShort' : 'choice.saveShort')]
+      ? [
+          t('choice.sure'),
+          t(final ? 'choice.final' : 'choice.maybeFinal'),
+          t(group ? 'choice.joinShort' : 'choice.saveShort'),
+        ]
       : ask.what === 'withdraw'
         ? group
           ? [
@@ -216,13 +215,7 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
           : [t('choice.removeTitle'), t('choice.withdrawBody'), t('choice.remove')]
         : [
             t(group ? 'choice.joinTitle' : 'choice.saveTitle', { option: ask.option }),
-            [
-              t(group ? 'choice.joinBody' : 'choice.answerBody', { name: choice.name }),
-              // Campus Virtual doesn't say whether it can be changed after.
-              choice.allowUpdate === null ? t('choice.maybeFinal') : null,
-            ]
-              .filter(Boolean)
-              .join(' '),
+            t(group ? 'choice.joinBody' : 'choice.answerBody', { name: choice.name }),
             twice ? t('choice.continue') : t(group ? 'choice.joinShort' : 'choice.saveShort'),
           ]
 
@@ -235,12 +228,15 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
             cmid={cmid}
             kind="signupOpens"
             watched={choice.watched}
+            opensAt={opensAt}
             onOpen={() => void refetch()}
           />
         </View>
       ) : null}
       {looking ? (
-        <Banner tone="warning">{t('choice.looking')}</Banner>
+        <Banner tone="warning">
+          {t(looking === 'made' ? 'assign.written' : 'choice.looking')}
+        </Banner>
       ) : query.isError || !online ? (
         // Not "Live" when the last read failed: what shows is the copy from before.
         <SavedNotice query={query} />
@@ -311,7 +307,7 @@ export function ChoiceView({ cmid, enabled }: { cmid: number; enabled: boolean }
           }
           icon={group ? 'howToReg' : 'howToVote'}
           size="lg"
-          disabled={!changed || busy || !online || looking}
+          disabled={!changed || busy || !online || looking !== null}
           onPress={() => askFor('answer')}
         />
       ) : null}

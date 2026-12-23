@@ -4,9 +4,9 @@ import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { moodleText } from '@/activity/html'
-import { ApiError, campusVirtualRefused, problemType } from '@/api/client'
+import { ApiError, campusVirtualRefused, fateOf, problemType } from '@/api/client'
 import { leftUntold, sendOnce, type Look } from '@/api/once'
-import { useOnline } from '@/api/online'
+import { useCanSend } from '@/campusVirtual/access'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
@@ -138,7 +138,7 @@ function PageForm<P extends AnswerPage, D>({
 }) {
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
-  const online = useOnline()
+  const online = useCanSend()
   const bar = useAppBarScroll()
   // Sent before without having arrived: the page starts from those answers.
   const kept = useKept<P, D>(kind.key)
@@ -252,7 +252,9 @@ function PageForm<P extends AnswerPage, D>({
       if (unsent) dropAnswers(kind.key)
       onPage(next)
     } catch (error) {
-      refused(error, direction)
+      // Saved, but the page it moves to couldn't be read: the same move again does no harm.
+      if (fateOf(error) === 'made') fail(t('forms.savedNotLoaded'))
+      else refused(error, direction)
       setBusy(null)
     }
   }

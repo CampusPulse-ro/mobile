@@ -8,9 +8,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { setText, useStage } from '@/activity/assign/staging'
 import { ApiError } from '@/api/client'
-import { useOnline } from '@/api/online'
-import { Banner } from '@/components/Banner'
-import { Button, IconButton } from '@/components/Button'
+import { useCanSend } from '@/campusVirtual/access'
+import { LoadFailed } from '@/components/LoadFailed'
+import { IconButton } from '@/components/Button'
 import { Composer } from '@/components/Composer'
 import { EmptyState } from '@/components/EmptyState'
 import { Icon } from '@/components/Icon'
@@ -111,23 +111,13 @@ export default function ConversationScreen() {
       {gone ? (
         <EmptyState icon="chat" title={t('msg.gone')} />
       ) : problem || (!connected && !status.isPending) ? (
-        <Banner
-          tone="error"
-          title={t('activity.loadFailed')}
-          action={
-            <Button
-              label={t('activity.retry')}
-              variant="text"
-              onPress={() => {
-                if (!connected) void status.refetch()
-                else if (id) void query.refetch()
-                else void person.refetch()
-              }}
-            />
-          }
-        >
-          {t('activity.loadFailedAbout')}
-        </Banner>
+        <LoadFailed
+          onRetry={() => {
+            if (!connected) void status.refetch()
+            else if (id) void query.refetch()
+            else void person.refetch()
+          }}
+        />
       ) : (
         <Waiting label={t('msg.loading')} style={styles.skeletons}>
           {[0, 1, 2, 3, 4].map((i) => (
@@ -185,7 +175,7 @@ function Chat({
   const now = useNow().getTime()
   const contextOf = useContextLine()
   const personLine = usePersonLine()
-  const online = useOnline()
+  const online = useCanSend()
 
   const messages = useMemo(() => messagesOf(query.data), [query.data])
   const key = conversation ? chatKeyOf(conversation) : other ? personChatKey(other.id) : null

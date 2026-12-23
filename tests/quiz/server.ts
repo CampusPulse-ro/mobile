@@ -61,6 +61,9 @@ export let slowAnswers: Partial<Record<Call, number>> = {}
 /** The next answers that get lost after the request was done, and the next requests that never arrive. */
 export let loseAnswers: Partial<Record<Call, number>> = {}
 export let loseRequests: Partial<Record<Call, number>> = {}
+/** The next ones that are done, but whose page can't be read again; and that Campus Virtual never gets. */
+export let unreadable: Partial<Record<Call, number>> = {}
+export let unreached: Partial<Record<Call, number>> = {}
 let slow: Partial<Record<Call, number>> = {}
 let taken: number[] = []
 
@@ -94,6 +97,8 @@ export function openQuiz(settings: Partial<Settings> = {}) {
   slowAnswers = {}
   loseAnswers = {}
   loseRequests = {}
+  unreadable = {}
+  unreached = {}
   slow = {}
   taken = []
   silent = false
@@ -264,6 +269,11 @@ async function call<T>(name: Call, sent: unknown, work: () => T): Promise<T> {
     loseRequests[name] = Math.max(0, (loseRequests[name] ?? 0) - 1)
     throw new TypeError('Network request failed')
   }
+  if ((unreached[name] ?? 0) > 0) {
+    unreached[name]!--
+    entry.got = 'not written'
+    throw new ApiError(502, { type: 'campus-virtual-unavailable' })
+  }
   let answer: T
   try {
     answer = structuredClone(work())
@@ -276,6 +286,11 @@ async function call<T>(name: Call, sent: unknown, work: () => T): Promise<T> {
     loseAnswers[name]!--
     entry.got = 'done, answer lost'
     throw new TypeError('Network request failed')
+  }
+  if ((unreadable[name] ?? 0) > 0) {
+    unreadable[name]!--
+    entry.got = 'done, not read again'
+    throw new ApiError(502, { type: 'campus-virtual-written' })
   }
   entry.got = 'ok'
   if (slowAnswers[name]) await new Promise((resolve) => setTimeout(resolve, slowAnswers[name]))
