@@ -2,7 +2,6 @@ import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -11,6 +10,7 @@ import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { Dialog } from '@/components/Dialog'
+import { KeyboardScroll } from '@/components/KeyboardScroll'
 import { useSnackbar } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { TextField } from '@/components/TextField'
@@ -56,11 +56,9 @@ export default function NewDiscussionScreen() {
   const send = async () => {
     setConfirming(false)
     const started = Date.now()
-    const subject = posting.subject.trim()
     const made = await posting.send<Pick<Discussion, 'id' | 'name'>>(
       (draft) => startDiscussion(cmid, draft),
-      // By its subject, since a list doesn't say which ones are the student's own.
-      { groupId, landed: () => justStarted(cmid, subject, started) },
+      { groupId, landed: (draft) => justStarted(cmid, draft, started) },
     )
     if (!made) return
     const params = { id: String(made.id), name: made.name }
@@ -79,7 +77,7 @@ export default function NewDiscussionScreen() {
   return (
     <View style={styles.screen}>
       <Animated.View style={styles.screen}>
-        <KeyboardAwareScrollView
+        <KeyboardScroll
           onScroll={bar.onScroll}
           scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
@@ -169,7 +167,7 @@ export default function NewDiscussionScreen() {
               ) : null}
             </>
           )}
-        </KeyboardAwareScrollView>
+        </KeyboardScroll>
       </Animated.View>
       <TopAppBar
         title={t('forum.newDiscussion')}

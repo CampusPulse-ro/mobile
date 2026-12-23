@@ -138,16 +138,30 @@ export function useCampusVirtualAssignments({ enabled = true }: { enabled?: bool
   })
 }
 
+/** The list of courses: up to ten minutes old, or read again now (`fresh`; its deadlines always are). */
+const coursesQuery = (fresh: boolean) => ({
+  queryKey: coursesKey,
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    read(async () =>
+      unwrap(await api.GET('/me/campus-virtual/courses', { params: { query: { fresh } }, signal })),
+    ),
+})
+
 /** The student's Campus Virtual courses, by year and semester (their names and codes). */
 export function useCampusVirtualCourses({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
-    queryKey: coursesKey,
-    queryFn: ({ signal }) =>
-      read(async () => unwrap(await api.GET('/me/campus-virtual/courses', { signal }))),
+    ...coursesQuery(false),
     enabled,
     staleTime: 10 * 60_000,
     retry: retryOnce,
   })
+}
+
+/** Pull to refresh: a course they just enrolled in shows at once. */
+export async function refreshCourses() {
+  // One on its way may be answered with the older list.
+  await queryClient.cancelQueries({ queryKey: coursesKey, exact: true })
+  await queryClient.fetchQuery({ ...coursesQuery(true), staleTime: 0, retry: retryOnce })
 }
 
 /** One assignment: its rules, the student's submission, and what the student may do now. */
@@ -177,14 +191,14 @@ function readAssignment(courseId: number, assignmentId: number, signal?: AbortSi
 }
 
 /**
- * The assignment as Campus Virtual has it now (read again when the copy is older than 30 s): what
- * a confirmation is built from, so it describes what is there.
+ * The assignment as Campus Virtual has it now, read again: what a confirmation is built from, so it
+ * describes what is there. A save from another device can be seconds old.
  */
 export function freshAssignment(courseId: number, assignmentId: number) {
   return queryClient.fetchQuery({
     queryKey: assignmentKey(courseId, assignmentId),
     queryFn: ({ signal }) => readAssignment(courseId, assignmentId, signal),
-    staleTime: 30_000,
+    staleTime: 0,
     // Never the copy kept on the phone, which a cold start answers from.
     persister: undefined,
   })
@@ -277,9 +291,6 @@ export async function fileLink(fileId: string): Promise<string> {
   return `${apiBase}${link.url}`
 }
 
-/** A file picked on the phone for a submission. */
-export type PickedFile = { uri: string; name: string; size: number; mimeType: string }
-
 /**
  * The file parts of a form, last and in the order its `files` declares them (the API reads them
  * so). The app's fetch (expo/fetch) sends a part from anything with `bytes()`, named and typed by
@@ -296,31 +307,18 @@ export function appendFiles(
 }
 
 /**
- * Saves the submission (`PUT …/submission`, multipart): the online text when given, the kept
- * files (`keep`, by their file ids) and the new ones, streamed through the API to Campus Virtual.
- * With `keep` or `files`, the submitted files become exactly those; with neither, they stay.
+ * Saves the submission (`PUT …/submission`, multipart): the fields as confirmed
+ * (`activity/assign/request.ts`), then the new files, streamed through the API to Campus Virtual.
  */
 export async function saveSubmission(
   courseId: number,
   assignmentId: number,
-  change: {
-    text?: string
-    acceptStatement?: boolean
-    keep?: string[]
-    files?: PickedFile[]
-  },
+  fields: { [name: string]: string },
+  files: { uri: string; name: string; mimeType: string }[],
 ): Promise<CvAssignmentDetail> {
   const form = new FormData()
-  if (change.text !== undefined) form.append('text', change.text)
-  if (change.acceptStatement) form.append('acceptStatement', 'true')
-  if (change.keep !== undefined || change.files !== undefined) {
-    form.append('keep', JSON.stringify(change.keep ?? []))
-    form.append(
-      'files',
-      JSON.stringify((change.files ?? []).map((f) => ({ name: f.name, bytes: f.size }))),
-    )
-  }
-  appendFiles(form, change.files ?? [])
+  for (const [name, value] of Object.entries(fields)) form.append(name, value)
+  appendFiles(form, files)
   return read(async () =>
     unwrap(
       await api.PUT('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/submission', {
@@ -332,17 +330,22 @@ export async function saveSubmission(
   )
 }
 
-/** Submits for grading: no more changes after this (Moodle's "submit for grading"). */
+/**
+ * Submits for grading: no more changes after this (Moodle's "submit for grading"). `modifiedAt`: the
+ * version the student confirmed on; another one isn't submitted.
+ */
 export async function submitForGrading(
   courseId: number,
   assignmentId: number,
-  acceptStatement: boolean,
+  { acceptStatement, modifiedAt }: { acceptStatement: boolean; modifiedAt: string | null },
 ): Promise<CvAssignmentDetail> {
+  // `confirm`: it can't be taken back, and the student confirmed it twice (required by the API soon).
+  const body = { acceptStatement, modifiedAt, confirm: true }
   return read(async () =>
     unwrap(
       await api.POST(
         '/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/submission/submit-for-grading',
-        { params: { path: { courseId, assignmentId } }, body: { acceptStatement } },
+        { params: { path: { courseId, assignmentId } }, body },
       ),
     ),
   )

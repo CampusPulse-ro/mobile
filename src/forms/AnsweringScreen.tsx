@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
+import { useEffect, useEffectEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -16,25 +17,21 @@ import { haptic } from '@/design/haptics'
 import { color, space } from '@/theme'
 
 import { PagedAnswering, type Answerable, type AnswerPage } from './PagedAnswering'
+import { openAnswers } from './start'
 
 /**
- * The screen that answers a questionnaire or a feedback: reads its first page (never a stored
- * copy: it's being answered), then `PagedAnswering`. One with a question CampusPulse can't show is
+ * The screen that answers a questionnaire or a feedback: reads its page (never a stored copy: it's
+ * being answered), then `PagedAnswering`. One with a question CampusPulse can't show is
  * answered on Campus Virtual, and it says so.
  */
 export function AnsweringScreen<P extends AnswerPage, D>({
-  id,
   title,
   cvUrl,
-  read,
   kind,
   onLeft,
 }: {
-  /** What is answered, for the query's key. */
-  id: string
   title: string
   cvUrl: string
-  read: (signal: AbortSignal) => Promise<P>
   kind: Answerable<P, D>
   /** Closed, with or without having sent it: the activity may have changed. */
   onLeft: () => void
@@ -44,29 +41,37 @@ export function AnsweringScreen<P extends AnswerPage, D>({
   const insets = useSafeAreaInsets()
   const snackbar = useSnackbar()
   const start = useQuery({
-    queryKey: ['answering', id],
+    queryKey: ['answering', kind.key],
     gcTime: 0,
     staleTime: Infinity,
     refetchOnMount: 'always',
     retry: retryOnce,
-    queryFn: ({ signal }) => read(signal),
+    queryFn: ({ signal }) => openAnswers(kind, signal),
   })
   const close = () => {
     onLeft()
     router.back()
   }
-  if (start.data && !start.isRefetching)
+  const sent = () => {
+    haptic('success')
+    // What it says instead is on its own screen.
+    if (!kind.differs?.()) snackbar(t('forms.sent'))
+    close()
+  }
+  const arrived = start.data === 'arrived' && !start.isRefetching
+  const done = useEffectEvent(sent)
+  useEffect(() => {
+    if (arrived) done()
+  }, [arrived])
+  if (start.data && start.data !== 'arrived' && !start.isRefetching)
     return (
       <PagedAnswering
         title={title}
+        cvUrl={cvUrl}
         start={start.data}
         kind={kind}
         onLeave={close}
-        onSent={() => {
-          haptic('success')
-          snackbar(t('forms.sent'))
-          close()
-        }}
+        onSent={sent}
       />
     )
   const problem = start.error instanceof ApiError ? start.error.type : null

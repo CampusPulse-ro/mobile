@@ -33,6 +33,9 @@ export function uptIdentity(me: Me | undefined) {
   return me?.identities.find((identity) => identity.provider === 'upt-microsoft') ?? null
 }
 
+/** What the student knows the account by: one made with UPT alone has no email of its own. */
+export const accountName = (me: Me) => me.email ?? uptIdentity(me)?.email ?? me.displayName
+
 /**
  * Links a UPT account: Microsoft's page, then `POST /me/identities/upt-microsoft`. Resolves the
  * updated account, or null when the student closed the page. API errors (`identity-in-use`,
@@ -64,6 +67,22 @@ export function useUnlinkUpt() {
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: meKey }),
   })
+}
+
+/**
+ * Unlinking when the account's email changed a short while ago (`unlink-code-required`): a code to
+ * the address it had before, then the unlinking.
+ */
+export async function startUnlinkUpt() {
+  return unwrap(
+    await api.POST('/me/identities/upt-microsoft/unlink/start', {
+      body: { language: currentLanguage() },
+    }),
+  )
+}
+
+export async function verifyUnlinkUpt(code: string): Promise<void> {
+  unwrap(await api.POST('/me/identities/upt-microsoft/unlink/verify', { body: { code } }))
 }
 
 /**
