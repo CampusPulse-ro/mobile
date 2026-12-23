@@ -642,7 +642,8 @@
     "confirm": {
       "newer": "Campus Virtual has newer work than this page showed, saved on {{date}}. Check what stays.",
       "newerGone": "Campus Virtual doesn't have what this page showed any more. Check what you're sending.",
-      "plain": "Any formatting it has on Campus Virtual (bold, lists, links) isn't kept: your text is saved as plain text."
+      "mayLoseFormatting": "Any formatting it has on Campus Virtual (bold, lists, links) isn't kept: your text is saved as plain text.",
+      "losesFormatting": "Your text is saved without the formatting it has on Campus Virtual, like bold text, lists and links."
     },
     "changedMeanwhile": "Your submission on Campus Virtual changed in the meantime, so nothing was sent. The page shows what's there now, and what you added is still here.",
     "refusedPartly": "Campus Virtual didn't accept all of it: {{message}} The page shows what it has now."
