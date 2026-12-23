@@ -82,7 +82,6 @@
     "web": "expo start --web",
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",
-    "test": "bun test",
     "doctor": "bunx expo-doctor",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

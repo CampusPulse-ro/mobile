@@ -49,7 +49,7 @@ jobs:
       # memory and in virtual time (tests/).
       - name: Tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: bun run test
+        run: bun test
 
       # The theme is generated from src/design/tokens.json, a copy of the web repo's design/tokens.json
       # (docs/design-system.md). Regenerating from the committed copy, with no network, must change
