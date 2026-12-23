@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Notifications from 'expo-notifications'
 import { useRouter } from 'expo-router'
 import { useEffect } from 'react'
@@ -11,6 +12,21 @@ import { isClassReminder, targetOfPush } from '@/push'
 import { markNotificationsRead, refreshInbox } from './api'
 import { destinationOf } from './targets'
 
+const OPENED_KEY = 'campuspulse.openedPush'
+
+/**
+ * Whether this is the first time the app hears of this tap. Android keeps the intent that started
+ * the app: when it ends the app in the background and the student comes back, the app starts with
+ * that intent, and the same tap, again.
+ */
+async function firstTime(response: Notifications.NotificationResponse) {
+  const id = response.notification.request.identifier
+  const last = await AsyncStorage.getItem(OPENED_KEY).catch(() => null)
+  if (last === id) return false
+  await AsyncStorage.setItem(OPENED_KEY, id).catch(() => undefined)
+  return true
+}
+
 /**
  * Pushes, once the signed-in app is up (`ready`). A tapped one opens what it is about (also when it
  * started the app) and is read in the inbox; a class reminder opens Today. One that arrives while
@@ -20,9 +36,10 @@ export function usePushes(ready: boolean) {
   const router = useRouter()
   useEffect(() => {
     if (!ready) return
-    const open = (response: Notifications.NotificationResponse) => {
+    const open = async (response: Notifications.NotificationResponse) => {
       // Once: it would come back with the next start of this screen tree.
       Notifications.clearLastNotificationResponse()
+      if (!(await firstTime(response))) return
       if (isClassReminder(response)) {
         router.replace('/')
         return
@@ -36,8 +53,10 @@ export function usePushes(ready: boolean) {
       else router.navigate(destination.href)
     }
     const last = Notifications.getLastNotificationResponse()
-    if (last) open(last)
-    const tapped = Notifications.addNotificationResponseReceivedListener(open)
+    if (last) void open(last)
+    const tapped = Notifications.addNotificationResponseReceivedListener(
+      (response) => void open(response),
+    )
 
     const arrived = Notifications.addNotificationReceivedListener((notification) => {
       const { kind } = notification.request.content.data ?? {}
