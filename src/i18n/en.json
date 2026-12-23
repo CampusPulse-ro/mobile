@@ -415,7 +415,8 @@
       "submitted": "Submitted for grading: it can't be changed.",
       "locked": "Your submission is locked: it can't be changed.",
       "nothingToSubmit": "Nothing is submitted from the app for this assignment. See it on Campus Virtual.",
-      "notAllowed": "Campus Virtual doesn't let you change this submission now."
+      "notAllowed": "Campus Virtual doesn't let you change this submission now.",
+      "group": "This is a group assignment: hand it in on Campus Virtual."
     },
     "edit": {
       "heading": "Edit submission",
@@ -613,7 +614,11 @@
       "unknown": "Campus Virtual can't be reached right now, so it isn't known yet whether it has this. The app checks again when it can. Your files are still here.",
       "filesGone": "It didn't go out, and a file you added isn't on this phone any more. Add it again and hand in.",
       "liveWaiting": "{{name}} waits for a connection",
-      "endedUnknown": "{{name}}: not known yet whether it was handed in"
+      "endedUnknown": "{{name}}: not known yet whether it was handed in",
+      "cvHasText_one": "Campus Virtual has your text, {{count}} word",
+      "cvHasText_few": "Campus Virtual has your text, {{count}} words",
+      "cvHasText_other": "Campus Virtual has your text, {{count}} words",
+      "leftover": "What you added or changed after it went out isn't in it. It's still here: send it again to hand that in too."
     }
   },
   "language": {

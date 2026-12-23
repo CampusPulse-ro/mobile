@@ -415,7 +415,8 @@
       "submitted": "Trimisă pentru notare: nu mai poate fi schimbată.",
       "locked": "Trimiterea ta e blocată: nu mai poate fi schimbată.",
       "nothingToSubmit": "La această temă nu se trimite nimic din aplicație. Vezi-o în Campus Virtual.",
-      "notAllowed": "Campus Virtual nu te lasă să schimbi acum această trimitere."
+      "notAllowed": "Campus Virtual nu te lasă să schimbi acum această trimitere.",
+      "group": "E o temă de grup: predă-o pe Campus Virtual."
     },
     "edit": {
       "heading": "Modifică trimiterea",
@@ -613,7 +614,11 @@
       "unknown": "Campus Virtual nu răspunde acum, așa că încă nu se știe dacă a ajuns acolo. Aplicația verifică din nou când se poate. Fișierele tale sunt tot aici.",
       "filesGone": "Nu a plecat, iar un fișier adăugat nu mai e pe acest telefon. Adaugă-l din nou și predă.",
       "liveWaiting": "{{name}} așteaptă conexiunea",
-      "endedUnknown": "{{name}}: încă nu se știe dacă s-a predat"
+      "endedUnknown": "{{name}}: încă nu se știe dacă s-a predat",
+      "cvHasText_one": "Campus Virtual are textul tău, {{count}} cuvânt",
+      "cvHasText_few": "Campus Virtual are textul tău, {{count}} cuvinte",
+      "cvHasText_other": "Campus Virtual are textul tău, {{count}} de cuvinte",
+      "leftover": "Ce ai adăugat sau ai schimbat după ce a plecat nu e inclus. E încă aici: trimite din nou ca să predai și asta."
     }
   },
   "language": {

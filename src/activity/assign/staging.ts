@@ -6,7 +6,7 @@
  * Every added file is copied at once into the app's own folder (`staging/<course>-<assignment>/`
  * in the document directory): a picker's `content://` grant can end, and the list must survive
  * closing the screen, the app being killed and a restart. The list itself is a `stage.json` beside
- * the files. A successful save clears it; sign-out removes every stage.
+ * the files. A successful save takes out what went with it; sign-out removes every stage.
  */
 import { Directory, File, Paths } from 'expo-file-system'
 import { useSyncExternalStore } from 'react'
@@ -314,6 +314,44 @@ export function undoConversion(key: string, id: string) {
     files.splice(at, 1, ...made.from)
     return { ...stage, files, restored: false }
   })
+}
+
+/** What a hand-in takes from the stage: its files (by id), its text and the files it took out. */
+export interface Taken {
+  files: string[]
+  text: string | null
+  removed: string[]
+}
+
+/** The stage as it goes out now, with these of its files. */
+export function takenNow(key: string, files: StagedFile[]): Taken {
+  const { text, removed } = load(key)
+  return { files: files.map((f) => f.id), text, removed }
+}
+
+/**
+ * After a hand-in arrived: what went with it leaves the stage. What was added or changed since (the
+ * form is open again while nobody knows whether it arrived) stays: nothing else has it. Says whether
+ * something did.
+ */
+export function takeOut(key: string, taken: Taken): boolean {
+  const stage = load(key)
+  const went = stage.files.filter((f) => taken.files.includes(f.id))
+  const files = stage.files.filter((f) => !went.includes(f))
+  const text = stage.text === taken.text ? null : stage.text
+  const removed = stage.removed.filter((id) => !taken.removed.includes(id))
+  if (files.length === 0 && text === null && removed.length === 0) {
+    clearStage(key)
+    return false
+  }
+  // A file made since from ones that went (a PDF of a photo) keeps them for its Undo.
+  const kept = new Set(files.flatMap(allFiles).map((f) => f.uri))
+  went
+    .flatMap(allFiles)
+    .filter((f) => !kept.has(f.uri))
+    .forEach(deleteFile)
+  set(key, (now) => ({ ...now, files, text, removed, failed: null, restored: false }))
+  return true
 }
 
 /** After a successful save: the stage is empty again (its files deleted). */
