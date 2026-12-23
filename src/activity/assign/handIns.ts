@@ -405,7 +405,8 @@ export function noticeArrival(key: string, next: CvAssignmentDetail): boolean {
   if (!job || (!lost && job.step !== 'stopped')) return false
   const became = becameOf(job, next)
   if (became === 'there') receive(job, next, job.step === 'stopped')
-  else if (became === 'other' && lost) finish(job, { kind: 'differs' })
+  else if (became === 'other' && lost)
+    finish(job, job.failure?.kind === 'written' ? SAVED.other : LOST.other)
   return became === 'there'
 }
 

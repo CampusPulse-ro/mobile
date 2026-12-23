@@ -184,6 +184,14 @@ export function Actions({
     }
   }
 
+  /** It is there, says the API: read until it shows (`noticeArrival` makes that its receipt). */
+  const loadAgain = async () => {
+    setStep('checking')
+    const fresh = await freshAssignment(courseId, rules.id).catch(() => null)
+    if (fresh) noticeArrival(key, fresh)
+    setStep('idle')
+  }
+
   /** That there is newer work than the screen showed, for the confirmation. */
   const newerThanShown = (fresh: CvAssignmentDetail): string | null => {
     const { modifiedAt } = fresh.submission
@@ -646,7 +654,7 @@ export function Actions({
                     label={t('assign.loadAgain')}
                     variant="text"
                     loading={step === 'checking'}
-                    onPress={() => void readAgain()}
+                    onPress={() => void loadAgain()}
                   />
                 ) : undefined
               }
@@ -711,7 +719,7 @@ export function Actions({
               disabled={busy}
             />
           ) : null}
-          {changed ? (
+          {changed && !unread ? (
             <Text style={[type.bodyM, styles.warn]}>{t('assignments.grading.saveFirst')}</Text>
           ) : null}
           <Button
