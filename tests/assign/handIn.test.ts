@@ -8,7 +8,8 @@ import { pass, resetTime } from '../clock'
 import { disk } from './phone'
 import { server } from './server'
 
-const { dismissHandIn, handIn, onHandInEnd } = await import('../../src/activity/assign/handIns')
+const { dismissHandIn, handIn, noticeArrival, onHandInEnd } =
+  await import('../../src/activity/assign/handIns')
 const { addFiles, clearStage, setText, stagedFiles } =
   await import('../../src/activity/assign/staging')
 
@@ -30,11 +31,16 @@ function staged(...names: string[]) {
   )!
 }
 
-/** Hands the change in, as confirmed; how it ended, and what Campus Virtual has. */
+/** How each hand-in ended, and whether it left something behind. */
+const ends: string[] = []
+onHandInEnd((job) =>
+  ends.push(`${job.failure?.kind ?? job.step}${job.leftover ? ', the rest stays' : ''}`),
+)
+
+/** Hands the change in, as confirmed, and says how it ended. */
 async function save(change: Change, after: string[]) {
   if (change.text !== undefined) setText(KEY, change.text)
-  const ends: string[] = []
-  const stop = onHandInEnd((job) => ends.push(job.failure?.kind ?? job.step))
+  ends.length = 0
   const before = server.now().submission.modifiedAt
   void handIn(
     KEY,
@@ -50,7 +56,6 @@ async function save(change: Change, after: string[]) {
     change,
   )
   for (let second = 0; second < 60 && ends.length === 0; second++) await pass(1000)
-  stop()
   return ends.join(', ')
 }
 
@@ -126,5 +131,86 @@ describe('no file goes away unseen', () => {
 
   test('a file missing afterwards is said, also when none was changed', async () => {
     expect(await save({ text: 'New', files: [] }, ['report.pdf', 'data.csv'])).toBe('filesDiffer')
+  })
+})
+
+describe('the answer is lost', () => {
+  const both = ['report.pdf', 'data.csv']
+  /** What waits on the phone, as `stage.json` has it. */
+  const waiting = () => {
+    const list = JSON.parse(disk.get(`doc/staging/${KEY}/stage.json`) ?? '{}')
+    return {
+      text: list.text ?? null,
+      files: (list.files ?? []).map((f: { name: string }) => f.name),
+    }
+  }
+
+  test('it arrives while the app still looks: only what went leaves the phone', async () => {
+    server.loseTheAnswer()
+    expect(await save({ text: 'Sent' }, both)).toBe('dropped')
+    setText(KEY, 'Sent, and more')
+    server.arrive()
+    await pass(12_000)
+    expect(ends).toEqual(['dropped', 'done, the rest stays'])
+    expect(waiting()).toEqual({ text: 'Sent, and more', files: [] })
+  })
+
+  test('nothing was added since: nothing stays', async () => {
+    server.loseTheAnswer()
+    await save({ text: 'Sent' }, both)
+    server.arrive()
+    await pass(12_000)
+    expect(ends).toEqual(['dropped', 'done'])
+    expect(waiting()).toEqual({ text: null, files: [] })
+  })
+
+  test('files: the one that went goes, the one added since stays', async () => {
+    const files = staged('first.txt')
+    const keep = [idOf('report.pdf'), idOf('data.csv')]
+    server.loseTheAnswer()
+    expect(await save({ keep, files }, [...both, 'first.txt'])).toBe('dropped')
+    const [second] = staged('second.txt')
+    server.arrive()
+    await pass(12_000)
+    expect(ends).toEqual(['dropped', 'done, the rest stays'])
+    expect(waiting().files).toEqual(['second.txt'])
+    expect(disk.has(second.uri)).toBe(true)
+    expect(disk.has(files[0].uri)).toBe(false)
+  })
+
+  test('it arrives long after: any later read of the assignment finds it', async () => {
+    server.loseTheAnswer()
+    await save({ text: 'Sent' }, both)
+    await pass(10 * 60_000)
+    server.arrive()
+    noticeArrival(KEY, server.now() as never)
+    expect(ends).toEqual(['dropped', 'done'])
+  })
+
+  test('another save from a browser is not this one: the text stays', async () => {
+    server.loseTheAnswer()
+    await save({ text: 'Mine' }, both)
+    server.save({ text: 'From the browser' })
+    await pass(60_000)
+    noticeArrival(KEY, server.now() as never)
+    expect(ends).toEqual(['dropped'])
+    expect(waiting().text).toBe('Mine')
+  })
+
+  test('the app is closed before anyone knows: the next start still knows what went', async () => {
+    server.loseTheAnswer()
+    server.readable(false)
+    expect(await save({ text: 'Sent' }, both)).toBe('unknown')
+    setText(KEY, 'Sent, and more')
+    server.arrive()
+    server.readable(true)
+    const next = (await import(
+      '../../src/activity/assign/handIns?restarted' as string
+    )) as typeof import('../../src/activity/assign/handIns')
+    next.onHandInEnd((job) => ends.push(`${job.step}, ${job.leftover}`))
+    void next.resumeHandIn(KEY)
+    await pass(5000)
+    expect(ends.at(-1)).toBe('done, true')
+    expect(waiting().text).toBe('Sent, and more')
   })
 })
