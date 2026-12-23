@@ -415,7 +415,8 @@
       "submitted": "Trimisă pentru notare: nu mai poate fi schimbată.",
       "locked": "Trimiterea ta e blocată: nu mai poate fi schimbată.",
       "nothingToSubmit": "La această temă nu se trimite nimic din aplicație. Vezi-o în Campus Virtual.",
-      "notAllowed": "Campus Virtual nu te lasă să schimbi acum această trimitere."
+      "notAllowed": "Campus Virtual nu te lasă să schimbi acum această trimitere.",
+      "group": "E o temă de grup: predă-o pe Campus Virtual."
     },
     "edit": {
       "heading": "Modifică trimiterea",
@@ -616,7 +617,8 @@
       "endedUnknown": "{{name}}: încă nu se știe dacă s-a predat",
       "signOutTitle": "Încă se predă",
       "signOutBody": "{{names}} încă se trimite. Dacă te deconectezi, se oprește și s-ar putea să nu fie predată.",
-      "quoted": "„{{name}}”"
+      "quoted": "„{{name}}”",
+      "leftover": "Ce ai adăugat sau ai schimbat după ce a plecat nu e inclus. E încă aici: trimite din nou ca să predai și asta."
     }
   },
   "language": {

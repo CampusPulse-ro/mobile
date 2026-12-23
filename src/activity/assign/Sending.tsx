@@ -134,9 +134,13 @@ export function ReceiptCard({ job, onDone }: { job: HandIn; onDone: () => void }
     : t('assign.send.handedInAt', { when })
   const has = t('assign.send.cvHas', { count: receipt?.files.length ?? 0 })
   const words = receipt?.text ? countWords(receipt.text) : 0
+  const since = job.leftover ? t('assign.send.leftover') : null
   useEffect(() => {
-    if (receipt) AccessibilityInfo.announceForAccessibility(`${title}. ${has}`)
-  }, [receipt, title, has])
+    if (receipt)
+      AccessibilityInfo.announceForAccessibility(
+        [`${title}. ${has}`, since].filter(Boolean).join(' '),
+      )
+  }, [receipt, title, has, since])
   if (!receipt) return null
   const plain = receiptText(job, {
     title: t('assign.send.receiptTitle'),
@@ -170,6 +174,7 @@ export function ReceiptCard({ job, onDone }: { job: HandIn; onDone: () => void }
           {t('assign.send.receiptText', { count: words })}
         </Text>
       ) : null}
+      {since ? <Text style={[type.bodyM, styles.ink]}>{since}</Text> : null}
       {job.tooLate ? (
         <Text style={[type.bodyS, styles.muted]}>{t('assign.send.tooLate')}</Text>
       ) : null}

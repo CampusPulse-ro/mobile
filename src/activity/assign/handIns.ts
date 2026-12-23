@@ -30,7 +30,7 @@ import { apiBase } from '@/config'
 import { haptic } from '@/design/haptics'
 import { device, type Subscription, type UploadState } from '@/device'
 
-import { clearStage, stagedFiles, type StagedFile } from './staging'
+import { stagedFiles, takenNow, takeOut, type StagedFile, type Taken } from './staging'
 
 export type HandInStep =
   | 'uploading'
@@ -84,6 +84,10 @@ export interface HandIn {
   tooLate: boolean
   /** New files sent (none: the step list starts at handing in). */
   uploads: number
+  /** What went with it from the stage: a receipt takes out only that. */
+  taken: Taken
+  /** Something was added or changed after it went, and isn't in it (said on the receipt). */
+  leftover: boolean
   /** Through the device module's upload, which Stop can cancel. */
   stoppable: boolean
   failure: HandInFailure | null
@@ -177,6 +181,7 @@ type Saved = Pick<
   | 'hashes'
   | 'filesChanged'
   | 'before'
+  | 'taken'
 > & {
   /** The device module's upload, or null while there is none (a `fetch`, or not started yet). */
   uploadId: string | null
@@ -255,11 +260,14 @@ function judge(job: HandIn, next: CvAssignmentDetail, sure: boolean): Verdict {
 
 type Verdict = 'receipt' | 'unchanged' | { kind: 'notRecorded' } | { kind: 'filesDiffer' }
 
-/** The receipt, from the re-read; the stage is cleared. */
+/** The receipt, from the re-read; what went with it leaves the stage. */
 function receive(job: HandIn, next: CvAssignmentDetail, tooLate = false) {
+  keep(job.key, null)
+  const leftover = takeOut(job.key, job.taken)
   update(job, {
     step: 'done',
     tooLate,
+    leftover,
     receipt: {
       at: Date.now(),
       status: next.submission.status,
@@ -271,8 +279,6 @@ function receive(job: HandIn, next: CvAssignmentDetail, tooLate = false) {
       })),
     },
   })
-  keep(job.key, null)
-  clearStage(job.key)
   haptic('success')
 }
 
@@ -472,6 +478,7 @@ const recordFor = (job: HandIn, uploadId: string | null, files: StagedFile[], fi
   hashes: current(job)?.hashes ?? job.hashes,
   filesChanged: job.filesChanged,
   before: job.before,
+  taken: job.taken,
   uploadId,
   fields,
   fileIds: files.map((f) => f.id),
@@ -554,6 +561,8 @@ export async function handIn(
     filesChanged,
     tooLate: false,
     uploads: files.length,
+    taken: takenNow(key, files),
+    leftover: false,
     stoppable: viaDevice,
     failure: null,
     receipt: null,
@@ -642,6 +651,13 @@ export async function resumeHandIn(key: string) {
     before: record.before ?? null,
     tooLate: false,
     uploads: record.fileIds?.length ?? 0,
+    // A record from an app before `taken` has only the request.
+    taken: record.taken ?? {
+      files: record.fileIds ?? [],
+      text: record.fields?.text ?? null,
+      removed: [],
+    },
+    leftover: false,
     stoppable: record.uploadId !== null,
     failure: null,
     receipt: null,
