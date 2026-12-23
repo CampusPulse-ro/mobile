@@ -73,6 +73,8 @@ export function useAssignmentText() {
         return t('assignments.problem.tooManyWords', { words: p.words, limit: p.limit })
       case 'embedded':
         return t('assignments.edit.embeddedFiles')
+      case 'textElsewhere':
+        return t('assign.elsewhere.first')
       case 'statement':
         return t('assignments.edit.acceptStatement')
     }
@@ -188,6 +190,7 @@ export function useAssignmentText() {
         reasons?: string[]
         inputProblems?: CvInputProblem[]
         detail?: string
+        changed?: boolean
       }
       switch (problemType(error)) {
         case 'campus-virtual-not-allowed':
@@ -203,6 +206,13 @@ export function useAssignmentText() {
         }
         case 'campus-virtual-write-refused': {
           const reasons = (body.reasons ?? []).map(moodleText).filter(Boolean)
+          if (body.changed)
+            return {
+              ok: false,
+              text: t('assign.refusedPartly', {
+                message: reasons.join(' ') || t('assignments.outcome.failed'),
+              }),
+            }
           return {
             ok: false,
             text:
@@ -211,6 +221,8 @@ export function useAssignmentText() {
                 : t('assignments.outcome.failed'),
           }
         }
+        case 'campus-virtual-submission-changed':
+          return { ok: false, text: t('assign.changedMeanwhile') }
         case 'campus-virtual-error':
           return {
             ok: false,

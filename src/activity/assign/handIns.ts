@@ -15,7 +15,7 @@ import { CryptoDigestAlgorithm, digest } from 'expo-crypto'
 import { Directory, File, Paths } from 'expo-file-system'
 import { useSyncExternalStore } from 'react'
 
-import { ApiError, campusVirtualRefused, mayHaveHappened } from '@/api/client'
+import { ApiError, campusVirtualRefused, mayHaveHappened, problemType } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import { accessTokenAfterUnauthorized, getAccessToken } from '@/auth/session'
 import {
@@ -27,10 +27,11 @@ import {
   type CvAssignmentDetail,
 } from '@/campusVirtual/api'
 import { apiBase } from '@/config'
-import { sameWords } from '@/activity/html'
+import { sameText } from '@/activity/html'
 import { haptic } from '@/design/haptics'
 import { device, type Subscription, type UploadState } from '@/device'
 
+import { cleanName } from '../checks'
 import { fieldsOf, type Change, type Fields } from './request'
 import { stagedFiles, takenNow, takeOut, type StagedFile, type Taken } from './staging'
 
@@ -54,6 +55,8 @@ export type HandInFailure =
   | { kind: 'unknown' }
   /** It never went, and a file it needs isn't on the phone any more. */
   | { kind: 'filesGone' }
+  /** No answer, and Campus Virtual has something else since: not this. */
+  | { kind: 'differs' }
 
 export interface Receipt {
   at: number
@@ -76,8 +79,11 @@ export interface HandIn {
   total: number
   /** The upload waits for a connection. */
   waiting: boolean
-  /** Names sent, in order, and their SHA-256s (for the receipt). */
-  names: string[]
+  /**
+   * Every file Campus Virtual should list after it, as it names them (`bytes` null: not known), and
+   * the SHA-256s of the new ones by that name (for the receipt).
+   */
+  files: { name: string; bytes: number | null }[]
   hashes: Record<string, string>
   /** When Campus Virtual's copy was last changed before this hand-in (the confirmation's re-read). */
   before: string | null
@@ -141,8 +147,11 @@ export function onHandInEnd(listener: (job: HandIn) => void) {
   }
 }
 
+/** The last hand-in of this stage, until it is dismissed. */
+export const handInOf = (key: string): HandIn | null => snapshot.get(key) ?? null
+
 export function useHandIn(key: string): HandIn | null {
-  return useSyncExternalStore(subscribe, () => snapshot.get(key) ?? null)
+  return useSyncExternalStore(subscribe, () => handInOf(key))
 }
 
 /** Whether a hand-in of this stage is under way (the form waits). */
@@ -163,13 +172,15 @@ const recordOf = (key: string) => new File(new Directory(stagesRoot(), key), 'ha
 
 type Saved = Pick<
   HandIn,
-  'courseId' | 'assignmentId' | 'cmid' | 'name' | 'drafts' | 'names' | 'hashes' | 'before' | 'taken'
+  'courseId' | 'assignmentId' | 'cmid' | 'name' | 'drafts' | 'files' | 'hashes' | 'before' | 'taken'
 > & {
   /** The device module's upload, or null while there is none (a `fetch`, or not started yet). */
   uploadId: string | null
   /** The request as confirmed: its fields, and the stage's files by id. */
   fields: Fields
   fileIds: string[]
+  /** What a record had before `files`. */
+  names?: string[]
 }
 
 function keep(key: string, record: Saved | null) {
@@ -220,37 +231,39 @@ function settle(courseId: number, assignmentId: number, next: CvAssignmentDetail
   void queryClient.invalidateQueries({ queryKey: assignmentsKey })
 }
 
-/**
- * What Campus Virtual's re-read says about this hand-in: `receipt` when it holds what was sent (the
- * status a save gives, and the files by name), else why not. `sure` is for after the API answered
- * that it saved; otherwise (a Stop, a dropped connection) only a copy changed since the confirmation
- * counts, with this text when one went, and anything else is `unchanged`.
- */
-function judge(job: HandIn, next: CvAssignmentDetail, sure: boolean): Verdict {
-  const expected = job.drafts ? 'draft' : 'submitted'
-  const listed = next.submission.files.map((f) => f.name)
-  // Also when the student changed no file: those that were there have to be there still.
-  const filesMatch =
-    listed.length === job.names.length && job.names.every((name) => listed.includes(name))
-  const moved = job.before === null || next.submission.modifiedAt !== job.before
-  if (!sure) {
-    // Another save of theirs (from a browser) isn't this one: its text would be taken out here.
-    const textMatches = job.taken.text === null || sameWords(job.taken.text, next.submission.text)
-    return moved && next.submission.status === expected && filesMatch && textMatches
-      ? 'receipt'
-      : 'unchanged'
-  }
-  if (next.submission.status !== expected) return { kind: 'notRecorded' }
-  if (!filesMatch) return { kind: 'filesDiffer' }
-  return 'receipt'
+/** Whether the submission has the files and the text that this hand-in leaves there. */
+function holds(job: HandIn, { files, text }: CvAssignmentDetail['submission']): boolean {
+  return (
+    files.length === job.files.length &&
+    job.files.every((file) =>
+      files.some(
+        (there) => there.name === file.name && (file.bytes === null || there.bytes === file.bytes),
+      ),
+    ) &&
+    (job.taken.text === null || sameText(job.taken.text, text))
+  )
 }
 
-type Verdict = 'receipt' | 'unchanged' | { kind: 'notRecorded' } | { kind: 'filesDiffer' }
+const timeOf = (at: string | null) => (at ? Date.parse(at) : 0)
+
+/**
+ * What a read says about a hand-in whose answer never came: `there` (saved since the student
+ * confirmed, with what went), `missing` (still the version from before) or `other` (changed since,
+ * but not into this: they saved something else, from a browser). A file with the same name isn't
+ * enough: that may be the old one.
+ */
+function becameOf(job: HandIn, { submission }: CvAssignmentDetail): 'there' | 'missing' | 'other' {
+  if (timeOf(submission.modifiedAt) <= timeOf(job.before)) return 'missing'
+  const status = submission.status === (job.drafts ? 'draft' : 'submitted')
+  // A draft that they have submitted for grading elsewhere since.
+  const further = job.drafts && submission.status === 'submitted'
+  return (status || further) && holds(job, submission) ? 'there' : 'other'
+}
 
 /** The receipt, from the re-read; what went with it leaves the stage. */
 function receive(job: HandIn, next: CvAssignmentDetail, tooLate = false) {
   keep(job.key, null)
-  const leftover = takeOut(job.key, job.taken)
+  const leftover = takeOut(job.key, job.taken, next.submission.text)
   update(job, {
     step: 'done',
     failure: null,
@@ -286,9 +299,10 @@ async function check(job: HandIn) {
     const next = await reread(job)
     const now = current(job)
     if (!next || !now) return
-    const verdict = judge(now, next, true)
-    if (verdict === 'receipt') receive(now, next)
-    else if (verdict !== 'unchanged') finish(job, verdict)
+    if (next.submission.status !== (now.drafts ? 'draft' : 'submitted'))
+      finish(now, { kind: 'notRecorded' })
+    else if (!holds(now, next.submission)) finish(now, { kind: 'filesDiffer' })
+    else receive(now, next)
   } catch {
     // Saved, says the API; Campus Virtual can't be read to show it.
     await interrupted(job, 'dropped')
@@ -321,28 +335,31 @@ async function interrupted(
   missing: HandInFailure = { kind: 'dropped' },
 ) {
   update(job, { step: how === 'stopped' ? 'stopping' : 'checking' })
-  const look = async (): Promise<'settled' | 'missing' | 'unread'> => {
+  const look = async (): Promise<'settled' | 'missing' | 'other' | 'unread'> => {
     try {
       const next = await reread(job)
       const now = current(job)
       if (!next || !now) return 'settled'
-      if (judge(now, next, false) !== 'receipt') return 'missing'
+      const became = becameOf(now, next)
+      if (became !== 'there') return became
       receive(now, next, how === 'stopped')
       return 'settled'
     } catch {
       return current(job) ? 'unread' : 'settled'
     }
   }
-  const conclude = (seen: 'missing' | 'unread') => {
+  const conclude = (seen: 'missing' | 'other' | 'unread') => {
     if (seen === 'unread') finish(job, { kind: 'unknown' })
     else if (how === 'stopped') stopped(job)
-    else finish(job, missing)
+    else finish(job, seen === 'other' ? { kind: 'differs' } : missing)
   }
   await wait(1500)
   let seen = await look()
   if (seen === 'settled') return
   conclude(seen)
   for (const pause of [() => wait(10_000), () => wait(30_000), connected]) {
+    // Changed into something else: this one can't be saved over that any more.
+    if (seen === 'other') return
     // The last look, once there is a connection again, is only for one never read.
     if (pause === connected && seen !== 'unread') return
     await pause()
@@ -350,22 +367,25 @@ async function interrupted(
     if (!now || isRunning(now.step) || now.step === 'done') return
     const again = await look()
     if (again === 'settled') return
-    if (seen === 'unread' && again === 'missing') conclude(again)
-    if (again === 'missing') seen = again
+    if (again !== 'unread' && again !== seen) conclude(again)
+    if (again !== 'unread') seen = again
   }
 }
 
 /**
- * Campus Virtual read again later (a pull to refresh, the screen opened again) while the form says
- * that a hand-in isn't there or can't be told: when it is there after all, that's its receipt.
+ * Campus Virtual read again later (a pull to refresh, the screen opened again, before another
+ * confirmation) while the form says that a hand-in isn't there or can't be told: when it is there
+ * after all, that's its receipt, and true is the answer.
  */
-export function noticeArrival(key: string, next: CvAssignmentDetail) {
+export function noticeArrival(key: string, next: CvAssignmentDetail): boolean {
   const job = handIns.get(key)
-  if (!job) return
-  const open =
-    job.step === 'stopped' ||
-    (job.step === 'failed' && (job.failure?.kind === 'dropped' || job.failure?.kind === 'unknown'))
-  if (open && judge(job, next, false) === 'receipt') receive(job, next, job.step === 'stopped')
+  const lost =
+    job?.step === 'failed' && (job.failure?.kind === 'dropped' || job.failure?.kind === 'unknown')
+  if (!job || (!lost && job.step !== 'stopped')) return false
+  const became = becameOf(job, next)
+  if (became === 'there') receive(job, next, job.step === 'stopped')
+  else if (became === 'other' && lost) finish(job, { kind: 'differs' })
+  return became === 'there'
 }
 
 function stopped(job: HandIn) {
@@ -433,12 +453,23 @@ async function settleUpload(job: HandIn, state: UploadState) {
   await failed(job, new ApiError(state.status, body))
 }
 
+/** Refused because the submission changed since the confirmation, or changed all the same. */
+const submissionMoved = (error: unknown) =>
+  problemType(error) === 'campus-virtual-submission-changed' ||
+  (error instanceof ApiError && (error.body as { changed?: boolean } | null)?.changed === true)
+
 /**
  * The request ended in an error: a refusal says why. Without the API's own word (no answer, or a
  * gateway's 502, 503 or 504) it may have been saved all the same, so Campus Virtual decides.
  */
 async function failed(job: HandIn, error: unknown) {
-  if (!mayHaveHappened(error)) finish(job, { kind: 'refused', error })
+  if (submissionMoved(error)) {
+    // Read for the screen, and for this: an answer lost before, sent again, comes back as this.
+    const next = await reread(job).catch(() => null)
+    const now = current(job)
+    if (now && next && becameOf(now, next) === 'there') receive(now, next)
+    else finish(job, { kind: 'refused', error })
+  } else if (!mayHaveHappened(error)) finish(job, { kind: 'refused', error })
   else
     await interrupted(
       job,
@@ -476,7 +507,7 @@ const recordFor = (job: HandIn, uploadId: string | null, files: StagedFile[], fi
   cmid: job.cmid,
   name: job.name,
   drafts: job.drafts,
-  names: job.names,
+  files: job.files,
   hashes: current(job)?.hashes ?? job.hashes,
   before: job.before,
   taken: job.taken,
@@ -529,8 +560,8 @@ function fitsUpload(files: StagedFile[], fields: Fields): boolean {
  */
 export async function handIn(
   key: string,
-  /** `names`: the files Campus Virtual should list after it (kept and new), to check against. */
-  info: Pick<HandIn, 'courseId' | 'assignmentId' | 'cmid' | 'name' | 'drafts' | 'names' | 'before'>,
+  /** `files`: what Campus Virtual should list after it (kept and new), to check against. */
+  info: Pick<HandIn, 'courseId' | 'assignmentId' | 'cmid' | 'name' | 'drafts' | 'files' | 'before'>,
   change: Change,
 ) {
   if (handInRunning(key)) return
@@ -565,7 +596,7 @@ export async function handIn(
   for (const file of files) {
     if (stopAsked.has(key)) break
     try {
-      hashes[file.name] = hex(
+      hashes[cleanName(file.name)] = hex(
         await digest(CryptoDigestAlgorithm.SHA256, await new File(file.uri).bytes()),
       )
     } catch {
@@ -634,7 +665,8 @@ export async function resumeHandIn(key: string) {
     sent: 0,
     total: 0,
     waiting: false,
-    names: record.names,
+    // A record from an app before `files` has their names.
+    files: record.files ?? (record.names ?? []).map((name) => ({ name, bytes: null })),
     hashes: record.hashes,
     before: record.before ?? null,
     tooLate: false,
