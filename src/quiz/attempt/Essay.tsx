@@ -31,7 +31,7 @@ export function Essay({
   input,
   text,
   disabled,
-  busy,
+  uploading,
   courseId,
   onText,
   onAttach,
@@ -41,7 +41,7 @@ export function Essay({
   input: NonNullable<Input['essay']>
   text: string
   disabled: boolean
-  busy: boolean
+  uploading: boolean
   courseId: number
   onText: (text: string) => void
   onAttach: (keep: string[], files: PickedFile[]) => Promise<void>
@@ -49,7 +49,9 @@ export function Essay({
   const { t } = useTranslation()
   const words = useAssignmentText()
   const editor = input.format === 'editor'
-  const [plain, setPlain] = useState(() => !editor || isPlainHtml(text))
+  const [plain, setPlain] = useState(
+    () => !editor || (isPlainHtml(text) && !input.textHasEmbeddedFiles),
+  )
   // The field's own text: Moodle's paragraphs don't come back exactly as the lines typed.
   const [typed, setTyped] = useState(() => (editor ? htmlToText(text) : text))
   const [adding, setAdding] = useState(false)
@@ -117,7 +119,10 @@ export function Essay({
       ) : (
         <View style={styles.formatted}>
           <HtmlContent html={text} lines={null} courseId={courseId} />
-          {disabled ? null : (
+          {disabled ? null : input.textHasEmbeddedFiles ? (
+            // Its pictures would be lost: Campus Virtual's own editor keeps them.
+            <Text style={[type.bodyS, styles.muted]}>{t('quiz.essay.pictures')}</Text>
+          ) : (
             <>
               <Text style={[type.bodyS, styles.muted]}>{t('quiz.essay.formatted')}</Text>
               <Button
@@ -166,7 +171,7 @@ export function Essay({
                       <IconButton
                         icon="close"
                         label={t('quiz.essay.remove', { name: file.name })}
-                        disabled={busy}
+                        disabled={uploading}
                         onPress={() =>
                           void onAttach(
                             kept.filter((id) => id !== file.fileId),
@@ -187,7 +192,7 @@ export function Essay({
                 label={t('quiz.essay.add')}
                 icon="add"
                 variant="tonal"
-                loading={busy}
+                loading={uploading}
                 onPress={() => setAdding(true)}
               />
             </View>

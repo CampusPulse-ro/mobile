@@ -2030,7 +2030,9 @@
       "remove": "Remove {{name}}",
       "add": "Add files",
       "formatted": "This text was formatted on the website.",
-      "makePlain": "Edit it here as plain text"
+      "makePlain": "Edit it here as plain text",
+      "stillUploading": "Your files are still being added. Finish when they're there.",
+      "pictures": "It has pictures, which only Campus Virtual's own page can keep. Edit it there."
     },
     "moved": "{{item}}, moved to position {{position}} of {{count}}",
     "moveUp": "Move {{item}} up",
@@ -2083,21 +2085,23 @@
       "finalTitle": "Submit now?",
       "final": "You can't change your answers after this.",
       "continue": "Continue",
-      "submit": "Submit"
+      "submit": "Submit",
+      "notTaken_one": "Campus Virtual doesn't take your answer to question {{numbers}}: it will be left out.",
+      "notTaken_few": "Campus Virtual doesn't take your answers to questions {{numbers}}: they will be left out.",
+      "notTaken_other": "Campus Virtual doesn't take your answers to questions {{numbers}}: they will be left out."
     },
     "submitFailed": "Couldn't submit. Your answers are still here: try again.",
     "timeUp": {
       "ending": "Time's up. Submitting your answers…",
       "auto": "Time's up. Your answers were submitted.",
-      "grace_one": "Time's up. You have {{count}} minute to submit.",
-      "grace_few": "Time's up. You have {{count}} minutes to submit.",
-      "grace_other": "Time's up. You have {{count}} minutes to submit.",
+      "grace": "Time's up. Your answers can't change any more, but you can still submit until the timer runs out.",
       "abandon": "Time's up. This attempt can't be submitted any more.",
       "offline": "Time ran out while you were offline. When you're back, we send the answers that weren't saved, but Campus Virtual may no longer take them."
     },
     "result": {
       "pending": "Submitted. Your grade appears when your teacher releases it.",
-      "submitted": "Submitted."
+      "submitted": "Submitted.",
+      "withoutSome": "It ended without some of your answers."
     },
     "backToQuiz": "Back to the quiz",
     "qtype": {
@@ -2123,8 +2127,11 @@
     "leave": "Leave the attempt",
     "leaveAsk": {
       "title": "Leave the attempt?",
-      "body": "It keeps running on Campus Virtual, and your answers are saved. The bar at the bottom brings you back.",
-      "bodyTimed": "It keeps running on Campus Virtual, and so does its time. Your answers are saved. The bar at the bottom brings you back.",
+      "runs": "It keeps running on Campus Virtual.",
+      "timed": "It keeps running on Campus Virtual, and so does its time.",
+      "saved": "Your answers are saved.",
+      "waiting": "Some answers aren't on Campus Virtual yet: they stay on this phone and go as soon as they can.",
+      "back": "The bar at the bottom brings you back.",
       "leave": "Leave",
       "stay": "Stay"
     },
@@ -2138,7 +2145,29 @@
     "lessThanMinute": "less than a minute left",
     "minutesLeft_one": "{{count}} minute left",
     "minutesLeft_few": "{{count}} minutes left",
-    "minutesLeft_other": "{{count}} minutes left"
+    "minutesLeft_other": "{{count}} minutes left",
+    "aside": {
+      "about": "A newer answer was saved somewhere else and is shown here. Yours from this phone wasn't saved.",
+      "use": "Use the answer from this phone"
+    },
+    "refused": {
+      "here": "Campus Virtual doesn't take this answer, so it isn't saved. Change it, and it is sent again.",
+      "goOn": "Your answer isn't saved, because Campus Virtual doesn't take it.",
+      "count_one": "{{count}} answer isn't saved",
+      "count_few": "{{count}} answers aren't saved",
+      "count_other": "{{count}} answers aren't saved"
+    },
+    "unsaved": {
+      "title": "Answers that may not have got in",
+      "about": "They weren't on Campus Virtual before the attempt ended or moved on. They stay on this phone until you remove them, so you can show them to your teacher.",
+      "blank": "(left blank)",
+      "someQuestion": "A question",
+      "remove": "Remove"
+    },
+    "signOut": {
+      "title": "Answers that aren't saved yet",
+      "body": "{{names}}: some of your answers are only on this phone. Signing out removes them."
+    }
   },
   "remind": {
     "quiz": "Remind me 10 min before and when it opens",

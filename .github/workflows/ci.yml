@@ -45,6 +45,12 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run typecheck
 
+      # What can lose a student's work, without a phone: quiz attempts against the API's rules in
+      # memory and in virtual time (tests/).
+      - name: Tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run test
+
       # The theme is generated from src/design/tokens.json, a copy of the web repo's design/tokens.json
       # (docs/design-system.md). Regenerating from the committed copy, with no network, must change
       # nothing: this fails on a hand-edited tokens.ts or a copy committed without regenerating.

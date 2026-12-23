@@ -9,6 +9,7 @@ import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { List, ListItem, SectionTitle } from '@/components/List'
+import { SecureContext } from '@/components/secure'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
 import { HtmlContent } from '@/html/HtmlContent'
@@ -17,8 +18,10 @@ import { useDateTimeFormat } from '@/i18n/format'
 import { color, radius, space, type } from '@/theme'
 
 import { useQuiz, watchOpening, type Quiz, type QuizAttempt } from './api'
-import { notRunning } from './attempt/kept'
+import { keepUnsaved, useUnsaved } from './attempt/kept'
+import { foundOver } from './attempt/session'
 import { StartDialog } from './attempt/StartDialog'
+import { UnsavedCard } from './attempt/UnsavedCard'
 import { RemindSwitch, turnedOff } from './RemindSwitch'
 import { num } from './text'
 
@@ -33,6 +36,7 @@ const DAY = 86_400_000
 export function QuizView({ cmid, enabled, now }: { cmid: number; enabled: boolean; now: number }) {
   const { t } = useTranslation()
   const query = useQuiz(cmid, { enabled })
+  const unsaved = useUnsaved(cmid)
   const quiz = query.data
   // Read just now, and no attempt runs: there is none to lead back to.
   const over =
@@ -41,7 +45,7 @@ export function QuizView({ cmid, enabled, now }: { cmid: number; enabled: boolea
     !query.isError &&
     !quiz.attempts.some((a) => a.state === 'inProgress' || a.state === 'overdue')
   useEffect(() => {
-    if (over) notRunning(cmid)
+    if (over) void foundOver(cmid)
   }, [over, cmid])
   if (!quiz)
     return query.isError ? (
@@ -66,6 +70,13 @@ export function QuizView({ cmid, enabled, now }: { cmid: number; enabled: boolea
       <Facts quiz={quiz} />
       <Rules quiz={quiz} />
       <AttemptCard quiz={quiz} now={now} onOpened={() => void query.refetch()} />
+      {unsaved ? (
+        <SecureContext.Provider
+          value={quiz.restrictions.secureWindow && !quiz.restrictions.openBook}
+        >
+          <UnsavedCard answers={unsaved.answers} onRemove={() => void keepUnsaved(cmid, null)} />
+        </SecureContext.Provider>
+      ) : null}
       <Attempts quiz={quiz} now={now} />
     </View>
   )

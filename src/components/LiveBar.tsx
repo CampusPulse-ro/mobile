@@ -14,7 +14,7 @@ import {
 } from '@/activity/assign/handIns'
 import { useSaveJobs, type SaveJob } from '@/files/saveJobs'
 import { countdown, useLeftSpoken, useSeconds } from '@/quiz/attempt/clock'
-import { countsDown, useRunningQuiz } from '@/quiz/attempt/kept'
+import { countsDown, useRunningQuizzes } from '@/quiz/attempt/kept'
 import { color, space, type } from '@/theme'
 
 import { Icon } from './Icon'
@@ -43,8 +43,8 @@ export function LiveBar() {
   const segments = useSegments() as string[]
   const handIns = useHandIns()
   const saves = useSaveJobs()
-  const running = useRunningQuiz()
-  const quiz = running && pathname !== `/quiz/${running.cmid}/attempt` ? running : null
+  // The one that ends first.
+  const quiz = useRunningQuizzes().find((one) => pathname !== `/quiz/${one.cmid}/attempt`) ?? null
   const now = useSeconds(0, quiz !== null && quiz.endsAt !== null, quiz?.timed ? 1000 : 30_000)
   const spoken = useLeftSpoken()
   const snackbar = useSnackbar()

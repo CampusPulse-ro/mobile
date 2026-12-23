@@ -14,7 +14,8 @@ export type Gap = Schemas['CampusVirtualQuizGap']
 export type Answer = Schemas['CampusVirtualQuizAnswer']
 export type AttemptUpdate = Schemas['CampusVirtualQuizAttemptUpdate']
 export type AttemptSummary = Schemas['CampusVirtualQuizAttemptSummary']
-export type Finished = Schemas['CampusVirtualQuizAttemptFinish']
+/** `leftOut`: the questions whose answers in the request didn't get in (an older API doesn't say). */
+export type Finished = Schemas['CampusVirtualQuizAttemptFinish'] & { leftOut?: number[] }
 
 /**
  * Starts an attempt, or continues the one in progress. `confirm`: the student confirmed the start of
@@ -31,12 +32,15 @@ export const startAttempt = (cmid: number, password: string | null, confirm: boo
     ),
   )
 
-/** A page of the attempt: any with free navigation, the current one in a sequential quiz. */
-export const readPage = (cmid: number, attemptId: number, page: number) =>
+/**
+ * A page of the attempt: any with free navigation, the current one in a sequential quiz; null: the
+ * page the attempt is on. After its time has passed, reading a page ends the attempt.
+ */
+export const readPage = (cmid: number, attemptId: number, page: number | null) =>
   read(async () =>
     unwrap(
       await api.GET('/me/campus-virtual/quizzes/{cmid}/attempts/{attemptId}', {
-        params: { path: { cmid, attemptId }, query: { page } },
+        params: { path: { cmid, attemptId }, query: page === null ? {} : { page } },
       }),
     ),
   )
@@ -95,16 +99,15 @@ export const flagQuestion = (cmid: number, attemptId: number, slot: number, flag
     ),
   )
 
-/** An essay's attachments become exactly `keep` (file ids) and the new `files`, with its text. */
+/** An essay's attachments become exactly `keep` (file ids) and the new `files`; its text stays. */
 export function saveAttachments(
   cmid: number,
   attemptId: number,
   slot: number,
-  change: { sequenceCheck: number; text?: string; keep: string[]; files: PickedFile[] },
+  change: { sequenceCheck: number; keep: string[]; files: PickedFile[] },
 ) {
   const form = new FormData()
   form.append('sequenceCheck', String(change.sequenceCheck))
-  if (change.text !== undefined) form.append('text', change.text)
   form.append('keep', JSON.stringify(change.keep))
   form.append(
     'files',
@@ -132,7 +135,11 @@ export const readSummary = (cmid: number, attemptId: number) =>
     ),
   )
 
-/** Hands the attempt in (`confirm`), or ends it as the quiz says when its time ran out (`timeUp`). */
+/**
+ * Hands the attempt in (`confirm`), or ends it as the quiz says when its time ran out (`timeUp`).
+ * `leftOut` in the answer: the questions whose answers in it didn't get in. Asked again after a lost
+ * answer, it says how it ended.
+ */
 export async function finishAttempt(
   cmid: number,
   attemptId: number,
@@ -168,12 +175,16 @@ export function problemOf(error: unknown) {
   const body = (known?.body ?? {}) as {
     refusal?: string
     slots?: number[]
+    inputProblems?: { slot?: number | null }[]
     preventReasons?: string[]
   }
   return {
     type: known?.type ?? null,
     refusal: body.refusal ?? null,
-    slots: body.slots ?? [],
+    /** The questions it names. */
+    slots:
+      body.slots ??
+      (body.inputProblems ?? []).map((p) => p.slot).filter((slot) => typeof slot === 'number'),
     preventReasons: body.preventReasons ?? [],
   }
 }

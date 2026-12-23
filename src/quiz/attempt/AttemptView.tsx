@@ -35,9 +35,10 @@ import { num, STATE_LOOK } from '../text'
 import type { AttemptSummary, Finished } from './api'
 import { countdown, useLeftSpoken, useSeconds } from './clock'
 import { isAnswered } from './draft'
-import { countsDown } from './kept'
+import { countsDown, type SaidAnswer } from './kept'
 import { QuizQuestion } from './QuizQuestion'
 import { closeSession, type AttemptSession, type AttemptState } from './session'
+import { UnsavedCard } from './UnsavedCard'
 
 /**
  * Taking a quiz (`mobile-d/05` §5.1, the web's `AttemptSurface`): what is left on the server's
@@ -54,14 +55,14 @@ export function AttemptView({ session }: { session: AttemptSession }) {
   const snackbar = useSnackbar()
   const online = useOnline()
   const state = useSyncExternalStore(session.subscribe, session.snapshot)
-  const { attempt, page, nextPage, timeUp, ended } = state
+  const { attempt, page, nextPage, timeUp, ended, refused, uploading } = state
   const { quiz } = session
   const [view, setView] = useState<'questions' | 'summary'>('questions')
   const [direction, setDirection] = useState<1 | -1>(1)
   const [summary, setSummary] = useState<AttemptSummary | null>(null)
   const [map, setMap] = useState(false)
   const [busy, setBusy] = useState<'page' | 'summary' | 'submit' | null>(null)
-  const [busySlot, setBusySlot] = useState<number | null>(null)
+  const [checking, setChecking] = useState<number | null>(null)
   const [moving, setMoving] = useState(false)
   const [dontAsk, setDontAsk] = useState(false)
   const [submitting, setSubmitting] = useState<0 | 1 | 2>(0)
@@ -84,7 +85,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
   useEffect(
     () => () => {
       if (session.state.ended) closeSession(session)
-      else void session.flush()
+      else void session.flush(true)
     },
     [session],
   )
@@ -147,14 +148,15 @@ export function AttemptView({ session }: { session: AttemptSession }) {
     void run(
       'page',
       async () => {
-        await session.moveOn()
-        arrived()
+        if (await session.moveOn(page)) arrived()
       },
       t('quiz.pageFailed'),
     )
   }
   const openSummary = () => {
     setMap(false)
+    // Handed in before they are there, they would be missing.
+    if (uploading.size > 0) return snackbar(t('quiz.essay.stillUploading'))
     void run(
       'summary',
       async () => {
@@ -177,20 +179,25 @@ export function AttemptView({ session }: { session: AttemptSession }) {
     run(
       'submit',
       async () => {
-        await session.finish({ timeUp: false })
-        haptic('success')
+        const result = await session.finish()
+        if (result === 'done') haptic('success')
+        // Changed elsewhere: the banner says so, over the answers.
+        else if (result === 'changed') setView('questions')
       },
       t('quiz.submitFailed'),
     ).then(() => setSubmitting(0))
-  const about = async (slot: number, job: () => Promise<unknown>) => {
-    setBusySlot(slot)
+  const about = async (job: () => Promise<unknown>) => {
     try {
       await job()
     } catch {
       haptic('reject')
       snackbar(t('quiz.actionFailed'))
     }
-    setBusySlot(null)
+  }
+  const check = async (slot: number, job: () => Promise<unknown>) => {
+    setChecking(slot)
+    await about(job)
+    setChecking(null)
   }
 
   const noMore = timeUp === 'ending' || timeUp === 'abandon' || timeUp === 'offline'
@@ -199,6 +206,11 @@ export function AttemptView({ session }: { session: AttemptSession }) {
   const openHere = questions.some(
     (q) => q.input && !q.input.readOnly && !isAnswered(q, state.drafts.get(q.slot) ?? {}),
   )
+  const refusedHere = questions.some((q) => refused.has(q.slot))
+  /** The numbers of the questions whose answer Campus Virtual doesn't take. */
+  const notTaken = [...refused]
+    .map((slot) => state.questions.get(slot)?.number)
+    .filter((number) => typeof number === 'string')
   return (
     <SecureContext.Provider value={secure}>
       <View style={styles.screen}>
@@ -221,15 +233,17 @@ export function AttemptView({ session }: { session: AttemptSession }) {
               tone={timeUp === 'ending' ? 'info' : timeUp === 'grace' ? 'warning' : 'error'}
               alert
             >
-              {timeUp === 'grace'
-                ? t('quiz.timeUp.grace', {
-                    count: Math.max(1, Math.round((quiz.rules.graceSeconds ?? 0) / 60)),
-                  })
-                : t(`quiz.timeUp.${timeUp}`)}
+              {t(`quiz.timeUp.${timeUp}`)}
             </Banner>
           ) : null}
+          {state.unsaved.length > 0 && !ended ? <UnsavedCard answers={state.unsaved} /> : null}
           {ended ? (
-            <Result finished={ended} timeUp={timeUp === 'auto'} onLeave={leave} />
+            <Result
+              finished={ended}
+              timeUp={timeUp === 'auto'}
+              unsaved={state.unsaved}
+              onLeave={leave}
+            />
           ) : view === 'summary' && summary ? (
             <Summary
               summary={summary}
@@ -255,8 +269,15 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                         question={question}
                         draft={state.drafts.get(question.slot) ?? {}}
                         onDraft={(draft) => session.setDraft(question.slot, draft)}
+                        onUseMine={
+                          state.aside.has(question.slot)
+                            ? () => session.useAside(question.slot)
+                            : null
+                        }
                         locked={locked}
-                        busy={busySlot === question.slot}
+                        refused={refused.has(question.slot)}
+                        busy={checking === question.slot}
+                        uploading={uploading.has(question.slot)}
                         courseId={quiz.courseId}
                         onFlag={(flagged) =>
                           void session.flag(question.slot, flagged).catch(() => {
@@ -264,13 +285,13 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                           })
                         }
                         onCheck={() =>
-                          void about(question.slot, () => session.check(question.slot))
+                          void check(question.slot, () => session.check(question.slot))
                         }
                         onTryAgain={() =>
-                          void about(question.slot, () => session.tryAgain(question.slot))
+                          void check(question.slot, () => session.tryAgain(question.slot))
                         }
                         onAttach={(keep, files) =>
-                          about(question.slot, () => session.attach(question.slot, keep, files))
+                          about(() => session.attach(question.slot, keep, files))
                         }
                       />
                     ))}
@@ -341,7 +362,12 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                     icon="arrowForward"
                     disabled={busy !== null || locked || !canNext}
                     onPress={() =>
-                      attempt.sequential ? (dontAsk ? moveOn() : setMoving(true)) : go(page + 1)
+                      !attempt.sequential
+                        ? go(page + 1)
+                        : // An answer that isn't taken goes missing with the page: always asked.
+                          dontAsk && !refusedHere
+                          ? moveOn()
+                          : setMoving(true)
                     }
                   />
                 )}
@@ -401,6 +427,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                     questions.find((q) => q.type !== 'description')?.number ?? String(page + 1),
                 }),
                 openHere ? t('quiz.sequential.unanswered') : null,
+                refusedHere ? t('quiz.refused.goOn') : null,
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -434,8 +461,9 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                 variant="text"
                 loading={busy === 'submit'}
                 onPress={() => {
-                  if (submitting === 1) setSubmitting(2)
-                  else void submit()
+                  if (submitting === 2) return void submit()
+                  setSubmitting(2)
+                  session.askFinish()
                 }}
               />
             </>
@@ -443,9 +471,19 @@ export function AttemptView({ session }: { session: AttemptSession }) {
         >
           {submitting === 2
             ? t('quiz.submit.final')
-            : unanswered > 0
-              ? t('quiz.submit.unanswered', { count: unanswered })
-              : t('quiz.submit.allAnswered')}
+            : [
+                unanswered > 0
+                  ? t('quiz.submit.unanswered', { count: unanswered })
+                  : t('quiz.submit.allAnswered'),
+                notTaken.length > 0
+                  ? t('quiz.submit.notTaken', {
+                      count: notTaken.length,
+                      numbers: notTaken.join(', '),
+                    })
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' ')}
         </Dialog>
 
         <Dialog
@@ -464,7 +502,11 @@ export function AttemptView({ session }: { session: AttemptSession }) {
             </>
           }
         >
-          {t(attempt.timed ? 'quiz.leaveAsk.bodyTimed' : 'quiz.leaveAsk.body')}
+          {[
+            t(attempt.timed ? 'quiz.leaveAsk.timed' : 'quiz.leaveAsk.runs'),
+            t(state.waiting.size > 0 ? 'quiz.leaveAsk.waiting' : 'quiz.leaveAsk.saved'),
+            t('quiz.leaveAsk.back'),
+          ].join(' ')}
         </Dialog>
       </View>
     </SecureContext.Provider>
@@ -555,18 +597,21 @@ function Status({
   const left = useLeft(session, state)
   const { rules } = session.quiz
   const span = state.attempt.state === 'overdue' ? rules.graceSeconds : rules.timeLimitSeconds
-  const { save, waiting } = state
+  const { save, refused } = state
+  const waiting = state.waiting.size - refused.size
   const words = !online
-    ? t(waiting.size > 0 ? 'quiz.offlineSave' : 'quiz.offline')
+    ? t(waiting > 0 ? 'quiz.offlineSave' : 'quiz.offline')
     : save.kind === 'saving'
       ? t('quiz.saving')
       : save.kind === 'failed'
         ? t('quiz.saveFailed')
-        : waiting.size > 0
+        : waiting > 0
           ? t('quiz.notSavedYet')
-          : save.kind === 'saved' && save.at !== null
-            ? t('quiz.saved', { time: format.time(save.at) })
-            : t('quiz.savedOnCv')
+          : refused.size > 0
+            ? t('quiz.refused.count', { count: refused.size })
+            : save.kind === 'saved' && save.at !== null
+              ? t('quiz.saved', { time: format.time(save.at) })
+              : t('quiz.savedOnCv')
   return (
     <View style={styles.status}>
       {left !== null && span ? (
@@ -583,7 +628,9 @@ function Status({
           style={[
             type.bodyS,
             styles.flex,
-            save.kind === 'failed' && online ? styles.error : styles.muted,
+            online && (save.kind === 'failed' || (waiting === 0 && refused.size > 0))
+              ? styles.error
+              : styles.muted,
           ]}
         >
           {words}
@@ -738,10 +785,12 @@ function Summary({
 function Result({
   finished,
   timeUp,
+  unsaved,
   onLeave,
 }: {
   finished: Finished
   timeUp: boolean
+  unsaved: SaidAnswer[]
   onLeave: () => void
 }) {
   const { t } = useTranslation()
@@ -753,39 +802,48 @@ function Result({
       ? t('quiz.gradeOf', { grade: num(attempt.grade), max: num(quiz.maxGrade) })
       : null
   return (
-    <View style={styles.result} accessibilityLiveRegion="polite">
-      {state === 'abandoned' ? (
-        <Text style={[type.titleM, styles.ink]}>{t('quiz.timeUp.abandon')}</Text>
-      ) : (
-        <>
-          <DrawnCheck />
-          {grade ? <Text style={[type.displayS, styles.ink]}>{grade}</Text> : null}
-          <Text style={[type.bodyL, styles.ink]}>
-            {timeUp
-              ? t('quiz.timeUp.auto')
-              : grade
-                ? t('quiz.result.submitted')
-                : t('quiz.result.pending')}
-          </Text>
-        </>
-      )}
-      <View style={styles.after}>
-        {attempt && attempt.state === 'finished' && attempt.reviewAvailable !== false ? (
-          <Button
-            label={t('quiz.review.open')}
-            icon="rateReview"
-            variant="tonal"
-            onPress={() =>
-              router.replace({
-                pathname: '/quiz/[cmid]/review/[attemptId]',
-                params: { cmid: String(quiz.cmid), attemptId: String(attemptId) },
-              })
-            }
-          />
-        ) : null}
-        <Button label={t('quiz.backToQuiz')} variant="text" onPress={onLeave} />
+    <>
+      <View style={styles.result} accessibilityLiveRegion="polite">
+        {state === 'abandoned' ? (
+          <Text style={[type.titleM, styles.ink]}>{t('quiz.timeUp.abandon')}</Text>
+        ) : (
+          <>
+            {unsaved.length > 0 ? (
+              <Icon name="warning" size={40} color={color.live} />
+            ) : (
+              <DrawnCheck />
+            )}
+            {grade ? <Text style={[type.displayS, styles.ink]}>{grade}</Text> : null}
+            <Text style={[type.bodyL, styles.ink]}>
+              {unsaved.length > 0
+                ? t('quiz.result.withoutSome')
+                : timeUp
+                  ? t('quiz.timeUp.auto')
+                  : grade
+                    ? t('quiz.result.submitted')
+                    : t('quiz.result.pending')}
+            </Text>
+          </>
+        )}
+        <View style={styles.after}>
+          {attempt && attempt.state === 'finished' && attempt.reviewAvailable !== false ? (
+            <Button
+              label={t('quiz.review.open')}
+              icon="rateReview"
+              variant="tonal"
+              onPress={() =>
+                router.replace({
+                  pathname: '/quiz/[cmid]/review/[attemptId]',
+                  params: { cmid: String(quiz.cmid), attemptId: String(attemptId) },
+                })
+              }
+            />
+          ) : null}
+          <Button label={t('quiz.backToQuiz')} variant="text" onPress={onLeave} />
+        </View>
       </View>
-    </View>
+      {unsaved.length > 0 ? <UnsavedCard answers={unsaved} /> : null}
+    </>
   )
 }
 

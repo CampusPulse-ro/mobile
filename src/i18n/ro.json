@@ -2030,7 +2030,9 @@
       "remove": "Scoate {{name}}",
       "add": "Adaugă fișiere",
       "formatted": "Textul a fost formatat pe site.",
-      "makePlain": "Editează-l aici ca text simplu"
+      "makePlain": "Editează-l aici ca text simplu",
+      "stillUploading": "Fișierele tale încă se adaugă. Termină după ce ajung.",
+      "pictures": "Are imagini, pe care doar pagina Campus Virtual le poate păstra. Editează-l acolo."
     },
     "moved": "{{item}}, mutat pe poziția {{position}} din {{count}}",
     "moveUp": "Mută {{item}} mai sus",
@@ -2083,21 +2085,23 @@
       "finalTitle": "Trimiți acum?",
       "final": "După asta nu mai poți schimba răspunsurile.",
       "continue": "Continuă",
-      "submit": "Trimite"
+      "submit": "Trimite",
+      "notTaken_one": "Campus Virtual nu acceptă răspunsul la întrebarea {{numbers}}: va fi lăsat pe dinafară.",
+      "notTaken_few": "Campus Virtual nu acceptă răspunsurile la întrebările {{numbers}}: vor fi lăsate pe dinafară.",
+      "notTaken_other": "Campus Virtual nu acceptă răspunsurile la întrebările {{numbers}}: vor fi lăsate pe dinafară."
     },
     "submitFailed": "Nu s-a putut trimite. Răspunsurile tale sunt tot aici: încearcă din nou.",
     "timeUp": {
       "ending": "Timpul a expirat. Trimitem răspunsurile…",
       "auto": "Timpul a expirat. Răspunsurile au fost trimise.",
-      "grace_one": "Timpul a expirat. Mai ai {{count}} minut să trimiți.",
-      "grace_few": "Timpul a expirat. Mai ai {{count}} minute să trimiți.",
-      "grace_other": "Timpul a expirat. Mai ai {{count}} de minute să trimiți.",
+      "grace": "Timpul a expirat. Răspunsurile nu se mai pot schimba, dar mai poți trimite până se termină cronometrul.",
       "abandon": "Timpul a expirat. Încercarea nu mai poate fi trimisă.",
       "offline": "Timpul a expirat cât erai offline. Când revii, trimitem răspunsurile nesalvate, dar s-ar putea ca Campus Virtual să nu le mai primească."
     },
     "result": {
       "pending": "Trimis. Nota apare când o publică profesorul.",
-      "submitted": "Trimis."
+      "submitted": "Trimis.",
+      "withoutSome": "S-a încheiat fără unele dintre răspunsurile tale."
     },
     "backToQuiz": "Înapoi la test",
     "qtype": {
@@ -2123,8 +2127,11 @@
     "leave": "Părăsește încercarea",
     "leaveAsk": {
       "title": "Părăsești încercarea?",
-      "body": "Continuă pe Campus Virtual, iar răspunsurile tale sunt salvate. Bara de jos te aduce înapoi.",
-      "bodyTimed": "Continuă pe Campus Virtual, iar timpul curge mai departe. Răspunsurile tale sunt salvate. Bara de jos te aduce înapoi.",
+      "runs": "Continuă pe Campus Virtual.",
+      "timed": "Continuă pe Campus Virtual, iar timpul curge mai departe.",
+      "saved": "Răspunsurile tale sunt salvate.",
+      "waiting": "Unele răspunsuri nu sunt încă pe Campus Virtual: rămân pe acest telefon și se trimit de îndată ce se poate.",
+      "back": "Bara de jos te aduce înapoi.",
       "leave": "Pleacă",
       "stay": "Rămâi"
     },
@@ -2138,7 +2145,29 @@
     "lessThanMinute": "mai puțin de un minut rămas",
     "minutesLeft_one": "{{count}} minut rămas",
     "minutesLeft_few": "{{count}} minute rămase",
-    "minutesLeft_other": "{{count}} de minute rămase"
+    "minutesLeft_other": "{{count}} de minute rămase",
+    "aside": {
+      "about": "Alt răspuns, mai nou, a fost salvat din altă parte și e cel afișat. Al tău de pe acest telefon nu s-a salvat.",
+      "use": "Folosește răspunsul de pe acest telefon"
+    },
+    "refused": {
+      "here": "Campus Virtual nu acceptă acest răspuns, așa că nu e salvat. Schimbă-l și se trimite din nou.",
+      "goOn": "Răspunsul nu e salvat, pentru că nu îl acceptă Campus Virtual.",
+      "count_one": "{{count}} răspuns nu e salvat",
+      "count_few": "{{count}} răspunsuri nu sunt salvate",
+      "count_other": "{{count}} de răspunsuri nu sunt salvate"
+    },
+    "unsaved": {
+      "title": "Răspunsuri care poate nu au ajuns",
+      "about": "Nu erau pe Campus Virtual înainte ca încercarea să se încheie sau să treacă mai departe. Rămân pe acest telefon până le ștergi, ca să i le poți arăta profesorului.",
+      "blank": "(lăsat gol)",
+      "someQuestion": "O întrebare",
+      "remove": "Șterge"
+    },
+    "signOut": {
+      "title": "Răspunsuri nesalvate încă",
+      "body": "{{names}}: unele răspunsuri sunt doar pe acest telefon. Deconectarea le șterge."
+    }
   },
   "remind": {
     "quiz": "Amintește-mi cu 10 minute înainte și când se deschide",

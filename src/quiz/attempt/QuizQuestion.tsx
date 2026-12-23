@@ -30,8 +30,11 @@ export function QuizQuestion({
   question,
   draft,
   onDraft,
+  onUseMine,
+  refused,
   locked,
   busy,
+  uploading,
   courseId,
   onFlag,
   onCheck,
@@ -42,8 +45,15 @@ export function QuizQuestion({
   question: Question
   draft: Draft
   onDraft: (draft: Draft) => void
+  /** Shows the student's own answer again, when a newer one from elsewhere replaced it. */
+  onUseMine: (() => void) | null
+  /** Campus Virtual doesn't take this answer: it isn't sent again until it changes. */
+  refused: boolean
   locked: boolean
+  /** Being checked: nothing changes meanwhile. */
   busy: boolean
+  /** An essay's files are on their way; its text can be written on. */
+  uploading: boolean
   courseId: number
   onFlag: (flagged: boolean) => void
   onCheck: () => void
@@ -66,7 +76,7 @@ export function QuizQuestion({
   const graded = ['correct', 'partial', 'incorrect'].includes(question.state)
   const look = STATE_LOOK[question.state]
   const inText = input?.kind === 'gaps' || (input?.kind === 'text' && input.inline === true)
-  const disabled = locked || !input || input.readOnly
+  const disabled = locked || busy || !input || input.readOnly
   return (
     <View style={styles.card}>
       <View style={styles.head}>
@@ -102,10 +112,22 @@ export function QuizQuestion({
           draft={draft}
           onDraft={onDraft}
           disabled={disabled}
-          busy={busy}
+          uploading={uploading}
           courseId={courseId}
           onAttach={onAttach}
         />
+      ) : null}
+      {refused ? (
+        <View style={styles.line} accessibilityLiveRegion="polite">
+          <Icon name="error" size={18} color={color.error} />
+          <Text style={[type.bodyM, styles.error, styles.flex]}>{t('quiz.refused.here')}</Text>
+        </View>
+      ) : null}
+      {onUseMine && !disabled ? (
+        <View style={styles.aside}>
+          <Text style={[type.bodyM, styles.muted]}>{t('quiz.aside.about')}</Text>
+          <Button label={t('quiz.aside.use')} variant="text" size="sm" onPress={onUseMine} />
+        </View>
       ) : null}
       {question.validationError ? (
         <View style={styles.line} accessibilityLiveRegion="polite">
@@ -181,7 +203,7 @@ function Control({
   draft,
   onDraft,
   disabled,
-  busy,
+  uploading,
   courseId,
   onAttach,
 }: {
@@ -191,7 +213,7 @@ function Control({
   draft: Draft
   onDraft: (draft: Draft) => void
   disabled: boolean
-  busy: boolean
+  uploading: boolean
   courseId: number
   onAttach: (keep: string[], files: PickedFile[]) => Promise<void>
 }): ReactNode {
@@ -277,7 +299,7 @@ function Control({
           input={input.essay}
           text={draft.text ?? ''}
           disabled={disabled}
-          busy={busy}
+          uploading={uploading}
           courseId={courseId}
           onText={(text) => onDraft({ text })}
           onAttach={onAttach}
@@ -385,6 +407,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: color.surfaceContainerHigh,
   },
+  aside: { alignItems: 'flex-start', gap: space.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
   start: { alignItems: 'flex-start' },
   flex: { flex: 1 },

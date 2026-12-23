@@ -13,6 +13,14 @@ export interface Draft {
   order?: string[]
 }
 
+/** What a waiting answer was made on: the question as it was read then. */
+export interface Base {
+  sequenceCheck: number
+  savedAt: string | null
+  /** What Campus Virtual had. */
+  answer: Draft
+}
+
 /** The answer Campus Virtual has now. */
 export function draftOf({ input }: Question): Draft {
   switch (input?.kind) {
@@ -93,6 +101,44 @@ export function sameAnswer(question: Question, a: Draft, b: Draft): boolean {
   return said(a) === said(b)
 }
 
+export const baseOf = (question: Question): Base => ({
+  sequenceCheck: question.sequenceCheck,
+  savedAt: question.savedAt,
+  answer: draftOf(question),
+})
+
+/**
+ * What becomes of an answer that waits here when its question is read again (the web decides the
+ * same way): `gone` (it can't be answered any more), `there` (Campus Virtual has it), `waits` (go on
+ * from this read), `elsewhere` (somebody else's is newer: another device's, or a browser's).
+ * Decided by what Campus Virtual had, not by the time alone: that moves from none to some when a
+ * question is first read, with nothing saved.
+ */
+export function standingOf(
+  question: Question,
+  { draft, base, sent = [] }: { draft: Draft; base?: Base; sent?: Draft[] },
+): 'gone' | 'there' | 'waits' | 'elsewhere' {
+  if (!question.input || question.input.readOnly) return 'gone'
+  const theirs = draftOf(question)
+  if (sameAnswer(question, theirs, draft)) return 'there'
+  if (base) {
+    // The same answer, saved again since: changed there and back, so it's newer all the same.
+    const again =
+      base.savedAt !== null &&
+      question.savedAt !== null &&
+      Date.parse(question.savedAt) > Date.parse(base.savedAt)
+    if (
+      question.sequenceCheck === base.sequenceCheck &&
+      sameAnswer(question, theirs, base.answer) &&
+      !again
+    )
+      return 'waits'
+  }
+  if (sent.some((mine) => sameAnswer(question, theirs, mine))) return 'waits'
+  if (!base && question.state === 'notAnswered') return 'waits'
+  return 'elsewhere'
+}
+
 /** Whether it says anything (the question map's "answered"). */
 export function isAnswered(question: Question, draft: Draft): boolean {
   switch (question.input?.kind) {
@@ -112,6 +158,48 @@ export function isAnswered(question: Question, draft: Draft): boolean {
       return true
     default:
       return question.state !== 'notAnswered'
+  }
+}
+
+/** An answer in words, as the student would read it. */
+export function saidIn({ input }: Question, draft: Draft): string {
+  const plain = (html: string | undefined) => (html ? htmlToText(html).replace(/\s+/g, ' ') : '')
+  const chosen = (values: string[], from: { value: string; html: string }[]) =>
+    values.map((value) => plain(from.find((one) => one.value === value)?.html) || value).join(', ')
+  switch (input?.kind) {
+    case 'oneChoice':
+      return draft.choice ? chosen([draft.choice], input.options ?? []) : ''
+    case 'severalChoices':
+      return chosen(draft.choices ?? [], input.options ?? [])
+    case 'text':
+      return [draft.text?.trim(), draft.unit].filter(Boolean).join(' ')
+    case 'essay':
+      return input.essay?.format === 'editor' ? htmlToText(draft.text ?? '') : (draft.text ?? '')
+    case 'matching':
+      return (input.stems ?? [])
+        .map((stem) => {
+          const values = (draft.parts?.[stem.id] ?? []).filter(Boolean)
+          return values.length > 0
+            ? `${plain(stem.html)}: ${chosen(values, input.options ?? [])}`
+            : null
+        })
+        .filter(Boolean)
+        .join('\n')
+    case 'gaps':
+      return (input.gaps ?? [])
+        .map((gap, i) => {
+          const values = (draft.parts?.[gap.id] ?? []).filter(Boolean)
+          const from = gap.options.length > 0 ? gap.options : (input.dragChoices ?? [])
+          return values.length > 0 ? `${i + 1}. ${chosen(values, from)}` : null
+        })
+        .filter(Boolean)
+        .join('\n')
+    case 'ordering':
+      return (draft.order ?? [])
+        .map((key, i) => `${i + 1}. ${plain(input.items?.find((item) => item.key === key)?.html)}`)
+        .join('\n')
+    default:
+      return ''
   }
 }
 

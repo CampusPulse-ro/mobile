@@ -27,7 +27,7 @@ import { makeChannels, registerForPush } from '@/push'
 import { forgetSeenGrades } from '@/activity/assign/Feedback'
 import { forgetKept } from '@/quiz/attempt/kept'
 import { cancelCountdown } from '@/quiz/attempt/QuizCountdown'
-import { dropSession } from '@/quiz/attempt/session'
+import { dropSessions } from '@/quiz/attempt/session'
 import { forgetRemindOff } from '@/quiz/RemindSwitch'
 import { color } from '@/theme'
 import { useSettings } from '@/timetable'
@@ -114,7 +114,7 @@ function Routes() {
       forgetSends()
       forgetOutbox()
       forgetRemindOff()
-      dropSession()
+      dropSessions()
       void forgetKept()
       cancelCountdown()
       forgetSeenGrades()

@@ -25,6 +25,7 @@ import { NotificationsSection } from '@/profile/NotificationsSection'
 import { RemindersSection } from '@/profile/RemindersSection'
 import { TimetableSection } from '@/profile/TimetableSection'
 import { unregisterPush } from '@/push'
+import { useRunningQuizzes } from '@/quiz/attempt/kept'
 import { color, space, type } from '@/theme'
 
 /**
@@ -42,8 +43,10 @@ export default function ProfileScreen() {
   const flight = useFlightScreen('account', color.primaryFixedDim)
   const body = useLandingFade()
   const bar = useAppBarScroll()
-  // Signing out cancels a hand-in under way: that is asked first.
+  // Signing out cancels a hand-in under way, and loses quiz answers that only this phone has: that
+  // is asked first.
   const sending = [...useHandIns().values()].filter((job) => isRunning(job.step))
+  const quizzes = useRunningQuizzes().filter((quiz) => quiz.waiting > 0)
   const [asking, setAsking] = useState(false)
   // Opened from the inbox's settings: there, once it has its place.
   const at = useLocalSearchParams<{ at?: string }>().at
@@ -53,6 +56,8 @@ export default function ProfileScreen() {
     if (at !== 'notifications' || arrived.current) return
     if (y > 0) scroll.current?.scrollTo({ y: y - insets.top - BAR, animated: false })
   }
+  const quoted = (items: { name: string }[]) =>
+    items.map(({ name }) => t('assign.send.quoted', { name })).join(', ')
   return (
     <View style={styles.screen}>
       <Animated.View style={[styles.screen, body]}>
@@ -87,7 +92,9 @@ export default function ProfileScreen() {
               variant="tonal"
               size="lg"
               icon="logout"
-              onPress={() => (sending.length > 0 ? setAsking(true) : void signOutHere())}
+              onPress={() =>
+                sending.length + quizzes.length > 0 ? setAsking(true) : void signOutHere()
+              }
             />
             <Text style={[type.bodyS, styles.muted]}>{t('profile.signOutAbout')}</Text>
           </View>
@@ -104,7 +111,7 @@ export default function ProfileScreen() {
         open={asking}
         onClose={() => setAsking(false)}
         icon="warning"
-        title={t('assign.send.signOutTitle')}
+        title={t(sending.length > 0 ? 'assign.send.signOutTitle' : 'quiz.signOut.title')}
         actions={
           <>
             <Button
@@ -123,9 +130,12 @@ export default function ProfileScreen() {
           </>
         }
       >
-        {t('assign.send.signOutBody', {
-          names: sending.map((job) => t('assign.send.quoted', { name: job.name })).join(', '),
-        })}
+        {[
+          sending.length > 0 ? t('assign.send.signOutBody', { names: quoted(sending) }) : null,
+          quizzes.length > 0 ? t('quiz.signOut.body', { names: quoted(quizzes) }) : null,
+        ]
+          .filter(Boolean)
+          .join(' ')}
       </Dialog>
     </View>
   )
