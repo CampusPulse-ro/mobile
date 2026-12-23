@@ -115,6 +115,8 @@ export interface RunningQuiz {
   timed: boolean
   /** How many answers wait to be saved. */
   waiting: number
+  /** It only counts when it is submitted in time, which nothing does while the app is closed. */
+  onlyInTime: boolean
 }
 
 const HOUR = 3_600_000

@@ -2034,6 +2034,7 @@
       "timer_one": "Cronometrul de {{count}} minut pornește acum și merge în continuare dacă închizi CampusPulse.",
       "timer_few": "Cronometrul de {{count}} minute pornește acum și merge în continuare dacă închizi CampusPulse.",
       "timer_other": "Cronometrul de {{count}} de minute pornește acum și merge în continuare dacă închizi CampusPulse.",
+      "stay": "Rămâi în CampusPulse până se trimite. În spatele altei aplicații sau închis, nu poate trimite încercarea când expiră timpul, iar atunci s-ar putea să nu conteze.",
       "only": "Aceasta e singura ta încercare.",
       "last": "Aceasta e ultima ta încercare.",
       "left_one": "Mai ai {{count}} încercare.",
@@ -2185,7 +2186,8 @@
       "left": "Mai ai {{time}}",
       "timeUp": "Timpul a expirat",
       "notification": "Încercarea ta la test continuă. Atinge ca să te întorci la ea.",
-      "channel": "Test în desfășurare"
+      "channel": "Test în desfășurare",
+      "notificationInTime": "Întoarce-te înainte să expire timpul, altfel încercarea s-ar putea să nu conteze."
     },
     "leave": "Părăsește încercarea",
     "leaveAsk": {

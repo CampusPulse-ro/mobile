@@ -463,6 +463,7 @@ export class AttemptSession {
       endsAt: this.endsAt === null ? null : Math.round((Date.now() + this.left) / 1000) * 1000,
       timed: attempt.timed || attempt.state === 'overdue',
       waiting: waiting.size,
+      onlyInTime: attempt.overdue === 'autoAbandon',
     })
   }
 

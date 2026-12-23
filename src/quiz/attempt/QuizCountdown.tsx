@@ -51,7 +51,9 @@ export function QuizCountdown() {
         device?.showCountdown({
           id: ID,
           title: first.name,
-          text: t('quiz.running.notification'),
+          text: t(
+            first.onlyInTime ? 'quiz.running.notificationInTime' : 'quiz.running.notification',
+          ),
           endsAt: first.endsAt!,
           deepLink: `campuspulse://quiz/${first.cmid}/attempt`,
           channelId: 'quiz-running',

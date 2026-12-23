@@ -87,6 +87,8 @@ export function StartDialog({
 
   const lines = [
     minutes > 0 ? t('quiz.start.timer', { count: minutes }) : null,
+    // Android stops the app's clock behind another one: nothing hands it in then.
+    rules.overdue === 'autoAbandon' ? t('quiz.start.stay') : null,
     left === null
       ? null
       : left === 1

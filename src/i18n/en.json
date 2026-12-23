@@ -2034,6 +2034,7 @@
       "timer_one": "The {{count}}-minute timer starts now and keeps running if you close CampusPulse.",
       "timer_few": "The {{count}}-minute timer starts now and keeps running if you close CampusPulse.",
       "timer_other": "The {{count}}-minute timer starts now and keeps running if you close CampusPulse.",
+      "stay": "Stay in CampusPulse until it's submitted. Behind another app or closed, it can't submit the attempt when the time is up, and then it may not count.",
       "only": "This is your only attempt.",
       "last": "This is your last attempt.",
       "left_one": "You have {{count}} attempt left.",
@@ -2185,7 +2186,8 @@
       "left": "{{time}} left",
       "timeUp": "Time's up",
       "notification": "Your quiz attempt is still running. Tap to go back to it.",
-      "channel": "Running quiz"
+      "channel": "Running quiz",
+      "notificationInTime": "Come back before the time is up, or this attempt may not count."
     },
     "leave": "Leave the attempt",
     "leaveAsk": {
