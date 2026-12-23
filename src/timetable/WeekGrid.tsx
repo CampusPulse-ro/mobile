@@ -35,7 +35,9 @@ export interface GridText {
 
 /**
  * The week as a calendar (the web's `WeekGrid`, phone size: 48 dp an hour, a 30 dp time column).
- * Overlapping classes share their day's column in lanes; the now line runs across today's column.
+ * Overlapping classes share their day's column in lanes; the now line runs across today's column, and
+ * stops at a class, where only its dot shows (the class shades what has gone of it): across one, it
+ * looked like the class was struck out.
  */
 export const WeekGrid = memo(function WeekGrid({
   days,
@@ -143,10 +145,16 @@ export const WeekGrid = memo(function WeekGrid({
                   )
                 })}
                 {isToday && showNow ? (
-                  <View pointerEvents="none" style={[styles.now, { top: top(now.minutes) }]}>
-                    <View style={styles.nowLine} />
-                    <View style={styles.nowDot} />
-                  </View>
+                  <>
+                    <View
+                      pointerEvents="none"
+                      style={[styles.nowLine, { top: top(now.minutes) - 1 }]}
+                    />
+                    <View
+                      pointerEvents="none"
+                      style={[styles.nowDot, { top: top(now.minutes) - 6 }]}
+                    />
+                  </>
                 ) : null}
               </View>
             )
@@ -260,19 +268,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   offText: { color: color.onSurfaceVariant },
-  now: { position: 'absolute', left: -2, right: -2, zIndex: 20, height: 0 },
+  // Under the classes (their z is 10), and its dot over them.
   nowLine: {
     position: 'absolute',
-    left: 0,
-    right: 0,
+    left: -2,
+    right: -2,
+    zIndex: 5,
     height: 2,
-    top: -1,
     backgroundColor: color.live,
   },
   nowDot: {
     position: 'absolute',
-    left: -6,
-    top: -6,
+    left: -8,
+    zIndex: 20,
     width: 12,
     height: 12,
     borderRadius: 6,
