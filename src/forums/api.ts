@@ -13,6 +13,7 @@ import { htmlToText, sameWords } from '@/activity/html'
 import type { components } from '@/api/schema'
 import type { StagedFile } from '@/activity/assign/staging'
 import { appendFiles, coursesKey, read, retryOnce } from '@/campusVirtual/api'
+import { textToHtml } from '@/html/plain'
 
 type Schemas = components['schemas']
 export type Forum = Schemas['CampusVirtualForum']
@@ -142,19 +143,6 @@ export interface Draft {
   groupId?: number | null
   files: StagedFile[]
 }
-
-/**
- * Typed text as the paragraphs it is. The API takes plain text too, but reads one that has a tag in
- * it as HTML: "use <br>" or "a vector<i>" in a programming course would lose those words.
- */
-const textToHtml = (text: string) =>
-  text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))
-    .map((line) => `<p>${line}</p>`)
-    .join('')
 
 function formOf(draft: Draft): FormData {
   const form = new FormData()

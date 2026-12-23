@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ApiError } from '@/api/client'
 import { seedText } from '@/activity/assign/staging'
-import { htmlToText, sameWords } from '@/activity/html'
+import { htmlToText, sameWords, wasEdited } from '@/activity/html'
 import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
 import { Composer } from '@/components/Composer'
@@ -34,7 +34,7 @@ import {
 import { AttachButton, Attachments } from '@/forums/Attachments'
 import { PostCard } from '@/forums/PostCard'
 import { usePosting } from '@/forums/usePosting'
-import { isPlainHtml } from '@/html/plain'
+import { isPlainHtml, trimLines } from '@/html/plain'
 import { useSeen } from '@/notifications/useSeen'
 import { color, radius, space, type } from '@/theme'
 import { useNow } from '@/timetable/classes'
@@ -207,7 +207,18 @@ function Posts({
       },
       // The same change again does no harm; the same reply again would be there twice.
       editing
-        ? {}
+        ? {
+            again: true,
+            landed: async (draft) => {
+              const { data } = await query.refetch({ throwOnError: true })
+              const now = data?.posts.find((p) => p.id === about.id)
+              const made =
+                now &&
+                wasEdited(htmlToText(now.html), htmlToText(about.html), trimLines(draft.message))
+              if (made === null) throw new Error('this edit cannot be told from the old text')
+              return data && made ? data : null
+            },
+          }
         : {
             landed: async (draft) => {
               sent = draft

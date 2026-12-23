@@ -22,6 +22,7 @@ import {
 import { LOOK_AFTER, wait } from '@/api/once'
 import { useOnline } from '@/api/online'
 import { haptic } from '@/design/haptics'
+import { trimLines } from '@/html/plain'
 import { useDateTimeFormat } from '@/i18n/format'
 
 import type { Draft } from './api'
@@ -95,11 +96,17 @@ export function usePosting(
     {
       groupId = null,
       landed,
-    }: { groupId?: number | null; landed?: (draft: Draft) => Promise<T | null> } = {},
+      again = false,
+    }: {
+      groupId?: number | null
+      landed?: (draft: Draft) => Promise<T | null>
+      /** Sending it twice does no harm (an edit). */
+      again?: boolean
+    } = {},
   ): Promise<T | null> => {
     const draft: Draft = {
       subject: needsSubject ? stage.subject.trim() : undefined,
-      message: message.trim(),
+      message: trimLines(message),
       groupId,
       files: stage.files,
     }
@@ -139,7 +146,7 @@ export function usePosting(
       const until = tooManyUntil(error)
       if (until !== null) return fail(t('forum.tooMany', { time: format.time(until) }))
       if (landed && mayHaveHappened(error)) {
-        unanswered.set(key, { draft, look: () => landed(draft) })
+        if (!again) unanswered.set(key, { draft, look: () => landed(draft) })
         // Campus Virtual's own error is an answer; else what is still on its way gets some time.
         for (const pause of campusVirtualRefused(error) ? [0] : LOOK_AFTER) {
           await wait(pause)
