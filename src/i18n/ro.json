@@ -415,7 +415,7 @@
       "locked": "Trimiterea ta e blocată: nu mai poate fi schimbată.",
       "nothingToSubmit": "La această temă nu se trimite nimic din aplicație. Vezi-o în Campus Virtual.",
       "notAllowed": "Campus Virtual nu te lasă să schimbi acum această trimitere.",
-      "group": "E o temă de grup: predă-o pe Campus Virtual."
+      "group": "E o temă de grup: pred-o pe Campus Virtual."
     },
     "edit": {
       "heading": "Modifică trimiterea",
@@ -641,7 +641,20 @@
       "losesFormatting": "Textul se salvează fără formatarea de pe Campus Virtual, cum ar fi textul îngroșat, listele și linkurile."
     },
     "changedMeanwhile": "Ce ai predat pe Campus Virtual s-a schimbat între timp, așa că nu s-a trimis nimic. Pagina arată ce e acolo acum, iar ce ai adăugat e tot aici.",
-    "refusedPartly": "Campus Virtual nu a acceptat tot: {{message}} Pagina arată ce are acum."
+    "refusedPartly": "Campus Virtual nu a acceptat tot: {{message}} Pagina arată ce are acum.",
+    "group": {
+      "title": "Lucrarea grupului tău",
+      "titleOf": "Lucrarea grupului tău: {{group}}",
+      "shared": "Nu ești într-un singur grup aici, așa că pe Campus Virtual ai o lucrare comună cu toți cei în aceeași situație.",
+      "byYou": "Tu ai trimis-o.",
+      "waiting_one": "Mai trebuie să o trimită {{count}} membru al grupului.",
+      "waiting_few": "Mai trebuie să o trimită {{count}} membri ai grupului.",
+      "waiting_other": "Mai trebuie să o trimită {{count}} de membri ai grupului.",
+      "waitingYou": "Mai trebuie să o trimiți doar tu.",
+      "waitingYouAnd_one": "Mai trebuie să o trimiți tu și încă {{count}} membru al grupului.",
+      "waitingYouAnd_few": "Mai trebuie să o trimiți tu și încă {{count}} membri ai grupului.",
+      "waitingYouAnd_other": "Mai trebuie să o trimiți tu și încă {{count}} de membri ai grupului."
+    }
   },
   "language": {
     "en": "English",
