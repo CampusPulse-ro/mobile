@@ -391,7 +391,8 @@
       "draft": "Ciornă (netrimisă pentru notare)",
       "submitted": "Trimisă pentru notare",
       "reopened": "Redeschisă",
-      "graded": "Notată"
+      "graded": "Notată",
+      "inMarking": "În curs de corectare"
     },
     "detail": {
       "opens": "Deschisă de la",
@@ -1454,8 +1455,6 @@
     "table": "Tabel",
     "sheetCut": "Se văd doar primele {{rows}} de rânduri și {{columns}} de coloane. Deschide-l cu altă aplicație pentru rest.",
     "saved": "Salvat",
-    "save": "Salvează {{name}} pentru offline",
-    "savedToggle": "{{name}} e salvat pe acest telefon. Scoate-l din fișierele salvate",
     "savedNow": "{{name}} e salvat pe acest telefon",
     "saveFailed": "Nu s-a putut salva. Încearcă din nou.",
     "unsaved": "{{name}} nu mai e salvat pentru offline",
@@ -1494,7 +1493,9 @@
     "notSent": "netrimis încă",
     "officeStaged": "CampusPulse arată fișierele Word și PowerPoint după ce sunt convertite în PDF. Folosește Convertește în PDF pe rândul lui sau deschide-l cu o aplicație de pe telefon.",
     "pagesAsPictures": "Pagina {{page}} din {{total}}, ca imagine: TalkBack nu o poate citi aici. Din Mai multe pentru acest fișier, Deschide cu… o deschizi într-o aplicație care poate.",
-    "pagesAsPicturesNoCount": "Paginile documentului, ca imagini."
+    "pagesAsPicturesNoCount": "Paginile documentului, ca imagini.",
+    "keepOffline": "Păstrează-l offline",
+    "forgetOffline": "Nu-l mai păstra offline"
   },
   "storage": {
     "titlePhone": "Spațiu pe acest telefon",
@@ -2032,5 +2033,20 @@
     "removed": "Răspuns șters",
     "opensInSeconds": "Se deschide în {{seconds}} s",
     "closed": "Închisă"
+  },
+  "feedback": {
+    "title": "Notă",
+    "feedbackTitle": "Feedback",
+    "previousTitle": "Nota încercării anterioare",
+    "graded": "Notată pe {{date}}",
+    "notReleased": "Notată: profesorul nu a publicat încă nota.",
+    "inMarking": "Se corectează: nota apare aici după ce o publică profesorul.",
+    "updated": "Actualizată",
+    "annotated": "{{name}} (cu adnotările profesorului).pdf",
+    "annotatedWork": "Lucrarea ta (cu adnotările profesorului).pdf",
+    "earlier": "Încercări anterioare",
+    "attempt": "Încercarea {{number}}",
+    "handedIn": "Predată pe {{date}}",
+    "nothing": "Nimic predat"
   }
 }

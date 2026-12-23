@@ -6,6 +6,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { GradeCard } from '@/activity/assign/Feedback'
 import { AssignmentView } from '@/activity/AssignmentView'
 import { useCourseLook } from '@/activity/course'
 import { moodleText } from '@/activity/html'
@@ -163,6 +164,7 @@ export default function ActivityScreen() {
             {activity.data.restriction ? moodleText(activity.data.restriction) : undefined}
           </Banner>
         ) : null}
+        {assignment.data ? <GradeCard detail={assignment.data} cvUrl={cvUrl} /> : null}
         {activity.data ? <Description activity={activity.data} /> : null}
         {info.isAssignment ? (
           <AssignmentView info={info} cvUrl={cvUrl} now={now} />

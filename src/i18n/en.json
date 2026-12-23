@@ -391,7 +391,8 @@
       "draft": "Draft (not submitted for grading)",
       "submitted": "Submitted for grading",
       "reopened": "Reopened",
-      "graded": "Graded"
+      "graded": "Graded",
+      "inMarking": "Being marked"
     },
     "detail": {
       "opens": "Open from",
@@ -1454,8 +1455,6 @@
     "table": "Table",
     "sheetCut": "Only the first {{rows}} rows and {{columns}} columns are shown. Open it with another app for the rest.",
     "saved": "Saved",
-    "save": "Save {{name}} for offline",
-    "savedToggle": "{{name}} is saved on this phone. Remove it from saved files",
     "savedNow": "{{name}} is saved on this phone",
     "saveFailed": "Couldn't save it. Try again.",
     "unsaved": "{{name}} is no longer saved for offline",
@@ -1494,7 +1493,9 @@
     "notSent": "not sent yet",
     "officeStaged": "CampusPulse shows Word and PowerPoint files once they're converted to PDF. Use Convert to PDF on its row, or open it with an app on your phone.",
     "pagesAsPictures": "Page {{page}} of {{total}}, as a picture: TalkBack can't read it here. More for this file, Open with… opens an app that can.",
-    "pagesAsPicturesNoCount": "The document's pages, as pictures."
+    "pagesAsPicturesNoCount": "The document's pages, as pictures.",
+    "keepOffline": "Keep it offline",
+    "forgetOffline": "Don't keep it offline"
   },
   "storage": {
     "titlePhone": "Storage on this phone",
@@ -2032,5 +2033,20 @@
     "removed": "Answer removed",
     "opensInSeconds": "Opens in {{seconds}} s",
     "closed": "Closed"
+  },
+  "feedback": {
+    "title": "Grade",
+    "feedbackTitle": "Feedback",
+    "previousTitle": "Grade for your previous attempt",
+    "graded": "Graded {{date}}",
+    "notReleased": "Graded: your teacher hasn't released the grade yet.",
+    "inMarking": "Being marked: the grade shows here once your teacher releases it.",
+    "updated": "Updated",
+    "annotated": "{{name}} (with your teacher's notes).pdf",
+    "annotatedWork": "Your work (with your teacher's notes).pdf",
+    "earlier": "Earlier attempts",
+    "attempt": "Attempt {{number}}",
+    "handedIn": "Handed in on {{date}}",
+    "nothing": "Nothing handed in"
   }
 }
