@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, StyleSheet, View } from 'react-native'
 
+import { mayHaveHappened } from '@/api/client'
 import {
+  assignmentAfterWrite,
   assignmentKey,
   assignmentsKey,
   deadlinesKey,
@@ -263,7 +265,17 @@ export function Actions({
     closeConfirm()
     setStep('grading')
     try {
-      const next = await submitForGrading(courseId, rules.id, rules.statement !== null && accepted)
+      const next = await submitForGrading(
+        courseId,
+        rules.id,
+        rules.statement !== null && accepted,
+      ).catch(async (error: unknown) => {
+        // No word from the API: it may have gone through all the same, so Campus Virtual says.
+        if (!mayHaveHappened(error)) throw error
+        const seen = await assignmentAfterWrite(courseId, rules.id).catch(() => null)
+        if (seen?.submission.status !== 'submitted') throw error
+        return seen
+      })
       settle(next)
       setAccepted(false)
       setOutcome(

@@ -16,7 +16,15 @@ import { apiBase } from '@/config'
 import { fetchWithSession } from './http'
 import type { paths } from './schema'
 
-export { ApiError, isUnreachable, problemType, TimeoutError, unwrap } from './http'
+export {
+  ApiError,
+  campusVirtualRefused,
+  isUnreachable,
+  mayHaveHappened,
+  problemType,
+  TimeoutError,
+  unwrap,
+} from './http'
 
 export const api = createClient<paths>({
   baseUrl: apiBase,

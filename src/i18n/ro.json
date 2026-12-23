@@ -1642,7 +1642,10 @@
     "lockedShort": "Nu mai primește răspunsuri",
     "editingPost": "Îți modifici postarea",
     "attachFailed": "Fișierul nu s-a putut adăuga. Încearcă din nou.",
-    "notKnown": "Conexiunea s-a întrerupt și încă nu se știe dacă s-a postat. Uită-te în discuție înainte să postezi din nou."
+    "notKnown": "Conexiunea s-a întrerupt și încă nu se știe dacă s-a postat. Uită-te în discuție înainte să postezi din nou.",
+    "landedBefore": "Prima încercare s-a postat până la urmă, așa cum era scrisă atunci. Textul tău e încă aici: postează-l doar dacă vrei să-l adaugi.",
+    "formattedTitle": "Postarea are formatare",
+    "formattedBody": "De pe telefon nu se pot edita încă textul îngroșat, linkurile, listele sau imaginile, și s-ar pierde. Pe Campus Virtual poți edita postarea și le păstrezi."
   },
   "news": {
     "title": "Anunțuri",

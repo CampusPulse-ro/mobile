@@ -10,6 +10,12 @@ export const hasContent = (html: string) =>
 export function htmlToText(html: string): string {
   return decodeEntities(
     html
+      // The source's own line ends mean nothing, except in <pre>.
+      .replace(
+        /(<pre[\s\S]*?<\/pre>)|(<br\s*\/?>|<\/?(?:p|div|li|ul|ol)[^>]*>)\s*\n\s*/gi,
+        (all, pre, tag) => pre ?? tag,
+      )
+      .replace(/(<pre[\s\S]*?<\/pre>)|\s*\n\s*/gi, (all, pre) => pre ?? ' ')
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<li[^>]*>/gi, '• ')
       .replace(/<\/(p|div|li|h[1-6]|tr|blockquote|pre)>/gi, '\n')

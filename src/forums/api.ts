@@ -140,10 +140,23 @@ export interface Draft {
   files: StagedFile[]
 }
 
+/**
+ * Typed text as the paragraphs it is. The API takes plain text too, but reads one that has a tag in
+ * it as HTML: "use <br>" or "a vector<i>" in a programming course would lose those words.
+ */
+const textToHtml = (text: string) =>
+  text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))
+    .map((line) => `<p>${line}</p>`)
+    .join('')
+
 function formOf(draft: Draft): FormData {
   const form = new FormData()
   if (draft.subject !== undefined) form.append('subject', draft.subject)
-  form.append('message', draft.message)
+  form.append('message', textToHtml(draft.message))
   if (draft.groupId) form.append('groupId', String(draft.groupId))
   if (draft.files.length > 0) {
     form.append(
@@ -188,8 +201,10 @@ export async function justStarted(cmid: number, subject: string, since: number) 
   )
   newsChanged(cmid)
   // Campus Virtual's clock may be a little behind the phone's.
-  return page.discussions.find(
-    (d) => d.name === subject && d.createdAt && Date.parse(d.createdAt) > since - 2 * 60_000,
+  return (
+    page.discussions.find(
+      (d) => d.name === subject && d.createdAt && Date.parse(d.createdAt) > since - 2 * 60_000,
+    ) ?? null
   )
 }
 
@@ -214,7 +229,7 @@ export async function editPost(postId: number, message: string) {
       unwrap(
         await api.PATCH('/me/campus-virtual/posts/{postId}', {
           params: { path: { postId } },
-          body: { message, subject: null },
+          body: { message: textToHtml(message), subject: null },
         }),
       ),
     ),

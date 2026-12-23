@@ -1642,7 +1642,10 @@
     "lockedShort": "Closed to replies",
     "editingPost": "Editing your post",
     "attachFailed": "Couldn't add that file. Try again.",
-    "notKnown": "The connection dropped, and it isn't known yet whether it was posted. Look at the discussion before you post it again."
+    "notKnown": "The connection dropped, and it isn't known yet whether it was posted. Look at the discussion before you post it again.",
+    "landedBefore": "Your first try was posted after all, as you wrote it then. Your text is still here: post it only if you want to add it.",
+    "formattedTitle": "This post has formatting",
+    "formattedBody": "The phone can't edit bold text, links, lists or pictures yet, and would lose them. On Campus Virtual you can edit the post and keep them."
   },
   "news": {
     "title": "Announcements",

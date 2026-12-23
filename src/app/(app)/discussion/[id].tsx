@@ -33,6 +33,7 @@ import {
 import { AttachButton, Attachments } from '@/forums/Attachments'
 import { PostCard } from '@/forums/PostCard'
 import { usePosting } from '@/forums/usePosting'
+import { isPlainHtml } from '@/html/plain'
 import { color, radius, space, type } from '@/theme'
 import { useNow } from '@/timetable/classes'
 
@@ -151,6 +152,9 @@ function Posts({
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState<{ post: Post; step: 1 | 2; busy: boolean } | null>(null)
   const [asked, setAsked] = useState(false)
+  // A post the phone can't edit without losing its formatting (the dialog keeps it as it closes).
+  const [formatted, setFormatted] = useState(0)
+  const [explaining, setExplaining] = useState(false)
   const [highlight, setHighlight] = useState<number | null>(null)
 
   const posts = discussion.posts
@@ -182,24 +186,19 @@ function Posts({
     if (!about) return
     const before = new Set(posts.map((post) => post.id))
     const mine = (d: Discussion) => d.posts.find((p) => p.own && !before.has(p.id))
-    let fresh: Discussion | undefined
-    const ok = await posting.send(
-      async (draft) => {
-        fresh = editing ? await editPost(about.id, draft.message) : await replyTo(about.id, draft)
-      },
+    const fresh = await posting.send(
+      (draft) => (editing ? editPost(about.id, draft.message) : replyTo(about.id, draft)),
       // The same change again does no harm; the same reply again would be there twice.
       editing
         ? {}
         : {
             landed: async () => {
               const again = await query.refetch({ throwOnError: true })
-              if (!again.data || !mine(again.data)) return false
-              fresh = again.data
-              return true
+              return again.data && mine(again.data) ? again.data : null
             },
           },
     )
-    if (!ok || !fresh) return
+    if (!fresh) return
     setWriting(null)
     field.current?.blur()
     snackbar(t(editing ? 'forum.edited' : 'forum.posted'))
@@ -216,6 +215,8 @@ function Posts({
       if (gone) onBack()
     } catch {
       snackbar(t('forum.deleteFailed'))
+      // It may be gone all the same (an answer lost on the way): show what Campus Virtual has.
+      void query.refetch()
     }
     setAsked(false)
   }
@@ -309,6 +310,11 @@ function Posts({
                   selected={writing?.post.id === post.id}
                   onReply={() => start({ mode: 'reply', post })}
                   onEdit={() => {
+                    if (!isPlainHtml(post.html)) {
+                      setFormatted(post.id)
+                      setExplaining(true)
+                      return
+                    }
                     // From the post's text, unless a change to it was already under way.
                     seedText(draftKey('edit', post), htmlToText(post.html))
                     start({ mode: 'edit', post })
@@ -404,6 +410,27 @@ function Posts({
         }
       >
         {editing ? t('forum.confirmEditBody') : t('forum.confirmBody')}
+      </Dialog>
+      <Dialog
+        open={explaining}
+        onClose={() => setExplaining(false)}
+        icon="edit"
+        title={t('forum.formattedTitle')}
+        actions={
+          <>
+            <Button label={t('forum.cancel')} variant="text" onPress={() => setExplaining(false)} />
+            <Button
+              label={t('activity.openOnCv')}
+              variant="text"
+              onPress={() => {
+                setExplaining(false)
+                openLink(new URL(`post.php?edit=${formatted}`, discussion.cvUrl).toString())
+              }}
+            />
+          </>
+        }
+      >
+        {t('forum.formattedBody')}
       </Dialog>
       <Dialog
         open={asked}

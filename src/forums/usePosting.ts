@@ -12,7 +12,7 @@ import {
 } from '@/activity/assign/staging'
 import { pickFrom, type Source } from '@/activity/assign/sources'
 import { useAssignmentText } from '@/activity/text'
-import { ApiError } from '@/api/client'
+import { ApiError, campusVirtualRefused, mayHaveHappened } from '@/api/client'
 import { haptic } from '@/design/haptics'
 
 import type { Draft } from './api'
@@ -29,6 +29,21 @@ function refusalOf(error: unknown): string | null {
   if (body.inputProblems?.length) return body.inputProblems.map((p) => p.name ?? p.kind).join(', ')
   return body.detail ?? null
 }
+
+/** When to look for a post that had no answer (ms, each after the look before it). */
+const LOOK_AFTER = [1500, 4000, 8000]
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/** Posts sent without an answer and not found yet, by what they answer; outlives the screen. */
+const unanswered = new Map<string, { draft: Draft; look: () => Promise<unknown> }>()
+
+const sameDraft = (a: Draft, b: Draft) =>
+  a.message === b.message &&
+  a.subject === b.subject &&
+  a.files.map((f) => f.id).join() === b.files.map((f) => f.id).join()
+
+/** Sign-out: nothing of this student's is looked for any more. */
+export const forgetPosting = () => unanswered.clear()
 
 /** Whether the phone is online, as it changes. */
 const useOnline = () =>
@@ -72,48 +87,71 @@ export function usePosting(
             : null
 
   /**
-   * Sends it; true once Campus Virtual has it. The text stays when it didn't go. `landed` looks
-   * after a request without an answer (a dropped connection, a timeout): the API finishes a post
-   * that reached it, so sending again without looking could post it twice.
+   * Sends it; what Campus Virtual then has, or null when it didn't go (the text stays). `landed`
+   * looks for it there after a request that may have worked anyway (`mayHaveHappened`), and again
+   * before it is sent once more: a post must never be there twice.
    */
-  const send = async (
-    post: (draft: Draft) => Promise<unknown>,
-    { groupId = null, landed }: { groupId?: number | null; landed?: () => Promise<boolean> } = {},
-  ) => {
-    const done = () => {
+  const send = async <T>(
+    post: (draft: Draft) => Promise<T>,
+    { groupId = null, landed }: { groupId?: number | null; landed?: () => Promise<T | null> } = {},
+  ): Promise<T | null> => {
+    const draft: Draft = {
+      subject: needsSubject ? stage.subject.trim() : undefined,
+      message: message.trim(),
+      groupId,
+      files: stage.files,
+    }
+    const done = (result: T) => {
+      unanswered.delete(key)
       clearStage(key)
       haptic('success')
-      return true
+      return result
+    }
+    const fail = (words: string) => {
+      setFailure(words)
+      haptic('reject')
+      return null
     }
     setFailure(null)
-    if (!onlineManager.isOnline()) {
-      setFailure(t('forum.needsConnection'))
-      return false
-    }
+    if (!onlineManager.isOnline()) return fail(t('forum.needsConnection'))
     setSending(true)
     try {
-      await post({
-        subject: needsSubject ? stage.subject.trim() : undefined,
-        message: message.trim(),
-        groupId,
-        files: stage.files,
-      })
-      return done()
-    } catch (error) {
-      let known = true
-      if (landed && !(error instanceof ApiError)) {
+      const before = unanswered.get(key)
+      if (before) {
+        // The last try had no answer, and may have arrived after the last look.
+        let late: T | null
         try {
-          if (await landed()) return done()
+          late = (await before.look()) as T | null
         } catch {
-          known = false
+          return fail(t('forum.notKnown'))
+        }
+        unanswered.delete(key)
+        if (late !== null) {
+          if (sameDraft(before.draft, draft)) return done(late)
+          return fail(t('forum.landedBefore'))
         }
       }
+      return done(await post(draft))
+    } catch (error) {
       const said = refusalOf(error)
-      setFailure(
-        said ? t('forum.refused', { message: said }) : t(known ? 'forum.failed' : 'forum.notKnown'),
+      if (landed && mayHaveHappened(error)) {
+        unanswered.set(key, { draft, look: landed })
+        // Campus Virtual's own error is an answer; else what is still on its way gets some time.
+        for (const pause of campusVirtualRefused(error) ? [0] : LOOK_AFTER) {
+          await wait(pause)
+          try {
+            const found = await landed()
+            if (found !== null) return done(found)
+          } catch {
+            return fail(t('forum.notKnown'))
+          }
+        }
+      }
+      return fail(
+        said && (!mayHaveHappened(error) || campusVirtualRefused(error))
+          ? t('forum.refused', { message: said })
+          : t('forum.failed'),
       )
-      haptic('reject')
-      return false
     } finally {
       setSending(false)
     }

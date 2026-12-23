@@ -55,22 +55,14 @@ export default function NewDiscussionScreen() {
 
   const send = async () => {
     setConfirming(false)
-    let made: Pick<Discussion, 'id' | 'name'> | undefined
     const started = Date.now()
-    const ok = await posting.send(
-      async (draft) => {
-        made = await startDiscussion(cmid, draft)
-      },
-      {
-        groupId,
-        // By its subject, since a list doesn't say which ones are the student's own.
-        landed: async () => {
-          made = await justStarted(cmid, posting.subject.trim(), started)
-          return made !== undefined
-        },
-      },
+    const subject = posting.subject.trim()
+    const made = await posting.send<Pick<Discussion, 'id' | 'name'>>(
+      (draft) => startDiscussion(cmid, draft),
+      // By its subject, since a list doesn't say which ones are the student's own.
+      { groupId, landed: () => justStarted(cmid, subject, started) },
     )
-    if (!ok || !made) return
+    if (!made) return
     const params = { id: String(made.id), name: made.name }
     if (navigation.isFocused()) {
       snackbar(t('forum.started'))
