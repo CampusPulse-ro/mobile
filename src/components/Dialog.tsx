@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -54,6 +55,9 @@ export function Dialog({
       )
   }, [open, mounted, reduced, t])
   const scrim = useAnimatedStyle(() => ({ opacity: Math.min(1, t.get()) * 0.4 }))
+  // A field in it stays above the keyboard: the dialog centres in what is left of the screen.
+  const keyboard = useReanimatedKeyboardAnimation()
+  const room = useAnimatedStyle(() => ({ paddingBottom: 24 - keyboard.height.get() }))
   const card = useAnimatedStyle(() => ({
     opacity: Math.min(1, t.get() * 1.4),
     transform: [{ scale: reduced ? 1 : 0.9 + 0.1 * t.get() }],
@@ -70,7 +74,7 @@ export function Dialog({
         if (!busy) onClose()
       }}
     >
-      <View style={styles.center}>
+      <Animated.View style={[styles.center, room]}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrim]}>
           <Pressable
             style={StyleSheet.absoluteFill}
@@ -101,7 +105,7 @@ export function Dialog({
           )}
           <View style={styles.actions}>{actions}</View>
         </Animated.View>
-      </View>
+      </Animated.View>
     </Modal>
   )
 }

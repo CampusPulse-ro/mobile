@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Linking, StyleSheet, View } from 'react-native'
 
 import { useAssignmentText } from '@/activity/text'
+import { useOnline } from '@/api/online'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Icon } from '@/components/Icon'
@@ -16,6 +17,8 @@ import { useDateTimeFormat } from '@/i18n/format'
 import { color, radius, space, type } from '@/theme'
 
 import { useQuiz, watchOpening, type Quiz, type QuizAttempt } from './api'
+import { notRunning } from './attempt/kept'
+import { StartDialog } from './attempt/StartDialog'
 import { RemindSwitch, turnedOff } from './RemindSwitch'
 import { num } from './text'
 
@@ -31,6 +34,15 @@ export function QuizView({ cmid, enabled, now }: { cmid: number; enabled: boolea
   const { t } = useTranslation()
   const query = useQuiz(cmid, { enabled })
   const quiz = query.data
+  // Read just now, and no attempt runs: there is none to lead back to.
+  const over =
+    quiz !== undefined &&
+    !query.isFetching &&
+    !query.isError &&
+    !quiz.attempts.some((a) => a.state === 'inProgress' || a.state === 'overdue')
+  useEffect(() => {
+    if (over) notRunning(cmid)
+  }, [over, cmid])
   if (!quiz)
     return query.isError ? (
       <Banner
@@ -131,9 +143,9 @@ function Rules({ quiz }: { quiz: Quiz }) {
 }
 
 /**
- * Where the attempt stands: to be taken (on Campus Virtual, in the browser app: Moodle's secure
- * window is a pop-up, which a Custom Tab may not open), running there, not open yet with Remind me,
- * closed, or no attempts left and why.
+ * Where the attempt stands: to be taken or running here, or on Campus Virtual and why (in the
+ * browser app: Moodle's own window is a pop-up, which a Custom Tab may not open), not open yet with
+ * Remind me, closed, or no attempts left and why.
  */
 function AttemptCard({ quiz, now, onOpened }: { quiz: Quiz; now: number; onOpened: () => void }) {
   const { t } = useTranslation()
@@ -143,6 +155,12 @@ function AttemptCard({ quiz, now, onOpened }: { quiz: Quiz; now: number; onOpene
   const opens = quiz.opensAt ? Date.parse(quiz.opensAt) : null
   const closes = quiz.closesAt ? Date.parse(quiz.closesAt) : null
   const running = quiz.attempts.find((a) => a.state === 'inProgress' || a.state === 'overdue')
+  const inApp = quiz.attemptMode === 'inApp'
+  const router = useRouter()
+  const online = useOnline()
+  const [starting, setStarting] = useState(false)
+  const toAttempt = () =>
+    router.push({ pathname: '/quiz/[cmid]/attempt', params: { cmid: String(quiz.cmid) } })
   const later = quiz.state === 'notOpen' && opens !== null && opens > now
 
   // At the opening minute, read it again.
@@ -175,7 +193,26 @@ function AttemptCard({ quiz, now, onOpened }: { quiz: Quiz; now: number; onOpene
   )
 
   let body
-  if (running)
+  if (running && inApp)
+    body = (
+      <>
+        {say(
+          running.startedAt
+            ? t('quiz.inProgress', { time: format.time(Date.parse(running.startedAt)) })
+            : t('quiz.inProgressNoTime'),
+          true,
+        )}
+        <View style={styles.start}>
+          <Button
+            label={online ? t('quiz.continue') : t('forum.needsConnection')}
+            icon="arrowForward"
+            disabled={!online}
+            onPress={toAttempt}
+          />
+        </View>
+      </>
+    )
+  else if (running)
     body = (
       <>
         {say(
@@ -220,10 +257,40 @@ function AttemptCard({ quiz, now, onOpened }: { quiz: Quiz; now: number; onOpene
         ))}
       </>
     )
-  } else
+  } else if (inApp)
     body = (
       <>
-        {say(t('quiz.phone.onCv'))}
+        {quiz.restrictions.secureWindow && !quiz.restrictions.openBook
+          ? say(t('quiz.secure.card'))
+          : null}
+        <View style={styles.start}>
+          <Button
+            label={online ? t('quiz.start.button') : t('forum.needsConnection')}
+            icon="arrowForward"
+            disabled={!online}
+            onPress={() => setStarting(true)}
+          />
+        </View>
+      </>
+    )
+  else
+    body = (
+      <>
+        {say(
+          quiz.reason === 'safeExamBrowser'
+            ? t('quiz.cv.seb')
+            : quiz.reason === 'unsupportedTypes'
+              ? t('quiz.cv.unsupported', {
+                  types: quiz.unsupportedTypes
+                    .map((kind) =>
+                      kind === 'ddimageortext' || kind === 'ddmarker'
+                        ? t(`quiz.qtype.${kind}`)
+                        : kind,
+                    )
+                    .join(', '),
+                })
+              : t('quiz.cv.notInAppYet'),
+        )}
         {go(t('quiz.phone.start'))}
       </>
     )
@@ -233,6 +300,16 @@ function AttemptCard({ quiz, now, onOpened }: { quiz: Quiz; now: number; onOpene
       {later ? (
         <RemindSwitch cmid={cmid} kind="quizOpens" watched={watched} onOpen={onOpened} />
       ) : null}
+      <StartDialog
+        quiz={quiz}
+        open={starting}
+        onClose={() => setStarting(false)}
+        onStarted={() => {
+          setStarting(false)
+          toAttempt()
+        }}
+        onChanged={onOpened}
+      />
     </View>
   )
 }

@@ -25,6 +25,9 @@ import { forgetOutbox } from '@/messages/outbox'
 import { usePushes } from '@/notifications/usePushes'
 import { makeChannels, registerForPush } from '@/push'
 import { forgetSeenGrades } from '@/activity/assign/Feedback'
+import { forgetKept } from '@/quiz/attempt/kept'
+import { cancelCountdown } from '@/quiz/attempt/QuizCountdown'
+import { dropSession } from '@/quiz/attempt/session'
 import { forgetRemindOff } from '@/quiz/RemindSwitch'
 import { color } from '@/theme'
 import { useSettings } from '@/timetable'
@@ -111,6 +114,9 @@ function Routes() {
       forgetSends()
       forgetOutbox()
       forgetRemindOff()
+      dropSession()
+      void forgetKept()
+      cancelCountdown()
       forgetSeenGrades()
     }
   }, [status])

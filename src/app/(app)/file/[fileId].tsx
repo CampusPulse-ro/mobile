@@ -355,16 +355,18 @@ export default function FileScreen() {
               </View>
             }
             actions={
-              <>
-                {actions.busy ? (
-                  <View style={styles.busy}>
-                    <LoadingIndicator size={24} contained={false} tint={color.primary} />
-                  </View>
-                ) : (
-                  <IconButton icon="share" label={t('file.share')} onPress={actions.share} />
-                )}
-                <MenuButton label={t('file.more')} items={menu} />
-              </>
+              params.shown === '1' ? null : (
+                <>
+                  {actions.busy ? (
+                    <View style={styles.busy}>
+                      <LoadingIndicator size={24} contained={false} tint={color.primary} />
+                    </View>
+                  ) : (
+                    <IconButton icon="share" label={t('file.share')} onPress={actions.share} />
+                  )}
+                  <MenuButton label={t('file.more')} items={menu} />
+                </>
+              )
             }
           />
         </Animated.View>
