@@ -225,7 +225,11 @@ export async function loadSession(): Promise<void> {
     if (!state.unread) return
   }
   if (found === 'unread') return
-  if (!found) return setState({ status: 'signedOut', notice: null })
+  if (!found) {
+    // Opened again after a session that ended by itself: what they hadn't sent is still here.
+    const kept = (await workOwner()) !== null
+    return setState({ status: 'signedOut', notice: kept ? 'expired' : null })
+  }
   setState({ status: 'signedIn', notice: null })
   // Get an access token now, so the first screen's requests don't each wait for one.
   void getAccessToken().catch(() => undefined)

@@ -6,6 +6,8 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
+import { readStoredUnder } from '@/api/cacheStore'
+
 const KEY = 'auth.workOwner'
 const KEPT_FOR_MS = 30 * 24 * 60 * 60_000
 
@@ -40,9 +42,15 @@ export async function workOwner(): Promise<string | null> {
 /** The session is this student's. */
 export const ownWork = (id: string) => write({ id, endedAt: null }).catch(() => undefined)
 
+/** Whose data the phone has: for a session from an app before this, which ended at its first refresh. */
+async function lastAccount(): Promise<string | null> {
+  const [profile] = await readStoredUnder(['me', 'profile']).catch(() => [])
+  return (profile?.data as { id?: string } | undefined)?.id ?? null
+}
+
 /** The session ended by itself: what they hadn't sent stays, as theirs. */
 export async function keepWork(): Promise<void> {
-  const id = await workOwner()
+  const id = (await workOwner()) ?? (await lastAccount())
   if (id !== null) await write({ id, endedAt: Date.now() }).catch(() => undefined)
 }
 
