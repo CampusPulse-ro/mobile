@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { moodleText } from '@/activity/html'
 import { ApiError, campusVirtualRefused } from '@/api/client'
-import { begunAnew, leftUntold, sendOnce, type Counted } from '@/api/once'
+import { leftUntold, sendOnce, type Counted } from '@/api/once'
 import { useOnline } from '@/api/online'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
@@ -218,9 +218,7 @@ function PageForm<P extends AnswerPage, D>({
     setFailure(null)
     setBusy(direction)
     try {
-      const next = await kind.save(page, drafts, direction)
-      begunAnew(kind.key)
-      onPage(next)
+      onPage(await kind.save(page, drafts, direction))
     } catch (error) {
       refused(error, direction)
       setBusy(null)
