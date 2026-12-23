@@ -6,6 +6,7 @@ import { Button } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { Text } from '@/components/Text'
 import { useOpenTarget, targetOf } from '@/html/links'
+import { useDateTimeFormat } from '@/i18n/format'
 import { color, radius, space, type } from '@/theme'
 
 import type { Message } from './api'
@@ -111,6 +112,7 @@ export function PendingBubble({
   onDiscard: () => void
 }) {
   const { t } = useTranslation()
+  const format = useDateTimeFormat()
   const failed = pending.state === 'failed'
   return (
     <View style={[styles.side, styles.mine, styles.first]}>
@@ -129,7 +131,15 @@ export function PendingBubble({
           <View style={styles.time}>
             <Icon name="error" size={16} color={color.error} />
             <Text style={[type.labelM, styles.error]}>
-              {t(pending.unread ? 'msg.notKnown' : pending.refused ? 'msg.refused' : 'msg.notSent')}
+              {pending.until
+                ? t('msg.tooMany', { time: format.time(pending.until) })
+                : t(
+                    pending.unread
+                      ? 'msg.notKnown'
+                      : pending.refused
+                        ? 'msg.refused'
+                        : 'msg.notSent',
+                  )}
             </Text>
           </View>
           <View style={styles.actions}>

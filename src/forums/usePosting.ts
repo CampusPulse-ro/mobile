@@ -12,10 +12,17 @@ import {
 } from '@/activity/assign/staging'
 import { pickFrom, type Source } from '@/activity/assign/sources'
 import { useAssignmentText } from '@/activity/text'
-import { ApiError, campusVirtualRefused, mayHaveHappened } from '@/api/client'
+import {
+  ApiError,
+  campusVirtualRefused,
+  mayHaveHappened,
+  tooManyUntil,
+  turnedDown,
+} from '@/api/client'
 import { LOOK_AFTER, wait } from '@/api/once'
 import { useOnline } from '@/api/online'
 import { haptic } from '@/design/haptics'
+import { useDateTimeFormat } from '@/i18n/format'
 
 import type { Draft } from './api'
 
@@ -54,6 +61,7 @@ export function usePosting(
   { subject: needsSubject = false }: { subject?: boolean } = {},
 ) {
   const { t } = useTranslation()
+  const format = useDateTimeFormat()
   const text = useAssignmentText()
   const online = useOnline()
   const stage = useStage(key)
@@ -127,7 +135,9 @@ export function usePosting(
       }
       return done(await post(draft))
     } catch (error) {
-      const said = refusalOf(error)
+      const said = turnedDown(error) ? refusalOf(error) : null
+      const until = tooManyUntil(error)
+      if (until !== null) return fail(t('forum.tooMany', { time: format.time(until) }))
       if (landed && mayHaveHappened(error)) {
         unanswered.set(key, { draft, look: () => landed(draft) })
         // Campus Virtual's own error is an answer; else what is still on its way gets some time.

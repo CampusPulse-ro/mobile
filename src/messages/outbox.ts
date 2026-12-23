@@ -11,7 +11,7 @@ import { File, Paths } from 'expo-file-system'
 import { useSyncExternalStore } from 'react'
 
 import { sameWords } from '@/activity/html'
-import { campusVirtualRefused, mayHaveHappened } from '@/api/client'
+import { campusVirtualRefused, mayHaveHappened, tooManyUntil, turnedDown } from '@/api/client'
 import { haptic } from '@/design/haptics'
 
 import {
@@ -34,6 +34,8 @@ export interface Pending {
   unread: boolean
   /** Campus Virtual's own words, when it refused. */
   refused: boolean
+  /** Too many at once: it can go after this (ms). */
+  until?: number | null
   /**
    * The newest message the conversation had then: what is newer may be this one. 0 when the app
    * didn't know the conversation; then the time says it.
@@ -192,7 +194,8 @@ async function deliver(to: Recipient, id: string) {
     }
     if (mine === session) drop(to.key, id)
   } catch (error) {
-    if (!mayHaveHappened(error)) return fail({ refused: true })
+    if (!mayHaveHappened(error))
+      return fail({ refused: turnedDown(error), until: tooManyUntil(error) })
     const refused = campusVirtualRefused(error)
     for (const pause of refused ? [0] : LOOK_AFTER) {
       await wait(pause)
@@ -229,7 +232,7 @@ export function send(to: Recipient, text: string) {
 }
 
 export function tryAgain(to: Recipient, id: string) {
-  patch(to.key, id, { state: 'sending', refused: false })
+  patch(to.key, id, { state: 'sending', refused: false, until: null })
   void inTurn(to.key, () => deliver(to, id))
 }
 

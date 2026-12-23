@@ -215,6 +215,28 @@ export function mayHaveHappened(error: unknown): boolean {
 export const campusVirtualRefused = (error: unknown) =>
   problemType(error) === 'campus-virtual-error'
 
+/** Not Campus Virtual's no: it was never asked, or couldn't be. */
+const NOT_ASKED = new Set<string | null>([
+  'campus-virtual-not-connected',
+  'campus-virtual-reconnect',
+  'campus-virtual-unavailable',
+])
+
+/**
+ * Whether Campus Virtual (or its rules, which the API checks) turned something down: only then may
+ * the app say so. A session that ended or too many requests at once (429) isn't its doing.
+ */
+export const turnedDown = (error: unknown) =>
+  error instanceof ApiError &&
+  error.type?.startsWith('campus-virtual-') === true &&
+  !NOT_ASKED.has(error.type)
+
+/** Too many requests at once (429): when to try again (ms), else null. */
+export const tooManyUntil = (error: unknown): number | null =>
+  error instanceof ApiError && error.status === 429
+    ? Date.now() + (error.retryAfter ?? 60) * 1000
+    : null
+
 /** The ProblemDetails `type` of an error, when the API answered with one. */
 export function problemType(error: unknown): ProblemType | null {
   return error instanceof ApiError ? error.type : null

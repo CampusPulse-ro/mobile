@@ -1654,7 +1654,8 @@
     "notKnown": "Conexiunea s-a întrerupt și încă nu se știe dacă s-a postat. Uită-te în discuție înainte să postezi din nou.",
     "landedBefore": "Prima încercare s-a postat până la urmă, așa cum era scrisă atunci. Textul tău e încă aici: postează-l doar dacă vrei să-l adaugi.",
     "formattedTitle": "Postarea are formatare",
-    "formattedBody": "De pe telefon nu se pot edita încă textul îngroșat, linkurile, listele sau imaginile, și s-ar pierde. Pe Campus Virtual poți edita postarea și le păstrezi."
+    "formattedBody": "De pe telefon nu se pot edita încă textul îngroșat, linkurile, listele sau imaginile, și s-ar pierde. Pe Campus Virtual poți edita postarea și le păstrezi.",
+    "tooMany": "Nu s-a trimis: prea multe deodată. Încearcă din nou după {{time}}."
   },
   "news": {
     "title": "Anunțuri",
@@ -1825,7 +1826,8 @@
     "notSentTo": "Mesajul pentru {{name}} nu s-a trimis",
     "show": "Arată",
     "connectAbout": "Conectează-l ca să-ți citești și să-ți scrii mesajele aici.",
-    "textOnlyMore": "Mesajele Campus Virtual conțin doar text: fără fișiere, imagini, GIF-uri sau mesaje vocale. Moodle nu arată când e citit un mesaj sau când scrie cineva și nu poate crea grupuri (le fac profesorii). Ca să-i trimiți profesorului un fișier despre o temă, folosește Comentarii pentru profesor la tema respectivă."
+    "textOnlyMore": "Mesajele Campus Virtual conțin doar text: fără fișiere, imagini, GIF-uri sau mesaje vocale. Moodle nu arată când e citit un mesaj sau când scrie cineva și nu poate crea grupuri (le fac profesorii). Ca să-i trimiți profesorului un fișier despre o temă, folosește Comentarii pentru profesor la tema respectivă.",
+    "tooMany": "Nu s-a trimis: prea multe deodată. Încearcă din nou după {{time}}."
   },
   "notif": {
     "title": "Notificări",
