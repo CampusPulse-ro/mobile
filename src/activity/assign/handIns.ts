@@ -27,6 +27,7 @@ import {
   type CvAssignmentDetail,
 } from '@/campusVirtual/api'
 import { apiBase } from '@/config'
+import { sameWords } from '@/activity/html'
 import { haptic } from '@/design/haptics'
 import { device, type Subscription, type UploadState } from '@/device'
 
@@ -242,7 +243,7 @@ function settle(courseId: number, assignmentId: number, next: CvAssignmentDetail
  * What Campus Virtual's re-read says about this hand-in: `receipt` when it holds what was sent (the
  * status a save gives, and the files by name), else why not. `sure` is for after the API answered
  * that it saved; otherwise (a Stop, a dropped connection) only a copy changed since the confirmation
- * counts, and anything else is `unchanged`.
+ * counts, with this text when one went, and anything else is `unchanged`.
  */
 function judge(job: HandIn, next: CvAssignmentDetail, sure: boolean): Verdict {
   const expected = job.drafts ? 'draft' : 'submitted'
@@ -251,8 +252,13 @@ function judge(job: HandIn, next: CvAssignmentDetail, sure: boolean): Verdict {
     !job.filesChanged ||
     (listed.length === job.names.length && job.names.every((name) => listed.includes(name)))
   const moved = job.before === null || next.submission.modifiedAt !== job.before
-  if (!sure)
-    return moved && next.submission.status === expected && filesMatch ? 'receipt' : 'unchanged'
+  if (!sure) {
+    // Another save of theirs (from a browser) isn't this one: its text would be taken out here.
+    const textMatches = job.taken.text === null || sameWords(job.taken.text, next.submission.text)
+    return moved && next.submission.status === expected && filesMatch && textMatches
+      ? 'receipt'
+      : 'unchanged'
+  }
   if (next.submission.status !== expected) return { kind: 'notRecorded' }
   if (!filesMatch) return { kind: 'filesDiffer' }
   return 'receipt'
@@ -269,7 +275,8 @@ function receive(job: HandIn, next: CvAssignmentDetail, tooLate = false) {
     tooLate,
     leftover,
     receipt: {
-      at: Date.now(),
+      // Campus Virtual's own time: a late one is found minutes or days after it arrived.
+      at: next.submission.modifiedAt ? Date.parse(next.submission.modifiedAt) : Date.now(),
       status: next.submission.status,
       text: next.submission.text,
       files: next.submission.files.map((f) => ({
@@ -364,6 +371,19 @@ async function interrupted(
     if (seen === 'unread' && again === 'missing') conclude(again)
     if (again === 'missing') seen = again
   }
+}
+
+/**
+ * Campus Virtual read again later (a pull to refresh, the screen opened again) while the form says
+ * that a hand-in isn't there or can't be told: when it is there after all, that's its receipt.
+ */
+export function noticeArrival(key: string, next: CvAssignmentDetail) {
+  const job = handIns.get(key)
+  if (!job) return
+  const open =
+    job.step === 'stopped' ||
+    (job.step === 'failed' && (job.failure?.kind === 'dropped' || job.failure?.kind === 'unknown'))
+  if (open && judge(job, next, false) === 'receipt') receive(job, next, job.step === 'stopped')
 }
 
 function stopped(job: HandIn) {

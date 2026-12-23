@@ -37,6 +37,7 @@ import {
   handIn,
   handInRunning,
   isRunning,
+  noticeArrival,
   resumeHandIn,
   stopHandIn,
   useHandIn,
@@ -225,6 +226,7 @@ export function Actions({
   useEffect(() => {
     void resumeHandIn(key)
   }, [key])
+  useEffect(() => noticeArrival(key, detail), [key, detail])
   const sending = job !== null && isRunning(job.step)
   // After a receipt the form starts over.
   const [settled, setSettled] = useState<HandIn | null>(null)
