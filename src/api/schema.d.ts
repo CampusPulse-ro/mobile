@@ -3393,6 +3393,8 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             notifiedAt: null | string;
+            /** Format: date-time */
+            accessEndsAt?: null | string;
         };
         /** @enum {unknown} */
         CampusVirtualWatchKind: "quizOpens" | "signupOpens";
@@ -3855,11 +3857,7 @@ export interface components {
          *     - `https://tools.ietf.org/html/rfc9110#section-15.6.5` (504): The request took too long and was cancelled (or nginx in front of the API gave up waiting).
          * @enum {string}
          */
-<<<<<<< HEAD
-        ProblemType: "invalid-request" | "body-too-large" | "rate-limited" | "account-gone" | "sign-in-unavailable" | "refresh-invalid" | "microsoft-unavailable" | "microsoft-token-invalid" | "upt-previously-linked" | "nothing-to-reconnect" | "account-uses-another-email" | "invalid-email" | "invalid-code" | "code-burned" | "invalid-current-code" | "current-code-burned" | "current-code-required" | "too-many-codes" | "email-unavailable" | "identity-in-use" | "already-linked" | "last-sign-in-method" | "session-unknown" | "unlink-code-required" | "unlink-code-not-needed" | "unlink-too-soon" | "email-already-verified" | "no-email" | "email-unchanged" | "email-in-use" | "email-changed" | "invalid-deadline" | "deadline-limit" | "campus-virtual-not-configured" | "campus-virtual-not-connected" | "campus-virtual-reconnect" | "campus-virtual-token-invalid" | "campus-virtual-needs-upt" | "campus-virtual-wrong-account" | "campus-virtual-unavailable" | "campus-virtual-error" | "campus-virtual-not-allowed" | "campus-virtual-choice-full" | "campus-virtual-review-unavailable" | "campus-virtual-cannot-block-staff" | "campus-virtual-invalid-input" | "campus-virtual-write-refused" | "campus-virtual-no-access" | "campus-virtual-link-expired" | "campus-virtual-quiz-not-in-app" | "campus-virtual-quiz-not-allowed" | "campus-virtual-quiz-password-needed" | "campus-virtual-quiz-password-wrong" | "conversion-unsupported" | "conversion-failed" | "conversion-unavailable" | "campus-virtual-watch-refused" | "conversion-limit" | "campus-virtual-attendance-unsupported" | "campus-virtual-questionnaire-unsupported" | "campus-virtual-feedback-unsupported" | "campus-virtual-submission-changed" | "campus-virtual-quiz-changed" | "https://tools.ietf.org/html/rfc9110#section-15.5.1" | "https://tools.ietf.org/html/rfc9110#section-15.5.5" | "https://tools.ietf.org/html/rfc9110#section-15.6.1" | "https://tools.ietf.org/html/rfc9110#section-15.6.3" | "https://tools.ietf.org/html/rfc9110#section-15.6.5";
-=======
         ProblemType: "invalid-request" | "body-too-large" | "rate-limited" | "account-gone" | "sign-in-unavailable" | "refresh-invalid" | "microsoft-unavailable" | "microsoft-token-invalid" | "upt-previously-linked" | "nothing-to-reconnect" | "account-uses-another-email" | "invalid-email" | "invalid-code" | "code-burned" | "invalid-current-code" | "current-code-burned" | "current-code-required" | "too-many-codes" | "email-unavailable" | "identity-in-use" | "already-linked" | "last-sign-in-method" | "session-unknown" | "unlink-code-required" | "unlink-code-not-needed" | "unlink-too-soon" | "email-already-verified" | "no-email" | "email-unchanged" | "email-in-use" | "email-changed" | "invalid-deadline" | "deadline-limit" | "campus-virtual-not-configured" | "campus-virtual-not-connected" | "campus-virtual-reconnect" | "campus-virtual-token-invalid" | "campus-virtual-needs-upt" | "campus-virtual-wrong-account" | "campus-virtual-unavailable" | "campus-virtual-written" | "campus-virtual-error" | "campus-virtual-not-allowed" | "campus-virtual-choice-full" | "campus-virtual-review-unavailable" | "campus-virtual-cannot-block-staff" | "campus-virtual-invalid-input" | "campus-virtual-write-refused" | "campus-virtual-no-access" | "campus-virtual-link-expired" | "campus-virtual-quiz-not-in-app" | "campus-virtual-quiz-not-allowed" | "campus-virtual-quiz-password-needed" | "campus-virtual-quiz-password-wrong" | "conversion-unsupported" | "conversion-failed" | "conversion-unavailable" | "campus-virtual-watch-refused" | "conversion-limit" | "campus-virtual-attendance-unsupported" | "campus-virtual-questionnaire-unsupported" | "campus-virtual-feedback-unsupported" | "campus-virtual-submission-changed" | "campus-virtual-quiz-changed" | "https://tools.ietf.org/html/rfc9110#section-15.5.1" | "https://tools.ietf.org/html/rfc9110#section-15.5.5" | "https://tools.ietf.org/html/rfc9110#section-15.6.1" | "https://tools.ietf.org/html/rfc9110#section-15.6.3" | "https://tools.ietf.org/html/rfc9110#section-15.6.5";
->>>>>>> fix/146-sign-out
         ProgrammeResponse: {
             code: string;
             name: string;
@@ -4022,10 +4020,7 @@ export interface components {
             acceptStatement: boolean;
             /** Format: date-time */
             modifiedAt?: null | string;
-<<<<<<< HEAD
-=======
             confirm?: null | boolean;
->>>>>>> fix/146-sign-out
         };
         TeachingWeekResponse: {
             /** Format: int32 */
