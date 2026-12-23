@@ -308,9 +308,7 @@
     "retry": "Try again",
     "connect": "Connect Campus Virtual on Profile to see your deadlines here.",
     "expired": "Your Campus Virtual connection has expired. Reconnect it on Profile.",
-    "refreshFailed": "Couldn't refresh your Campus Virtual deadlines.",
     "own": {
-      "refreshFailed": "Couldn't refresh your deadlines: showing the ones loaded earlier.",
       "gone": "This deadline isn't there any more. It may have been deleted on another device.",
       "unreachable": "Couldn't reach CampusPulse. Check your internet connection and try again."
     },
@@ -1107,7 +1105,6 @@
     "notFoundAbout": "The teacher may have removed or hidden it, or you're no longer in its course.",
     "loadFailed": "Couldn't load it from Campus Virtual",
     "loadFailedAbout": "Campus Virtual didn't answer. Check your connection and try again.",
-    "refreshFailed": "Showing what was loaded before: Campus Virtual didn't answer just now.",
     "retry": "Try again",
     "notConnected": "Campus Virtual isn't connected",
     "notConnectedAbout": "Connect it to see this activity and hand in from here.",

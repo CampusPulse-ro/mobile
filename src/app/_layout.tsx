@@ -28,6 +28,8 @@ import { forgetSeenGrades } from '@/activity/assign/Feedback'
 import { forgetRemindOff } from '@/quiz/RemindSwitch'
 import { color } from '@/theme'
 import { useSettings } from '@/timetable'
+import { keepWidgetCurrent } from '@/widget/keep'
+import { updateNextClassWidget } from '@/widget/task'
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -98,11 +100,16 @@ function Routes() {
     if (accountGone) void signOut('accountGone')
   }, [accountGone])
 
+  useEffect(() => (signedIn ? keepWidgetCurrent() : undefined), [signedIn])
+
   // Signed out: forget every cached response and every file of the previous student.
   useEffect(() => {
     if (status === 'signedOut') {
       queryClient.clear()
-      void forgetStoredCache().catch(() => undefined)
+      // The widget too: it reads the stored timetable.
+      void forgetStoredCache()
+        .catch(() => undefined)
+        .then(updateNextClassWidget)
       stopAllSaving()
       abandonHandIns()
       clearAllFiles()

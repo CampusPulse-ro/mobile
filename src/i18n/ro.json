@@ -308,9 +308,7 @@
     "retry": "Încearcă din nou",
     "connect": "Conectează Campus Virtual din Profil ca să-ți vezi aici termenele.",
     "expired": "Conexiunea cu Campus Virtual a expirat. Reconectează-te din Profil.",
-    "refreshFailed": "Termenele din Campus Virtual nu au putut fi actualizate.",
     "own": {
-      "refreshFailed": "Termenele tale nu au putut fi actualizate: se văd cele încărcate mai devreme.",
       "gone": "Termenul nu mai există. Poate a fost șters de pe alt dispozitiv.",
       "unreachable": "CampusPulse nu răspunde. Verifică conexiunea la internet și încearcă din nou."
     },
@@ -1107,7 +1105,6 @@
     "notFoundAbout": "Poate profesorul a scos-o sau a ascuns-o, sau nu mai ești la materia ei.",
     "loadFailed": "Nu s-a putut încărca din Campus Virtual",
     "loadFailedAbout": "Campus Virtual nu a răspuns. Verifică-ți conexiunea și încearcă din nou.",
-    "refreshFailed": "Se vede ce s-a încărcat înainte: Campus Virtual nu a răspuns acum.",
     "retry": "Încearcă din nou",
     "notConnected": "Campus Virtual nu e conectat",
     "notConnectedAbout": "Conectează-l ca să vezi activitatea și să predai de aici.",
