@@ -30,7 +30,15 @@ interface Snack {
 }
 
 type Show = (text: string, action?: Snack['action']) => void
-const Ctx = createContext<{ show: Show; setOffset: (dp: number) => void } | null>(null)
+const Ctx = createContext<{
+  show: Show
+  setOffset: (dp: number) => void
+  setLive: (dp: number) => void
+} | null>(null)
+
+/** How far a FAB moves up: the live bar's and the snackbar's height while they show. */
+const Raise = createContext(0)
+export const useRaise = () => useContext(Raise)
 
 /** `useSnackbar()(text, action?)`: a short confirmation with at most one action (Undo). */
 export function useSnackbar(): Show {
@@ -38,9 +46,18 @@ export function useSnackbar(): Show {
   return ctx?.show ?? (() => undefined)
 }
 
+/** The live bar's height while it shows: snackbars sit above it (stacking: nav bar, live bar, snackbar). */
+export function useLiveBarOffset(dp: number) {
+  const setLive = useContext(Ctx)?.setLive
+  useEffect(() => {
+    setLive?.(dp)
+    return () => setLive?.(0)
+  }, [setLive, dp])
+}
+
 /**
- * Where snackbars sit above the bottom of the window (the nav bar's and the live bar's height on a
- * tab, 0 on a pushed screen). The innermost screen sets it while it is focused.
+ * Where snackbars sit above the bottom of the window (the nav bar's height on a tab, 0 on a pushed
+ * screen). The innermost screen sets it while it is focused.
  */
 export function useSnackbarOffset(dp: number) {
   const ctx = useContext(Ctx)
@@ -62,15 +79,21 @@ export function useSnackbarOffset(dp: number) {
 export function SnackbarProvider({ children }: { children: ReactNode }) {
   const [snack, setSnack] = useState<Snack | null>(null)
   const [offset, setOffset] = useState(0)
+  const [live, setLive] = useState(0)
+  const [height, setHeight] = useState(0)
   const insets = useSafeAreaInsets()
   const next = useRef(1)
   const show = useCallback<Show>((text, action) => {
     setSnack({ id: next.current++, text, action })
   }, [])
   return (
-    <Ctx.Provider value={{ show, setOffset }}>
-      {children}
-      <View pointerEvents="box-none" style={[styles.host, { bottom: offset + insets.bottom + 12 }]}>
+    <Ctx.Provider value={{ show, setOffset, setLive }}>
+      <Raise.Provider value={live + (snack ? height + 12 : 0)}>{children}</Raise.Provider>
+      <View
+        pointerEvents="box-none"
+        onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+        style={[styles.host, { bottom: offset + live + insets.bottom + 12 }]}
+      >
         {snack ? <Bar key={snack.id} snack={snack} onGone={() => setSnack(null)} /> : null}
       </View>
     </Ctx.Provider>
