@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  type LayoutChangeEvent,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
@@ -461,6 +462,9 @@ function Picture({ element, context }: { element: HtmlElement; context: Context 
   const given = { width: Number(element.attrs.width), height: Number(element.attrs.height) }
   const [size, setSize] = useState(given.width > 0 && given.height > 0 ? given : null)
   const [failed, setFailed] = useState(false)
+  /** The text's width. Yoga takes a ratio from the width before `maxWidth`, so it's worked out here. */
+  const [room, setRoom] = useState(0)
+  const width = size && room ? Math.min(size.width, room) : null
   const uri = fileId ? context.links.get(fileId) : /^(https?|data):/i.test(src ?? '') ? src : null
   const label = alt?.trim() || t('html.picture')
   if (failed || (!fileId && !uri))
@@ -471,8 +475,8 @@ function Picture({ element, context }: { element: HtmlElement; context: Context 
       source={uri ? { uri, cacheKey: fileId ?? undefined } : null}
       style={[
         styles.picture,
-        size
-          ? { maxWidth: size.width, aspectRatio: size.width / size.height }
+        size && width
+          ? { width, height: (width * size.height) / size.width }
           : styles.pictureWaiting,
       ]}
       contentFit="contain"
@@ -487,9 +491,11 @@ function Picture({ element, context }: { element: HtmlElement; context: Context 
       }}
     />
   )
-  if (!fileId) return image
+  const onLayout = (e: LayoutChangeEvent) => setRoom(e.nativeEvent.layout.width)
+  if (!fileId) return <View onLayout={onLayout}>{image}</View>
   return (
     <Pressable
+      onLayout={onLayout}
       accessibilityRole="imagebutton"
       accessibilityLabel={label}
       accessibilityHint={t('html.openPicture')}
