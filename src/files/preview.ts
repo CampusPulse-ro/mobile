@@ -5,9 +5,10 @@ import { api, ApiError, isUnreachable, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
 import { apiBase } from '@/config'
 
-import { dropScratch, isCurrent, keptCopy, previewIdOf, type FileRef } from './store'
-import { fetchFile, viewingPlace } from './useFileSource'
+import { dropScratch, keptCopy, previewIdOf, type FileRef } from './store'
+import { dated, fetchFile, viewingPlace } from './useFileSource'
 import { useWhenOnline } from './useWhenOnline'
+import { isCurrent } from './versions'
 
 export type ConversionStatus = components['schemas']['DocumentConversionStatus']
 
@@ -110,7 +111,7 @@ export function usePreview(file: FileRef, enabled: boolean): PreviewSource {
   useEffect(() => {
     if (!enabled) return
     const original: FileRef = { fileId, name, mimeType, size, modifiedAt }
-    const ref = previewRefOf(original)
+    let ref = previewRefOf(original)
     const abort = new AbortController()
     let scratch = false
     const set = (next: PreviewSource) => {
@@ -120,6 +121,9 @@ export function usePreview(file: FileRef, enabled: boolean): PreviewSource {
     void (async () => {
       const copy = keptCopy(ref.fileId)
       const online = onlineManager.isOnline()
+      // The PDF is as new as its original.
+      if (online) ref = previewRefOf(await dated(original, copy))
+      if (abort.signal.aborted) return
       if (copy && (isCurrent(copy, ref) || !online)) {
         set({ state: 'ready', uri: copy.uri, fromDevice: true })
         return

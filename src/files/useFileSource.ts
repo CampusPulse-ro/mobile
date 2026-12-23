@@ -9,7 +9,6 @@ import { fileLink } from '@/campusVirtual/api'
 import {
   dropScratch,
   filesAccount,
-  isCurrent,
   keepFilesOn,
   keptCopy,
   mobileDataUpdatesOn,
@@ -21,6 +20,7 @@ import {
   type Where,
 } from './store'
 import { useWhenOnline } from './useWhenOnline'
+import { askLink, isCurrent, mustAsk } from './versions'
 
 /** A copy older than Campus Virtual's file: when each was last changed. */
 export interface Older {
@@ -153,19 +153,19 @@ async function mayRefresh(): Promise<boolean> {
   }
 }
 
-/** Whether a link gives its file: asked for one byte. A link that says "not found" throws that. */
-async function isReadable(uri: string): Promise<boolean> {
-  const ask = new AbortController()
-  const timer = setTimeout(() => ask.abort(), 20_000)
-  try {
-    const answer = await fetch(uri, { headers: { Range: 'bytes=0-0' }, signal: ask.signal })
-    if (answer.status === 404 || answer.status === 410) throw new Error(`status ${answer.status}`)
-    return answer.ok
-  } finally {
-    clearTimeout(timer)
-    // The answer's start is enough, whatever it goes on to send.
-    ask.abort()
-  }
+/** Longer than this, and a copy on the phone opens as it is. */
+const ASK_FOR = 5_000
+
+/**
+ * A file nobody said the date of (from search, or a link in a text) with the date it has now, when
+ * there is a `copy` to compare: so a copy the teacher has replaced since is read again. Without
+ * an answer in time, as it was.
+ */
+export async function dated(ref: FileRef, copy: KeptFile | null): Promise<FileRef> {
+  if (!copy || !mustAsk(copy, ref, Date.now())) return ref
+  const date = async () => (await askLink(await fileLink(ref.fileId), ASK_FOR)).modifiedAt
+  const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), ASK_FOR))
+  return { ...ref, modifiedAt: await Promise.race([date().catch(() => null), late]) }
 }
 
 /** How a viewer reads its file: whole, as a stream (video, audio), or not at all (the card). */
@@ -186,7 +186,7 @@ export function useFileSource(ref: FileRef, mode: ReadMode): FileSource {
   const { fileId, name, mimeType, size, modifiedAt } = ref
 
   useEffect(() => {
-    const file: FileRef = { fileId, name, mimeType, size, modifiedAt }
+    let file: FileRef = { fileId, name, mimeType, size, modifiedAt }
     const abort = new AbortController()
     let scratch = false
     const set = (next: FileSource) => {
@@ -214,6 +214,8 @@ export function useFileSource(ref: FileRef, mode: ReadMode): FileSource {
       }
       set({ state: 'opening', progress: null })
       const online = onlineManager.isOnline()
+      if (online) file = await dated(file, copy)
+      if (abort.signal.aborted) return
       const failed = (error: unknown) => {
         if (isGone(error)) set({ state: 'gone' })
         else if (isUnreachable(error) || !onlineManager.isOnline()) set({ state: 'offline', retry })
@@ -232,7 +234,7 @@ export function useFileSource(ref: FileRef, mode: ReadMode): FileSource {
           const renew = () => fileLink(file.fileId)
           const stopped = async () => {
             try {
-              if (await isReadable(await renew())) return true
+              if ((await askLink(await renew())).readable) return true
               set({ state: 'failed', retry })
             } catch (error) {
               failed(error)
