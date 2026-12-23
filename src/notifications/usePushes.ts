@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Notifications from 'expo-notifications'
 import { useRouter } from 'expo-router'
 import { useEffect } from 'react'
@@ -10,6 +11,22 @@ import { isClassReminder, targetOfPush } from '@/push'
 
 import { markNotificationsRead, refreshInbox } from './api'
 import { destinationOf } from './targets'
+
+const STARTED_KEY = 'campuspulse.startedByPush'
+
+/**
+ * Whether the tap that started the app is a new one. Android keeps the intent that started the app:
+ * when it ends the app in the background and the student comes back, the app starts with that
+ * intent, and the same tap, again. Known by its push and when that was sent: the identifier alone
+ * can be a tag that every message of a conversation shares.
+ */
+async function newStart({ notification }: Notifications.NotificationResponse) {
+  const id = `${notification.request.identifier} ${notification.date}`
+  const last = await AsyncStorage.getItem(STARTED_KEY).catch(() => null)
+  if (last === id) return false
+  await AsyncStorage.setItem(STARTED_KEY, id).catch(() => undefined)
+  return true
+}
 
 /**
  * Pushes, once the signed-in app is up (`ready`). A tapped one opens what it is about (also when it
@@ -36,7 +53,12 @@ export function usePushes(ready: boolean) {
       else router.navigate(destination.href)
     }
     const last = Notifications.getLastNotificationResponse()
-    if (last) open(last)
+    if (last) {
+      Notifications.clearLastNotificationResponse()
+      void newStart(last).then((isNew) => {
+        if (isNew) open(last)
+      })
+    }
     const tapped = Notifications.addNotificationResponseReceivedListener(open)
 
     const arrived = Notifications.addNotificationReceivedListener((notification) => {
