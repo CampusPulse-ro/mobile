@@ -224,7 +224,7 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
       detail.refetch(),
       contents.refetch(),
       refreshAnnouncements(),
-      refreshSignups(),
+      connected ? refreshSignups() : null,
       view === 'grades' ? grades.refetch() : null,
     ]).catch(() => undefined)
     setRefreshing(false)
