@@ -36,6 +36,10 @@ export default function AppLayout() {
               : 'slide_from_right',
           })}
         />
+        <Stack.Screen
+          name="quiz/[cmid]/review/[attemptId]"
+          options={{ animation: 'slide_from_right' }}
+        />
         <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="conversation/[id]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="file/[fileId]" options={{ animation: 'slide_from_right' }} />

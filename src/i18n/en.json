@@ -1869,5 +1869,111 @@
     "messages_one": "Sent you a message",
     "messages_few": "Sent you {{count}} messages",
     "messages_other": "Sent you {{count}} messages"
+  },
+  "quiz": {
+    "loading": "Loading the quiz…",
+    "facts": {
+      "timeLimit": "Time limit",
+      "attempts": "Attempts",
+      "grade": "Grade",
+      "password": "Password",
+      "passwordValue": "Your teacher gives it",
+      "none": "None"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_few": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "attemptsUsed": "{{used}} of {{allowed}}",
+    "attemptsUnlimited": "{{used}} so far, no limit",
+    "outOf": "out of {{max}}",
+    "rule": {
+      "oneAttempt": "One attempt",
+      "timed_one": "Timed: {{count}} minute once you start",
+      "timed_few": "Timed: {{count}} minutes once you start",
+      "timed_other": "Timed: {{count}} minutes once you start",
+      "password": "Password needed",
+      "sequential": "You can't go back to earlier questions",
+      "autoSubmit": "Answers submit themselves when time runs out",
+      "grace_one": "You get {{count}} minute after time runs out to submit",
+      "grace_few": "You get {{count}} minutes after time runs out to submit",
+      "grace_other": "You get {{count}} minutes after time runs out to submit",
+      "autoAbandon": "An attempt not submitted in time doesn't count"
+    },
+    "opens": "Opens {{date}}",
+    "opensShort": "Opens {{when}}",
+    "closes": "Closes {{date}}",
+    "notOpen": "It isn't open yet.",
+    "closed": "Closed.",
+    "closedOn": "Closed on {{date}}.",
+    "closedNever": "Closed on {{date}}. You didn't attempt it.",
+    "usedOne": "You've used your attempt.",
+    "usedAll_one": "You've used your {{count}} attempt.",
+    "usedAll_few": "You've used all {{count}} attempts.",
+    "usedAll_other": "You've used all {{count}} attempts.",
+    "inProgress": "You have an attempt in progress, started {{time}}.",
+    "inProgressCv": "You have an attempt in progress on Campus Virtual, started {{time}}.",
+    "inProgressCvNoTime": "You have an attempt in progress on Campus Virtual.",
+    "attempts": "Your attempts",
+    "attempt": {
+      "title": "Attempt {{number}}",
+      "none": "None yet.",
+      "finished": "Finished {{date}}",
+      "finishedNoDate": "Finished",
+      "abandoned": "Never submitted",
+      "inProgress": "In progress, started {{date}}",
+      "inProgressNoDate": "In progress"
+    },
+    "gradeOf": "{{grade}} / {{max}}",
+    "best": "Best grade: {{grade}} / {{max}}",
+    "review": {
+      "open": "Review",
+      "loading": "Loading the review…",
+      "title": "Attempt {{number}}",
+      "finished": "Finished {{when}}",
+      "finishedTook": "Finished {{when}}, took {{took}}",
+      "none": "Your teacher doesn't show the review for this quiz.",
+      "later": "The review opens {{date}}, after the quiz closes.",
+      "yourAnswer": "Your answer",
+      "empty": "No answer"
+    },
+    "duration": {
+      "hm": "{{h}} h {{m}} min",
+      "ms": "{{m}} min {{s}} s",
+      "m": "{{m}} min",
+      "s": "{{s}} s"
+    },
+    "state": {
+      "correct": "Correct",
+      "partial": "Partially correct",
+      "incorrect": "Incorrect",
+      "needsGrading": "Needs grading",
+      "notAnswered": "Not answered",
+      "answered": "Answered",
+      "info": "Information"
+    },
+    "question": "Question {{number}}",
+    "marks_one": "{{value}} mark",
+    "marks_few": "{{value}} marks",
+    "marks_other": "{{value}} marks",
+    "markOf": "{{mark}} / {{max}}",
+    "map": "Questions of the attempt",
+    "mapItem": "Question {{number}}, {{state}}",
+    "phone": {
+      "onCv": "You take it on Campus Virtual, in your browser. Your result shows here.",
+      "start": "Open on Campus Virtual",
+      "continue": "Continue on Campus Virtual"
+    }
+  },
+  "remind": {
+    "quiz": "Remind me 10 min before and when it opens",
+    "signup": "Remind me when it opens",
+    "pushOff": "In Notifications here. Reminders to your phone are off in Profile.",
+    "refused": {
+      "open": "It's open already.",
+      "closed": "It has closed.",
+      "limit": "You have as many reminders as CampusPulse keeps. Turn one off first."
+    },
+    "failed": "Couldn't change the reminder. Try again.",
+    "here": "A notification on this phone"
   }
 }

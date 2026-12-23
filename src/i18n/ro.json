@@ -1869,5 +1869,111 @@
     "messages_one": "Ți-a trimis un mesaj",
     "messages_few": "Ți-a trimis {{count}} mesaje",
     "messages_other": "Ți-a trimis {{count}} de mesaje"
+  },
+  "quiz": {
+    "loading": "Se încarcă testul…",
+    "facts": {
+      "timeLimit": "Timp",
+      "attempts": "Încercări",
+      "grade": "Notă",
+      "password": "Parolă",
+      "passwordValue": "O dă profesorul",
+      "none": "Fără limită"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_few": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "attemptsUsed": "{{used}} din {{allowed}}",
+    "attemptsUnlimited": "{{used}} până acum, fără limită",
+    "outOf": "din {{max}}",
+    "rule": {
+      "oneAttempt": "O singură încercare",
+      "timed_one": "Cu timp: {{count}} minut după ce începi",
+      "timed_few": "Cu timp: {{count}} minute după ce începi",
+      "timed_other": "Cu timp: {{count}} de minute după ce începi",
+      "password": "Are parolă",
+      "sequential": "Nu te poți întoarce la întrebările anterioare",
+      "autoSubmit": "Răspunsurile se trimit singure când expiră timpul",
+      "grace_one": "Ai {{count}} minut după expirarea timpului ca să trimiți",
+      "grace_few": "Ai {{count}} minute după expirarea timpului ca să trimiți",
+      "grace_other": "Ai {{count}} de minute după expirarea timpului ca să trimiți",
+      "autoAbandon": "O încercare netrimisă la timp nu contează"
+    },
+    "opens": "Se deschide {{date}}",
+    "opensShort": "Se deschide {{when}}",
+    "closes": "Se închide {{date}}",
+    "notOpen": "Încă nu s-a deschis.",
+    "closed": "Închis.",
+    "closedOn": "Închis pe {{date}}.",
+    "closedNever": "Închis pe {{date}}. Nu l-ai susținut.",
+    "usedOne": "Ai folosit încercarea.",
+    "usedAll_one": "Ai folosit {{count}} încercare.",
+    "usedAll_few": "Ai folosit toate cele {{count}} încercări.",
+    "usedAll_other": "Ai folosit toate cele {{count}} de încercări.",
+    "inProgress": "Ai o încercare în desfășurare, începută la {{time}}.",
+    "inProgressCv": "Ai o încercare în desfășurare pe Campus Virtual, începută la {{time}}.",
+    "inProgressCvNoTime": "Ai o încercare în desfășurare pe Campus Virtual.",
+    "attempts": "Încercările tale",
+    "attempt": {
+      "title": "Încercarea {{number}}",
+      "none": "Încă niciuna.",
+      "finished": "Terminată {{date}}",
+      "finishedNoDate": "Terminată",
+      "abandoned": "Netrimisă",
+      "inProgress": "În desfășurare, începută {{date}}",
+      "inProgressNoDate": "În desfășurare"
+    },
+    "gradeOf": "{{grade}} / {{max}}",
+    "best": "Cea mai bună notă: {{grade}} / {{max}}",
+    "review": {
+      "open": "Revizuire",
+      "loading": "Se încarcă revizuirea…",
+      "title": "Încercarea {{number}}",
+      "finished": "Terminată {{when}}",
+      "finishedTook": "Terminată {{when}}, a durat {{took}}",
+      "none": "Profesorul nu afișează revizuirea pentru acest test.",
+      "later": "Revizuirea se deschide {{date}}, după ce se închide testul.",
+      "yourAnswer": "Răspunsul tău",
+      "empty": "Fără răspuns"
+    },
+    "duration": {
+      "hm": "{{h}} h {{m}} min",
+      "ms": "{{m}} min {{s}} s",
+      "m": "{{m}} min",
+      "s": "{{s}} s"
+    },
+    "state": {
+      "correct": "Corect",
+      "partial": "Parțial corect",
+      "incorrect": "Greșit",
+      "needsGrading": "Urmează să fie notat",
+      "notAnswered": "Fără răspuns",
+      "answered": "Cu răspuns",
+      "info": "Informație"
+    },
+    "question": "Întrebarea {{number}}",
+    "marks_one": "{{value}} punct",
+    "marks_few": "{{value}} puncte",
+    "marks_other": "{{value}} de puncte",
+    "markOf": "{{mark}} / {{max}}",
+    "map": "Întrebările încercării",
+    "mapItem": "Întrebarea {{number}}, {{state}}",
+    "phone": {
+      "onCv": "Îl dai pe Campus Virtual, în browser. Rezultatul apare aici.",
+      "start": "Deschide pe Campus Virtual",
+      "continue": "Continuă pe Campus Virtual"
+    }
+  },
+  "remind": {
+    "quiz": "Amintește-mi cu 10 minute înainte și când se deschide",
+    "signup": "Amintește-mi când se deschide",
+    "pushOff": "În Notificări aici. Mementourile pe telefon sunt oprite din Profil.",
+    "refused": {
+      "open": "S-a deschis deja.",
+      "closed": "S-a închis.",
+      "limit": "Ai deja câte mementouri păstrează CampusPulse. Oprește unul mai întâi."
+    },
+    "failed": "Mementoul nu s-a putut schimba. Încearcă din nou.",
+    "here": "O notificare pe acest telefon"
   }
 }
