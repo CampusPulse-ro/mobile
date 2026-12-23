@@ -28,6 +28,7 @@ import { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
 import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
+import { SavedNotice } from '@/components/SavedNotice'
 import { openLink } from '@/components/openLink'
 import { SubjectAvatar } from '@/components/Shape'
 import { Skeleton } from '@/components/Skeleton'
@@ -43,6 +44,19 @@ import { QuestionnaireView } from '@/questionnaire/QuestionnaireView'
 import { QuizView } from '@/quiz/QuizView'
 import { color, space, type } from '@/theme'
 import { useNow } from '@/timetable/classes'
+
+/** Kinds whose own part says how old its copy is; for the others the frame does. */
+const SAYS_ITSELF = new Set([
+  'assign',
+  'forum',
+  'quiz',
+  'choice',
+  'choicegroup',
+  'questionnaire',
+  'feedback',
+  'attendance',
+  'data',
+])
 
 /** A positive whole number from a route param, or null. */
 function idParam(value: string | string[] | undefined): number | null {
@@ -148,10 +162,11 @@ export default function ActivityScreen() {
           onRetry={campusVirtual.retry}
           onProfile={() => router.navigate('/profile')}
         />
-        {activity.isError && info.connected && !missing ? (
+        {modName && SAYS_ITSELF.has(modName) ? null : <SavedNotice query={activity} />}
+        {activity.isError && !activity.data && info.connected && !missing ? (
           <Banner
-            tone={activity.data ? 'warning' : 'error'}
-            title={activity.data ? undefined : t('activity.loadFailed')}
+            tone="error"
+            title={t('activity.loadFailed')}
             action={
               <Button
                 label={t('activity.retry')}
@@ -160,7 +175,7 @@ export default function ActivityScreen() {
               />
             }
           >
-            {activity.data ? t('activity.refreshFailed') : t('activity.loadFailedAbout')}
+            {t('activity.loadFailedAbout')}
           </Banner>
         ) : null}
         {activity.data && !activity.data.available ? (

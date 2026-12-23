@@ -36,7 +36,7 @@
     "weekendNoClasses": "Weekend: fără ore.",
     "offNext": "{{why}} Următoarea: {{when}} la {{time}}, {{short}}{{place}}.",
     "pickDay": "Alege o zi ca s-o vezi în stânga",
-    "updated": "Din orarul oficial. Actualizat la {{time}}.",
+    "updated": "Din orarul oficial. Ultima actualizare: {{when}}.",
     "refresh": "Reîmprospătează",
     "keys": "← → schimbă ziua, T înapoi la azi",
     "loading": "Se încarcă orarul…",
@@ -2246,5 +2246,9 @@
       "earlier": "Intrarea adăugată mai devreme a ajuns totuși. Aceasta nu s-a adăugat: adaug-o doar dacă le vrei pe amândouă.",
       "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă intrarea s-a adăugat. Ce ai scris e încă aici. Dacă o adaugi din nou, verificăm întâi și nu o adăugăm de două ori."
     }
+  },
+  "saved": {
+    "offline": "Ești offline. Ce vezi e de la {{when}}.",
+    "unreachable": "Nu s-a putut actualiza. Ce vezi e de la {{when}}."
   }
 }

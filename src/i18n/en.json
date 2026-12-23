@@ -36,7 +36,7 @@
     "weekendNoClasses": "Weekend: no classes.",
     "offNext": "{{why}} Next: {{when}} {{time}}, {{short}}{{place}}.",
     "pickDay": "Pick a day to see it on the left",
-    "updated": "From the official timetable. Updated at {{time}}.",
+    "updated": "From the official timetable. Last updated: {{when}}.",
     "refresh": "Refresh",
     "keys": "← → change the day, T back to today",
     "loading": "Loading your timetable…",
@@ -2246,5 +2246,9 @@
       "earlier": "The entry you added before has arrived after all. This one wasn't added: add it only if you want both.",
       "unknown": "Campus Virtual didn't answer, so we can't tell yet whether the entry was added. What you wrote is still here. If you add it again, we look first and don't add it twice."
     }
+  },
+  "saved": {
+    "offline": "You're offline. What you see is from {{when}}.",
+    "unreachable": "Couldn't refresh. What you see is from {{when}}."
   }
 }

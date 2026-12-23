@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { Fab, useFabScroll } from '@/components/Fab'
 import { Icon } from '@/components/Icon'
 import { List, ListItem, SectionTitle } from '@/components/List'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Segmented } from '@/components/Segmented'
 import { Sheet } from '@/components/Sheet'
 import { Skeleton } from '@/components/Skeleton'
@@ -132,20 +133,7 @@ export default function MessagesScreen() {
   else
     body = (
       <>
-        {pages.isError ? (
-          <Banner
-            tone="warning"
-            action={
-              <Button
-                label={t('activity.retry')}
-                variant="text"
-                onPress={() => void pages.refetch()}
-              />
-            }
-          >
-            {t('activity.refreshFailed')}
-          </Banner>
-        ) : null}
+        <SavedNotice query={pages} />
         {filter === 'all' && requests.data && requests.data.length > 0 ? (
           <Requests requests={requests.data} />
         ) : null}

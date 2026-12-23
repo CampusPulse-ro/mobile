@@ -9,6 +9,7 @@ import {
   useCampusVirtualStatus,
   type Deadline,
 } from '@/campusVirtual/api'
+import type { SavedQuery } from '@/components/SavedNotice'
 
 /** What a list says about Campus Virtual under its rows, when anything. */
 export type CampusVirtualLineState =
@@ -19,8 +20,6 @@ export type CampusVirtualLineState =
   | 'expired'
   /** Nothing could be read (no copy to show). */
   | 'failed'
-  /** A stored copy is shown; reading it again failed. */
-  | 'refreshFailed'
 
 export type CampusVirtualDeadlines = {
   /** The deadlines, while connected (a stored copy offline). */
@@ -28,6 +27,8 @@ export type CampusVirtualDeadlines = {
   /** Still finding out whether there is a connection, or reading its deadlines. */
   pending: boolean
   line: CampusVirtualLineState
+  /** The deadlines' own query, for how old the copy is (`SavedNotice`); null while not connected. */
+  query: SavedQuery | null
   refetch: () => Promise<unknown>
 }
 
@@ -42,12 +43,13 @@ export function useDeadlines(): CampusVirtualDeadlines {
   if (status.data?.status === 'reconnect') line = 'expired'
   else if (status.data && !status.data.connected) line = 'connect'
   else if (!status.data && status.isError) line = 'failed'
-  else if (connected && deadlines.isError) line = deadlines.data ? 'refreshFailed' : 'failed'
+  else if (connected && deadlines.isError && !deadlines.data) line = 'failed'
 
   return {
     data: connected ? deadlines.data : undefined,
     pending: status.isPending || (connected && deadlines.isPending),
     line,
+    query: connected ? deadlines : null,
     refetch: () => Promise.all([status.refetch(), connected ? deadlines.refetch() : null]),
   }
 }

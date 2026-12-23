@@ -15,6 +15,7 @@ import { Composer } from '@/components/Composer'
 import { Dialog } from '@/components/Dialog'
 import { EmptyState } from '@/components/EmptyState'
 import { Icon } from '@/components/Icon'
+import { SavedNotice } from '@/components/SavedNotice'
 import { openLink } from '@/components/openLink'
 import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar, useSnackbarOffset } from '@/components/Snackbar'
@@ -269,7 +270,7 @@ function Posts({
           <Text style={[type.headlineS, styles.ink, styles.title]} accessibilityRole="header">
             {discussion.name}
           </Text>
-          {query.isError ? <Banner tone="warning">{t('activity.refreshFailed')}</Banner> : null}
+          <SavedNotice query={query} />
           {discussion.mustPostToSeeReplies ? <Banner tone="info">{t('forum.qanda')}</Banner> : null}
           {!discussion.canReply && discussion.kind !== 'news' ? (
             <View style={styles.locked}>

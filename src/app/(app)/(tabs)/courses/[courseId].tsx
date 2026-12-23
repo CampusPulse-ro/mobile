@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { Icon } from '@/components/Icon'
 import { List, ListItem } from '@/components/List'
 import { MenuButton, type MenuItem } from '@/components/Menu'
+import { SavedNotice } from '@/components/SavedNotice'
 import { openLink } from '@/components/openLink'
 import { Segmented } from '@/components/Segmented'
 import { Sheet } from '@/components/Sheet'
@@ -257,12 +258,15 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
     )
   } else if (view === 'grades') {
     body = (
-      <GradesView
-        grades={grades.data}
-        pending={grades.isPending}
-        failed={grades.isError}
-        onRetry={() => void grades.refetch()}
-      />
+      <>
+        <SavedNotice query={grades} />
+        <GradesView
+          grades={grades.data}
+          pending={grades.isPending}
+          failed={grades.isError}
+          onRetry={() => void grades.refetch()}
+        />
+      </>
     )
   } else if (!data && contents.isPending) {
     body = (
@@ -297,11 +301,14 @@ function CoursePage({ courseId, place }: { courseId: number; place: Place }) {
     )
   } else if (data) {
     body = (
-      <ContentView
-        contents={data}
-        part={part}
-        onRetag={data.mode === 'parts' ? setRetagging : undefined}
-      />
+      <>
+        <SavedNotice query={contents} />
+        <ContentView
+          contents={data}
+          part={part}
+          onRetag={data.mode === 'parts' ? setRetagging : undefined}
+        />
+      </>
     )
   }
 

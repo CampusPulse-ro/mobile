@@ -12,6 +12,7 @@ import { Button, IconButton } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
 import { Icon } from '@/components/Icon'
 import { List } from '@/components/List'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
@@ -102,20 +103,7 @@ export default function CoursesScreen() {
   } else if (data) {
     body = (
       <>
-        {list.isError ? (
-          <Banner
-            tone="warning"
-            action={
-              <Button
-                label={t('activity.retry')}
-                variant="text"
-                onPress={() => void list.refetch()}
-              />
-            }
-          >
-            {t('activity.refreshFailed')}
-          </Banner>
-        ) : null}
+        <SavedNotice query={list} />
         <Groups groups={data.groups} />
       </>
     )

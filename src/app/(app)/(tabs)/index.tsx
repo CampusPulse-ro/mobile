@@ -13,6 +13,7 @@ import { Button, IconButton } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { Icon } from '@/components/Icon'
 import { Pager } from '@/components/Pager'
+import { useSavedWhen } from '@/components/SavedNotice'
 import { ShapeBadge } from '@/components/Shape'
 import { Skeleton, useSkeletonGate } from '@/components/Skeleton'
 import { BAR, LargeTitle, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
@@ -21,7 +22,6 @@ import { refreshAnnouncements } from '@/forums/api'
 import { NewestAnnouncement } from '@/forums/entries'
 import { haptic } from '@/design/haptics'
 import { springs } from '@/design/motion'
-import { useDateTimeFormat } from '@/i18n/format'
 import { Bell } from '@/notifications/Bell'
 import { addDays, hhmm, isWeekend, mondayOf, stepWeekday } from '@/shared/timetable/dates'
 import {
@@ -559,15 +559,15 @@ function OtherDaySummary({
   )
 }
 
-/** "From the official timetable. Updated at 14:32." */
+/** "From the official timetable. Last updated: 14:32", with the day when it wasn't today. */
 function UpdatedLine({ timetable }: { timetable: MyTimetable }) {
   const { t } = useTranslation()
-  const format = useDateTimeFormat()
+  const savedWhen = useSavedWhen()
   return (
     <View style={styles.updated}>
       <Icon name="history" size={16} color={color.onSurfaceVariant} />
       <Text style={[type.bodyS, styles.muted, styles.flex]}>
-        {t('today.updated', { time: format.time(timetable.dataUpdatedAt) })}
+        {t('today.updated', { when: savedWhen(timetable.dataUpdatedAt) })}
       </Text>
     </View>
   )

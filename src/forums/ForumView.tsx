@@ -9,6 +9,7 @@ import { Chip } from '@/components/Chip'
 import { Icon } from '@/components/Icon'
 import { List, ListItem } from '@/components/List'
 import { PersonMark } from '@/components/PersonMark'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
 import { TextField } from '@/components/TextField'
@@ -68,9 +69,10 @@ export function ForumView({ cmid, enabled, now }: { cmid: number; enabled: boole
           }
         />
       ) : null}
-      {pages.isError ? (
-        <Banner tone={pages.data ? 'warning' : 'error'} action={retry('pages')}>
-          {pages.data ? t('activity.refreshFailed') : t('activity.loadFailed')}
+      <SavedNotice query={pages} />
+      {pages.isError && !pages.data ? (
+        <Banner tone="error" action={retry('pages')}>
+          {t('activity.loadFailed')}
         </Banner>
       ) : null}
       {discussions.length > 5 ? (

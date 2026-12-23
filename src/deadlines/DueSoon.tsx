@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { List, SectionTitle } from '@/components/List'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
 import { color, radius, space, type } from '@/theme'
@@ -23,7 +24,7 @@ import { useDueItems } from './useDueItems'
 export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
   const { t } = useTranslation()
   const router = useRouter()
-  const { items, own, cv, now } = useDueItems()
+  const { items, own, cv, now, copy } = useDueItems()
   const next = dueSoon(items, now)
 
   let content
@@ -81,6 +82,7 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
         {t('today.dueSoon')}
       </SectionTitle>
       <View style={styles.body}>
+        <SavedNotice query={copy} />
         <CampusVirtualLine campusVirtual={cv} uptLinked={uptLinked} />
         {content}
       </View>
@@ -120,10 +122,10 @@ export function CampusVirtualLine({
       </Banner>
     )
   }
-  if (line === 'failed' || line === 'refreshFailed') {
+  if (line === 'failed') {
     return (
       <Banner
-        tone={line === 'failed' ? 'error' : 'warning'}
+        tone="error"
         action={
           <Button
             label={t('deadlines.retry')}
@@ -132,7 +134,7 @@ export function CampusVirtualLine({
           />
         }
       >
-        {line === 'refreshFailed' ? t('deadlines.refreshFailed') : t('deadlines.failed')}
+        {t('deadlines.failed')}
       </Banner>
     )
   }

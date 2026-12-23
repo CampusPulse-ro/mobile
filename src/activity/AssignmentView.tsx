@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { space } from '@/theme'
 
@@ -33,20 +34,7 @@ export function AssignmentView({
   if (detail) {
     return (
       <View style={styles.view}>
-        {assignment.isError ? (
-          <Banner
-            tone="warning"
-            action={
-              <Button
-                label={t('activity.retry')}
-                variant="text"
-                onPress={() => void assignment.refetch()}
-              />
-            }
-          >
-            {t('activity.refreshFailed')}
-          </Banner>
-        ) : null}
+        <SavedNotice query={assignment} />
         <Submission detail={detail} now={now} />
         {connected ? (
           <Actions courseId={detail.assignment.courseId} detail={detail} now={now} />

@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { space } from '@/theme'
 
@@ -29,7 +30,7 @@ export function Loaded<T>({
   if (query.data !== undefined)
     return (
       <View style={styles.view}>
-        {query.isError ? <Banner tone="warning">{t('activity.refreshFailed')}</Banner> : null}
+        <SavedNotice query={query} />
         {children(query.data)}
       </View>
     )

@@ -15,6 +15,7 @@ import { Composer } from '@/components/Composer'
 import { EmptyState } from '@/components/EmptyState'
 import { Icon } from '@/components/Icon'
 import { MenuButton, type MenuItem } from '@/components/Menu'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { useSnackbar, useSnackbarOffset } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
@@ -363,16 +364,17 @@ function Chat({
             />
           </View>
         ) : null}
-        {failed ? (
+        {failed || !online ? (
           <View style={styles.notice}>
-            <Banner
-              tone="warning"
-              action={
-                <Button label={t('activity.retry')} variant="text" onPress={() => void refresh()} />
-              }
-            >
-              {t('activity.refreshFailed')}
-            </Banner>
+            <SavedNotice
+              query={{
+                data: query.data,
+                dataUpdatedAt: query.dataUpdatedAt,
+                isError: failed,
+                isFetching: query.isFetching,
+                refetch: refresh,
+              }}
+            />
           </View>
         ) : null}
         {/* Always there: it has to know the keyboard's height when the first message comes. */}

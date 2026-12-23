@@ -8,6 +8,7 @@ import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { List, ListItem, SectionTitle } from '@/components/List'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
 import { HtmlContent } from '@/html/HtmlContent'
@@ -50,7 +51,7 @@ export function QuizView({ cmid, enabled, now }: { cmid: number; enabled: boolea
     ) : null
   return (
     <View style={styles.view}>
-      {query.isError ? <Banner tone="warning">{t('activity.refreshFailed')}</Banner> : null}
+      <SavedNotice query={query} />
       <Facts quiz={quiz} />
       <Rules quiz={quiz} />
       <AttemptCard quiz={quiz} now={now} onOpened={() => void query.refetch()} />

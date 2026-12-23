@@ -11,6 +11,7 @@ import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { List } from '@/components/List'
+import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
 import { Text } from '@/components/Text'
 import { BAR, TopAppBar, useAppBarScroll } from '@/components/TopAppBar'
@@ -89,7 +90,7 @@ export default function QuizReviewScreen() {
     const graded = data.questions.filter((q) => q.type !== 'description')
     body = (
       <>
-        {review.isError ? <Banner tone="warning">{t('activity.refreshFailed')}</Banner> : null}
+        <SavedNotice query={review} />
         <View style={styles.head}>
           <Text style={[type.headlineS, styles.ink]} accessibilityRole="header">
             {t('quiz.review.title', { number: data.number })}
