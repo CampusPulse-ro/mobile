@@ -30,6 +30,8 @@ export type CampusVirtualDeadlines = {
   /** Still finding out whether there is a connection, or reading its deadlines. */
   pending: boolean
   line: CampusVirtualLineState
+  /** Connected, but nothing of it could be read: there may be more than the lists show. */
+  unread: boolean
   /** The deadlines' own query, for how old the copy is (`SavedNotice`); null while not connected. */
   query: SavedQuery | null
   refetch: () => Promise<unknown>
@@ -55,6 +57,7 @@ export function useDeadlines(): CampusVirtualDeadlines {
     data: connected ? deadlines.data : undefined,
     pending: status.isPending || (connected && deadlines.isPending),
     line,
+    unread: line === 'failed' || line === 'missing',
     query: connected ? deadlines : null,
     refetch: () => Promise.all([status.refetch(), connected ? deadlines.refetch() : null]),
   }

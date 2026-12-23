@@ -12,7 +12,8 @@ export async function copyThenNow<T extends { asOf: string }>(
   show: (copy: T) => void,
 ): Promise<T> {
   const copy = await read(false)
-  if (Date.now() - Date.parse(copy.asOf) <= OLD) return copy
+  // An API that doesn't say when read it just now.
+  if (!(Date.now() - Date.parse(copy.asOf) > OLD)) return copy
   show(copy)
   return read(true)
 }

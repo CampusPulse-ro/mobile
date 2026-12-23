@@ -30,7 +30,6 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
 
   let content
   if ((own.isPending && !own.data) || (next.length === 0 && cv.pending && uptLinked)) {
-    // Campus Virtual's missing has its own line, above.
     content =
       cv.line === 'missing' && own.data ? null : (
         <Waiting label={t('deadlines.loading')}>
@@ -48,6 +47,9 @@ export function DueSoon({ uptLinked }: { uptLinked: boolean | undefined }) {
         {t('deadlines.loadFailed')}
       </Banner>
     )
+  } else if (next.length === 0 && cv.unread) {
+    // Not "Nothing due": the line above says what is missing.
+    content = null
   } else if (next.length === 0) {
     content = <Text style={[type.bodyM, styles.muted]}>{t('today.nothingDue')}</Text>
   } else {

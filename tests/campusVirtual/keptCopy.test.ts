@@ -42,3 +42,15 @@ test('when that read fails the copy stays, and the failure is told', async () =>
   expect(told).toBe('Campus Virtual is down')
   expect(shown).toEqual(['copy'])
 })
+
+test("an API that doesn't say how old its answer is read it just now", async () => {
+  const asked: boolean[] = []
+  await copyThenNow(
+    (fresh) => {
+      asked.push(fresh)
+      return Promise.resolve({} as { asOf: string })
+    },
+    () => undefined,
+  )
+  expect(asked).toEqual([false])
+})
