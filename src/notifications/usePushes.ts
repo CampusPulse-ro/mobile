@@ -17,10 +17,12 @@ const OPENED_KEY = 'campuspulse.openedPush'
 /**
  * Whether this is the first time the app hears of this tap. Android keeps the intent that started
  * the app: when it ends the app in the background and the student comes back, the app starts with
- * that intent, and the same tap, again.
+ * that intent, and the same tap, again. Known by its push and when that was sent: the identifier
+ * alone can be a tag that every message of a conversation shares.
  */
 async function firstTime(response: Notifications.NotificationResponse) {
-  const id = response.notification.request.identifier
+  const { date, request } = response.notification
+  const id = `${request.identifier} ${date}`
   const last = await AsyncStorage.getItem(OPENED_KEY).catch(() => null)
   if (last === id) return false
   await AsyncStorage.setItem(OPENED_KEY, id).catch(() => undefined)
