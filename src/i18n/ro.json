@@ -645,7 +645,10 @@
       "losesFormatting": "Textul se salvează fără formatarea de pe Campus Virtual, cum ar fi textul îngroșat, listele și linkurile."
     },
     "changedMeanwhile": "Ce ai predat pe Campus Virtual s-a schimbat între timp, așa că nu s-a trimis nimic. Pagina arată ce e acolo acum, iar ce ai adăugat e tot aici.",
-    "refusedPartly": "Campus Virtual nu a acceptat tot: {{message}} Pagina arată ce are acum."
+    "refusedPartly": "Campus Virtual nu a acceptat tot: {{message}} Pagina arată ce are acum.",
+    "symbolsMissing": "PDF-ul nu poate afișa aceste caractere: {{symbols}} Predă fișierul așa cum e sau fă PDF-ul în aplicația în care l-ai scris.",
+    "convertWithout": "Convertește fără ele",
+    "checkConverted": "Convertit. Deschide-l și verifică-l înainte să îl predai."
   },
   "language": {
     "en": "English",

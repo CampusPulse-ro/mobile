@@ -25,7 +25,14 @@ export interface StagedFile {
 
 /** Why a conversion didn't work. */
 export type ConvertFailure =
-  'unreadable' | 'converter' | 'serverFailed' | 'passwordProtected' | 'tooBig' | 'limit'
+  | 'unreadable'
+  | 'converter'
+  | 'serverFailed'
+  | 'passwordProtected'
+  | 'tooBig'
+  | 'limit'
+  /** A PDF can't show some of the text's characters (`symbols`). */
+  | 'symbols'
 
 export interface Stage {
   files: StagedFile[]
@@ -45,7 +52,7 @@ export interface Stage {
   /** The rows a conversion is working on. */
   converting: string[]
   /** A conversion that didn't work: its rows and why. */
-  failed: { ids: string[]; reason: ConvertFailure } | null
+  failed: { ids: string[]; reason: ConvertFailure; symbols?: string[] } | null
   /** Brought back from the phone after the app restarted, and not changed since. */
   restored: boolean
 }
