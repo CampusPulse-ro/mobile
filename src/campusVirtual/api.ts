@@ -7,7 +7,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { File } from 'expo-file-system'
 
-import { api, ApiError, problemType, unwrap } from '@/api/client'
+import { afterWrite, api, ApiError, problemType, unwrap } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { apiBase } from '@/config'
@@ -259,19 +259,22 @@ export function useCompletion(
 
 /**
  * Marks an activity done or not done (only where Moodle allows manual completion; the API checks
- * with a fresh read first). Answers the activity's state read again after the write.
+ * with a fresh read first). Answers the activity's state read again after the write; null when it
+ * was changed, but couldn't be read again.
  */
 export async function setCompletion(
   courseId: number,
   cmid: number,
   done: boolean,
-): Promise<CvCompletion> {
-  return read(async () =>
-    unwrap(
-      await api.PUT('/me/campus-virtual/courses/{courseId}/completion/{cmid}', {
-        params: { path: { courseId, cmid } },
-        body: { done },
-      }),
+): Promise<CvCompletion | null> {
+  return afterWrite(() =>
+    read(async () =>
+      unwrap(
+        await api.PUT('/me/campus-virtual/courses/{courseId}/completion/{cmid}', {
+          params: { path: { courseId, cmid } },
+          body: { done },
+        }),
+      ),
     ),
   )
 }

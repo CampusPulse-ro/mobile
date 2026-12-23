@@ -657,7 +657,9 @@
       "waitingYouAnd_one": "Mai trebuie să o trimiți tu și încă {{count}} membru al grupului.",
       "waitingYouAnd_few": "Mai trebuie să o trimiți tu și încă {{count}} membri ai grupului.",
       "waitingYouAnd_other": "Mai trebuie să o trimiți tu și încă {{count}} de membri ai grupului."
-    }
+    },
+    "written": "Campus Virtual a primit tot, dar nu a mai putut fi citit acum. Pagina poate arăta încă ce era înainte.",
+    "loadAgain": "Încarcă din nou"
   },
   "language": {
     "en": "English",
@@ -2188,7 +2190,8 @@
     "notSentKept": "Răspunsurile acestea nu s-au trimis. Verifică-le și trimite din nou.",
     "end": "Aceasta a fost ultima întrebare pentru tine.",
     "endAbout": "Răspunsurile sunt salvate, dar încă netrimise.",
-    "endChanged": "Pe ultima pagină sunt acum întrebări pentru tine, așa că nu s-a trimis nimic."
+    "endChanged": "Pe ultima pagină sunt acum întrebări pentru tine, așa că nu s-a trimis nimic.",
+    "savedNotLoaded": "Pagina e salvată, dar cealaltă nu s-a putut încărca. Încearcă din nou."
   },
   "questionnaire": {
     "loading": "Se încarcă chestionarul…",
@@ -2286,7 +2289,8 @@
     "notHere": "Această sesiune nu se poate marca din CampusPulse: poate e închisă sau limitată la rețeaua campusului (CampusPulse marchează de pe serverul său). Marchează pe Campus Virtual din rețeaua campusului.",
     "unsure": "Campus Virtual nu a răspuns, așa că nu știm dacă s-a înregistrat. Uită-te din nou la sesiuni.",
     "lookAgain": "Verifică din nou",
-    "status": "Status"
+    "status": "Status",
+    "recorded": "S-a înregistrat pe Campus Virtual, dar sesiunile nu au mai putut fi citite. Uită-te din nou la ele."
   },
   "database": {
     "loading": "Se încarcă baza de date…",

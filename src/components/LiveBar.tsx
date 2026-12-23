@@ -50,7 +50,7 @@ export function LiveBar() {
       onHandInEnd((job) => {
         if (pathname === `/activity/${job.cmid}`) return
         snackbar(
-          job.step === 'done'
+          job.step === 'done' || job.failure?.kind === 'written'
             ? t(job.drafts ? 'assign.send.endedDraft' : 'assign.send.endedDone', { name: job.name })
             : t(
                 job.failure?.kind === 'unknown'

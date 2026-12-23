@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { api, unwrap } from '@/api/client'
+import { afterWrite, api, unwrap } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { read, retryOnce } from '@/campusVirtual/api'
@@ -259,11 +259,13 @@ export async function conversationIdOf(userId: string): Promise<string | null> {
  */
 export async function markConversationRead(conversation: Conversation) {
   if (conversation.unread === 0) return
-  await read(async () =>
-    unwrap(
-      await api.POST('/me/campus-virtual/conversations/{conversationId}/read', {
-        params: { path: { conversationId: Number(conversation.id) } },
-      }),
+  await afterWrite(() =>
+    read(async () =>
+      unwrap(
+        await api.POST('/me/campus-virtual/conversations/{conversationId}/read', {
+          params: { path: { conversationId: Number(conversation.id) } },
+        }),
+      ),
     ),
   )
   patchConversation({ ...conversation, unread: 0 })
@@ -285,9 +287,9 @@ export async function setConversationFlag(
     flag === 'star'
       ? ('/me/campus-virtual/conversations/{conversationId}/star' as const)
       : ('/me/campus-virtual/conversations/{conversationId}/mute' as const)
-  const answer = await read(async () =>
-    unwrap(on ? await api.PUT(path, params) : await api.DELETE(path, params)),
-  )
+  const answer = (await afterWrite(() =>
+    read(async () => unwrap(on ? await api.PUT(path, params) : await api.DELETE(path, params))),
+  )) ?? { ...conversation, [flag === 'star' ? 'starred' : 'muted']: on }
   patchConversation(answer)
   patchDetail(conversation.id, () => answer)
   if (flag === 'star') void queryClient.invalidateQueries({ queryKey: conversationsKey('starred') })
@@ -296,11 +298,13 @@ export async function setConversationFlag(
 
 /** Deletes the conversation for the student only. */
 export async function deleteConversation(id: string) {
-  await read(async () =>
-    unwrap(
-      await api.DELETE('/me/campus-virtual/conversations/{conversationId}', {
-        params: { path: { conversationId: Number(id) } },
-      }),
+  await afterWrite(() =>
+    read(async () =>
+      unwrap(
+        await api.DELETE('/me/campus-virtual/conversations/{conversationId}', {
+          params: { path: { conversationId: Number(id) } },
+        }),
+      ),
     ),
   )
   queryClient.setQueriesData<Lists>(
@@ -340,23 +344,28 @@ export function usePeople(q: string, { enabled }: { enabled: boolean }) {
   })
 }
 
-function putPerson(detail: PersonDetail) {
-  queryClient.setQueryData(personKey(detail.person.id), detail)
+/** A person's card after a write about them; null: it was made, and the card has to be read again. */
+function putPerson(userId: string, detail: PersonDetail | null) {
+  if (detail) queryClient.setQueryData(personKey(userId), detail)
+  else void queryClient.invalidateQueries({ queryKey: personKey(userId) })
   void queryClient.invalidateQueries({ queryKey: everyConversationsKey })
-  if (detail.conversationId) void readLatest(detail.conversationId).catch(() => undefined)
+  if (detail?.conversationId) void readLatest(detail.conversationId).catch(() => undefined)
 }
 
-export async function setBlocked(userId: string, blocked: boolean) {
+/** Answers whether they are blocked now: Moodle doesn't block those who may message anyone. */
+export async function setBlocked(userId: string, blocked: boolean): Promise<boolean> {
   const params = { params: { path: { userId: Number(userId) } } }
-  const detail = await read(async () =>
-    unwrap(
-      blocked
-        ? await api.PUT('/me/campus-virtual/people/{userId}/block', params)
-        : await api.DELETE('/me/campus-virtual/people/{userId}/block', params),
+  const detail = await afterWrite(() =>
+    read(async () =>
+      unwrap(
+        blocked
+          ? await api.PUT('/me/campus-virtual/people/{userId}/block', params)
+          : await api.DELETE('/me/campus-virtual/people/{userId}/block', params),
+      ),
     ),
   )
-  putPerson(detail)
-  return detail
+  putPerson(userId, detail)
+  return detail?.person.blocked ?? blocked
 }
 
 export function useContactRequests({ enabled }: { enabled: boolean }) {
@@ -370,27 +379,29 @@ export function useContactRequests({ enabled }: { enabled: boolean }) {
 }
 
 export async function sendContactRequest(userId: string) {
-  const detail = await read(async () =>
-    unwrap(await api.POST('/me/campus-virtual/contact-requests', { body: { userId } })),
+  const detail = await afterWrite(() =>
+    read(async () =>
+      unwrap(await api.POST('/me/campus-virtual/contact-requests', { body: { userId } })),
+    ),
   )
-  putPerson(detail)
-  return detail
+  putPerson(userId, detail)
 }
 
 export async function answerContactRequest(userId: string, accept: boolean) {
   const params = { params: { path: { userId: Number(userId) } } }
-  const detail = await read(async () =>
-    unwrap(
-      accept
-        ? await api.POST('/me/campus-virtual/contact-requests/{userId}/accept', params)
-        : await api.POST('/me/campus-virtual/contact-requests/{userId}/decline', params),
+  const detail = await afterWrite(() =>
+    read(async () =>
+      unwrap(
+        accept
+          ? await api.POST('/me/campus-virtual/contact-requests/{userId}/accept', params)
+          : await api.POST('/me/campus-virtual/contact-requests/{userId}/decline', params),
+      ),
     ),
   )
   queryClient.setQueryData<ContactRequest[]>(contactRequestsKey, (old) =>
     old?.filter((request) => request.from.id !== userId),
   )
-  putPerson(detail)
-  return detail
+  putPerson(userId, detail)
 }
 
 /**

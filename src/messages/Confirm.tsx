@@ -58,12 +58,12 @@ export function ConfirmDialog({
         await sendContactRequest(other.id)
         snackbar(t('msg.requestSent'))
       } else if (other) {
-        const after = await setBlocked(other.id, asked === 'block')
+        const blocked = await setBlocked(other.id, asked === 'block')
         // Moodle answers yes but doesn't block those who may message anyone (teaching staff).
         snackbar(
           asked === 'unblock'
             ? t('msg.unblocked')
-            : t(after.person.blocked ? 'msg.blocked' : 'msg.cantBlock', { name }),
+            : t(blocked ? 'msg.blocked' : 'msg.cantBlock', { name }),
         )
       }
       haptic('success')

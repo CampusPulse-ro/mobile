@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { ApiError, isUnreachable, problemType } from '@/api/client'
+import { ApiError, fateOf, problemType } from '@/api/client'
 import type { CvAssignment, CvInputProblem, CvNotEditable, CvSubmission } from '@/campusVirtual/api'
 import { isLanguage } from '@/i18n'
 import { formatDateTime, useDateTimeFormat } from '@/i18n/format'
@@ -186,6 +186,8 @@ export function useAssignmentText() {
     },
     /** Why a write didn't happen, or may not have: what the student is shown. */
     failure: (error: unknown): Outcome => {
+      const fate = fateOf(error)
+      if (fate === 'made') return { ok: true, text: t('assign.written') }
       const body = (error instanceof ApiError ? (error.body ?? {}) : {}) as {
         reasons?: string[]
         inputProblems?: CvInputProblem[]
@@ -234,12 +236,10 @@ export function useAssignmentText() {
           return { ok: false, text: t('assignments.outcome.expiredBefore') }
         case 'campus-virtual-not-connected':
           return { ok: false, text: t('assignments.outcome.notConnectedBefore') }
-        case 'campus-virtual-unavailable':
-          return { ok: false, text: t('assignments.outcome.unreachable') }
       }
-      if (isUnreachable(error) || (error instanceof ApiError && error.status >= 500)) {
-        return { ok: false, text: t('assignments.outcome.unreachable') }
-      }
+      if (fate === 'unknown') return { ok: false, text: t('assignments.outcome.unreachable') }
+      if (error instanceof ApiError && error.status >= 500)
+        return { ok: false, text: t('assignments.outcome.unreachableBefore') }
       return { ok: false, text: t('assignments.outcome.failed') }
     },
   }

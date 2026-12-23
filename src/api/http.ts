@@ -202,21 +202,47 @@ export function isUnreachable(error: unknown): boolean {
 }
 
 /**
- * A write that failed without the API saying what became of it: no answer at all, or a gateway's
- * (502, 503, 504: nginx gave up, the API restarted, Campus Virtual's own answer was lost). The API
- * finishes a write that reached it, so it may have happened: look before saying it didn't, and
- * before sending it again.
+ * What a write that failed did on Campus Virtual, by the API's word (the web's `fateOf`; the API's
+ * README, CampusPulse-ro/api#178):
+ * - `made`: it was made, and only reading the page again failed. It is done: never send it again.
+ * - `unknown`: nobody knows. No answer at all, a gateway's (nginx gave up, the API restarted), or
+ *   Campus Virtual didn't answer the write (`mayBeWritten`; on a refusal: an earlier write of the
+ *   same request went in). Look before saying it didn't happen, and before sending it again.
+ * - `not`: nothing was written.
  */
-export function mayHaveHappened(error: unknown): boolean {
-  return !(error instanceof ApiError) || error.status >= 500
+export function fateOf(error: unknown): 'made' | 'unknown' | 'not' {
+  if (!(error instanceof ApiError)) return 'unknown'
+  const { status, type, body } = error
+  if (type === 'campus-virtual-written') return 'made'
+  if ((body as { mayBeWritten?: unknown } | null)?.mayBeWritten === true) return 'unknown'
+  if (status < 500 || type?.startsWith('campus-virtual-')) return 'not'
+  // The API's own time limit ends before a write begins; a gateway's 504 carries no problem.
+  return status === 504 && type !== null ? 'not' : 'unknown'
+}
+
+/** A write that nobody can tell about without looking (`fateOf`). */
+export const mayHaveHappened = (error: unknown) => fateOf(error) === 'unknown'
+
+/**
+ * A write whose answer is the page after it. Null: it was made, but the page couldn't be read
+ * again, so it has to be loaded.
+ */
+export async function afterWrite<T>(write: () => Promise<T>): Promise<T | null> {
+  try {
+    return await write()
+  } catch (error) {
+    if (fateOf(error) !== 'made') throw error
+    return null
+  }
 }
 
 /** Campus Virtual itself answered with an error: that is known, and its words say why. */
 export const campusVirtualRefused = (error: unknown) =>
   problemType(error) === 'campus-virtual-error'
 
-/** Not Campus Virtual's no: it was never asked, or couldn't be. */
+/** Not Campus Virtual's no: it was never asked, couldn't be, or said yes. */
 const NOT_ASKED = new Set<string | null>([
+  'campus-virtual-written',
   'campus-virtual-not-connected',
   'campus-virtual-reconnect',
   'campus-virtual-unavailable',

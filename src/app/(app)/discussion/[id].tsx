@@ -232,6 +232,10 @@ function Posts({
     if (!fresh) return
     setWriting(null)
     field.current?.blur()
+    if (fresh === 'unread') {
+      snackbar(t('assign.written'))
+      return void query.refetch()
+    }
     snackbar(t(editing ? 'forum.edited' : 'forum.posted'))
     const added = editing ? about.id : sent && mine(fresh, sent)?.id
     if (added) setHighlight(added)
