@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { campusVirtualUrl } from '@/config'
 import { useConnected } from '@/courses/api'
 import { AnsweringScreen } from '@/forms/AnsweringScreen'
+import { questionnaireCount } from '@/forms/counted'
 import type { Answerable } from '@/forms/PagedAnswering'
 import { answersOf, draftsOf, isAnswered, type Draft } from '@/questionnaire/answers'
 import {
@@ -44,7 +45,7 @@ export default function QuestionnaireScreen() {
     count: async () => {
       const now = await readQuestionnaire(cmid)
       keep(now)
-      return now.submissions.length
+      return questionnaireCount(now)
     },
     notice: (page) => page.notice,
     numbered: (page, number) =>
