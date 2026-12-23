@@ -2123,7 +2123,8 @@
     "review": {
       "loading": "Loading your answers…",
       "none": "No answer"
-    }
+    },
+    "losesFormatting": "This answer is saved without the formatting it has on Campus Virtual."
   },
   "feedbackActivity": {
     "loading": "Loading the feedback…",
