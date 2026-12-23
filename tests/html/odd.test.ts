@@ -19,6 +19,8 @@ test('a picture keeps its shape, up to a height', () => {
 
 const depthOf = (nodes: HtmlNode[]): number =>
   Math.max(0, ...nodes.map((node) => (typeof node === 'string' ? 0 : 1 + depthOf(node.children))))
+const countOf = (nodes: HtmlNode[]): number =>
+  nodes.reduce((n, node) => n + (typeof node === 'string' ? 0 : 1 + countOf(node.children)), 0)
 const textOf = (nodes: HtmlNode[]): string =>
   nodes.map((node) => (typeof node === 'string' ? node : textOf(node.children))).join('')
 
@@ -26,6 +28,8 @@ test('content nested without end is drawn flat from some depth on, and none of i
   const deep = `${'<div>x'.repeat(50_000)}<b>last</b>${'</div>'.repeat(50_000)}<p>after</p>`
   const nodes = parseHtml(deep)
   expect(depthOf(nodes) <= 45).toBe(true)
+  // Nor as thousands of empty blocks beside it.
+  expect(countOf(nodes) < 50).toBe(true)
   const text = textOf(nodes)
   expect(text.length).toBe(50_000 + 'last'.length + 'after'.length)
   expect(text.endsWith('lastafter')).toBe(true)

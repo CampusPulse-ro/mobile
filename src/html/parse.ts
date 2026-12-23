@@ -58,13 +58,13 @@ export function parseHtml(html: string): HtmlNode[] {
     }
     if (CLOSES[tag]) closeImplied(CLOSES[tag])
     else if (BLOCKS_CLOSING_P.has(tag)) closeImplied(['p'])
+    if (stack.length > DEEPEST && !VOID.has(tag)) continue
     const attrs: Record<string, string> = {}
     for (const [, key, double, single, bare] of rest.matchAll(ATTRIBUTE))
       attrs[key.toLowerCase()] = decodeEntities(double ?? single ?? bare ?? '')
     const element: HtmlElement = { tag, attrs, children: [] }
     top().children.push(element)
-    if (VOID.has(tag) || rest.trimEnd().endsWith('/')) continue
-    if (stack.length <= DEEPEST) stack.push(element)
+    if (!VOID.has(tag) && !rest.trimEnd().endsWith('/')) stack.push(element)
   }
   return root.children
 }
