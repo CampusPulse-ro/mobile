@@ -29,6 +29,11 @@ mock.module('@react-native-async-storage/async-storage', () => ({
     removeItem: async (key: string) => void notes.delete(key),
   },
 }))
+/** The profile the phone has stored, from an app before this one. */
+let profile: { id: string } | null = null
+mock.module('@/api/cacheStore', () => ({
+  readStoredUnder: async () => (profile ? [{ data: profile }] : []),
+}))
 mock.module('@/auth/legacy', () => ({
   readMicrosoftRefreshToken: async () => null,
   saveMicrosoftRefreshToken: async () => undefined,
@@ -78,6 +83,7 @@ beforeEach(async () => {
   resetTime()
   answers = { '/auth/sign-out': () => ({ status: 204 }), '/auth/refresh': () => ({ status: 401 }) }
   readable = true
+  profile = null
   await session.signOut()
   await settle()
   secure.clear()
@@ -130,6 +136,14 @@ describe('a session that ends by itself', () => {
     expect(asked.includes('/auth/sign-out ana-1')).toBe(false)
     await session.beginSession(tokens('ana', 2))
     expect(forgotten).toBe(0)
+  })
+
+  test('also right after the update that brought this: the profile says whose it is', async () => {
+    secure.set('auth.session.refreshToken', 'ana-0')
+    profile = { id: 'ana' }
+    await session.loadSession()
+    await settle()
+    expect(await workOwner()).toBe('ana')
   })
 
   test('someone else signing in removes it first', async () => {
