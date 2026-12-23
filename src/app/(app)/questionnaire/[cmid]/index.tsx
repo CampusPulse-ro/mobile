@@ -47,7 +47,7 @@ export default function QuestionnaireScreen() {
       const { length } = now.submissions
       // One that lists none of the student's own may just not show them. That it can't be answered
       // any more says nothing: it may have closed.
-      return { count: length, blind: length === 0 }
+      return { count: length, blind: length === 0, open: now.inProgress }
     },
     notice: (page) => page.notice,
     numbered: (page, number) =>

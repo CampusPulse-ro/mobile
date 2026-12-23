@@ -43,7 +43,11 @@ export default function FeedbackScreen() {
       const now = await readFeedback(cmid)
       keep(now)
       const at = now.submittedAt === null ? null : Date.parse(now.submittedAt)
-      return { count: now.submitted ? (at ?? 1) : 0, blind: now.submitted && at === null }
+      return {
+        count: now.submitted ? (at ?? 1) : 0,
+        blind: now.submitted && at === null,
+        open: now.inProgress,
+      }
     },
     render: (page, id, field) => (
       <FeedbackQuestion
