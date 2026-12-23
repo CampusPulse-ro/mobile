@@ -1,20 +1,14 @@
 /** Messages on their way: never lost, never twice, and only Campus Virtual's no is called that. */
+import '../assign/phone'
+
 import { beforeEach, expect, mock, test } from 'bun:test'
 
 import { ApiError } from '../../src/api/http'
 import type { Message } from '../../src/messages/api'
 import type { Pending } from '../../src/messages/outbox'
+import { disk } from '../assign/phone'
 import { pass, resetTime } from '../clock'
 
-const disk = new Map<string, string>()
-class File {
-  get exists() {
-    return disk.has('outbox')
-  }
-  textSync = () => disk.get('outbox') ?? ''
-  write = (text: string) => void disk.set('outbox', text)
-  delete = () => void disk.delete('outbox')
-}
 /** What Campus Virtual has, and what a send does. */
 let there: Message[] = []
 let onSend: (text: string) => void = () => undefined
@@ -23,8 +17,6 @@ let nextId = 100
 const post = (text: string, sentAt = new Date(Date.now()).toISOString()) =>
   there.push({ id: String(nextId++), text, own: true, sentAt } as Message)
 
-mock.module('expo-file-system', () => ({ File, Directory: File, Paths: { document: 'doc' } }))
-mock.module('@/design/haptics', () => ({ haptic: () => undefined }))
 mock.module('@/messages/api', () => ({
   conversationIdOf: async () => '7',
   knownMessages: () => [],
@@ -38,7 +30,7 @@ mock.module('@/messages/api', () => ({
 const { arrived, forgetOutbox, send, tryAgain } = await import('../../src/messages/outbox')
 
 const TO = { key: 'c7', conversationId: '7', userId: null, name: 'Ana' }
-const waiting = (): Pending[] => JSON.parse(disk.get('outbox') ?? '{}').c7 ?? []
+const waiting = (): Pending[] => JSON.parse(disk.get('doc/outbox.json') ?? '{}').c7 ?? []
 
 beforeEach(() => {
   resetTime()
