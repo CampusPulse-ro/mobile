@@ -34,14 +34,15 @@ export type NavItemProps = Omit<PressableProps, 'children'> & {
   icon: IconName
   selectedIcon: IconName
   isFocused?: boolean
-  /** "Messages, 3 unread" */
   badge?: number
+  /** "3 unread", after the label for TalkBack. */
+  badgeLabel?: string
   /** "tab, 2 of 3": TalkBack says the item's place in the bar. */
   a11yPosition: string
 }
 
 export const NavItem = forwardRef<View, NavItemProps>(function NavItem(
-  { label, icon, selectedIcon, isFocused = false, badge, a11yPosition, ...rest },
+  { label, icon, selectedIcon, isFocused = false, badge, badgeLabel, a11yPosition, ...rest },
   ref,
 ) {
   const reduced = useReducedMotion()
@@ -63,7 +64,9 @@ export const NavItem = forwardRef<View, NavItemProps>(function NavItem(
       {...rest}
       accessibilityRole="tab"
       accessibilityState={{ selected: isFocused }}
-      accessibilityLabel={`${label}${badge ? `, ${badge}` : ''}, ${a11yPosition}`}
+      accessibilityLabel={[label, badge ? (badgeLabel ?? badge) : null, a11yPosition]
+        .filter(Boolean)
+        .join(', ')}
       style={styles.item}
     >
       <View style={styles.indicatorBox}>

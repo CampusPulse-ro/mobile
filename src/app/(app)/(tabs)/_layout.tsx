@@ -7,12 +7,14 @@ import { useReducedMotion } from 'react-native-reanimated'
 
 import { useServerSync } from '@/campusVirtual/useServerSync'
 import { useSnackbarOffset } from '@/components/Snackbar'
+import { useConnected } from '@/courses/api'
+import { useUnread } from '@/messages/api'
 import { NavBar, NavItem, type NavItemProps } from '@/tabs/NavBar'
 import { emitReselect } from '@/tabs/reselect'
 import { TabScreen } from '@/tabs/TabScreen'
 import { tabTransition } from '@/tabs/transition'
 
-type Tab = 'index' | 'week' | 'deadlines' | 'courses'
+type Tab = 'index' | 'week' | 'deadlines' | 'courses' | 'messages'
 
 /**
  * Week renders in the background this long after the tabs mount (a transition, so it never holds
@@ -30,7 +32,9 @@ const tabOf = (path: string): Tab =>
       ? 'deadlines'
       : path.startsWith('/courses')
         ? 'courses'
-        : 'index'
+        : path.startsWith('/messages')
+          ? 'messages'
+          : 'index'
 
 /**
  * The app's destinations on expo-router's headless tabs with D's own navigation bar: a tab mounts
@@ -47,7 +51,9 @@ export default function TabsLayout() {
   useServerSync()
   // Snackbars sit above the nav bar (its height without the system bar's, which the host adds).
   useSnackbarOffset(NAV_BAR_HEIGHT)
-  const count = 4
+  const { connected } = useConnected()
+  const unread = useUnread({ enabled: connected }).data?.messages
+  const count = 5
   const position = (index: number) => t('nav.position', { index, count })
   const [preloadWeek, setPreloadWeek] = useState(false)
   useEffect(() => {
@@ -112,6 +118,18 @@ export default function TabsLayout() {
               icon="menuBook"
               selectedIcon="menuBookFill"
               a11yPosition={position(4)}
+            />
+          </TabTrigger>
+          <TabTrigger name="messages" href="/messages" asChild>
+            <Trigger
+              current={current}
+              target="messages"
+              label={t('nav.messages')}
+              icon="chat"
+              selectedIcon="chatFill"
+              badge={connected ? unread : undefined}
+              badgeLabel={unread ? t('msg.unreadCount', { count: unread }) : undefined}
+              a11yPosition={position(5)}
             />
           </TabTrigger>
         </NavBar>

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, {
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
 
 import { fade, springs } from '@/design/motion'
 import { color, radius, shadow, type } from '@/theme'
@@ -14,6 +16,31 @@ import { color, radius, shadow, type } from '@/theme'
 import { Icon, type IconName } from './Icon'
 import { usePress } from './press'
 import { useRaise } from './Snackbar'
+
+/**
+ * A top-level screen's scroll, for its app bar and its FAB: `extended` turns false while the list
+ * scrolls down and true again on the way up.
+ */
+export function useFabScroll() {
+  const [extended, setExtended] = useState(true)
+  const scrollY = useSharedValue(0)
+  const lastY = useSharedValue(0)
+  const out = useSharedValue(1)
+  const onScroll = useAnimatedScrollHandler((e) => {
+    const y = e.contentOffset.y
+    const dy = y - lastY.get()
+    lastY.set(y)
+    scrollY.set(y)
+    if (dy > 6 && y > 0 && out.get() === 1) {
+      out.set(0)
+      scheduleOnRN(setExtended, false)
+    } else if ((dy < -6 || y <= 0) && out.get() === 0) {
+      out.set(1)
+      scheduleOnRN(setExtended, true)
+    }
+  })
+  return { scrollY, onScroll, extended }
+}
 
 /**
  * M3's extended FAB (the web's `cp-fab`): `primaryContainer`, `elevation-3`; collapses to its icon

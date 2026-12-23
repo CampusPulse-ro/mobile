@@ -55,8 +55,7 @@ export function StaffChips({
 /**
  * A person on the staff (courses-ux 02 §2.5, as a sheet): initials on a neutral shape, name, what
  * they do in this course, online in words, Email when the API found a work address (the phone's
- * mail app, pre-addressed), and the other courses they teach the student. Messages come with the
- * Messages tab.
+ * mail app, pre-addressed), Message, and the other courses they teach the student.
  */
 export function PersonSheet({
   member,
@@ -99,10 +98,20 @@ export function PersonSheet({
               ) : null}
             </View>
           </View>
-          {person.isPending ? (
-            <Skeleton style={styles.skeleton} />
-          ) : detail?.email ? (
-            <View style={styles.start}>
+          <View style={styles.start}>
+            <Button
+              label={t('person.message')}
+              icon="chat"
+              accessibilityHint={t('person.messageNamed', { name: member.fullName })}
+              onPress={() => {
+                onClose()
+                router.push({
+                  pathname: '/conversation/[id]',
+                  params: { id: `dm-${member.id}`, name: member.fullName },
+                })
+              }}
+            />
+            {detail?.email ? (
               <Button
                 label={t('person.email')}
                 icon="mail"
@@ -112,8 +121,11 @@ export function PersonSheet({
                   void Linking.openURL(`mailto:${detail.email}`).catch(() => undefined)
                 }
               />
-            </View>
-          ) : detail && detail.staffPages.length > 0 ? (
+            ) : person.isPending ? (
+              <Skeleton style={styles.skeleton} />
+            ) : null}
+          </View>
+          {detail && !detail.email && detail.staffPages.length > 0 ? (
             <View style={styles.pages}>
               <Text style={[type.bodyM, styles.muted]}>{t('person.noEmail')}</Text>
               {detail.staffPages.map((page) => (
@@ -160,7 +172,7 @@ const styles = StyleSheet.create({
   body: { gap: space.lg, paddingHorizontal: space.xl, paddingBottom: space.xl },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   flex: { flex: 1 },
-  start: { flexDirection: 'row' },
+  start: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   pages: { gap: space.xs, alignItems: 'flex-start' },
   ink: { color: color.onSurface },
   muted: { color: color.onSurfaceVariant },
