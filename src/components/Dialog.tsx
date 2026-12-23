@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Keyboard, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -41,6 +41,11 @@ export function Dialog({
   const reduced = useReducedMotion()
   const [mounted, setMounted] = useState(open)
   if (open && !mounted) setMounted(true)
+  // A field left focused gets the focus back when the dialog's window closes, and the page scrolls
+  // to it, away from what the dialog's action has to say.
+  useEffect(() => {
+    if (open) Keyboard.dismiss()
+  }, [open])
   const t = useSharedValue(0)
   useEffect(() => {
     if (!mounted) return
