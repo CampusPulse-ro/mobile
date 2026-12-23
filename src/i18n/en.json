@@ -644,7 +644,20 @@
     "refusedPartly": "Campus Virtual didn't accept all of it: {{message}} The page shows what it has now.",
     "symbolsMissing": "The PDF can't show these characters: {{symbols}} Make the PDF in the app you wrote it in, or convert it without them.",
     "convertWithout": "Convert without them",
-    "checkConverted": "Converted. Open it and check it before handing in."
+    "checkConverted": "Converted. Open it and check it before handing in.",
+    "group": {
+      "title": "Your group's submission",
+      "titleOf": "Your group's submission: {{group}}",
+      "shared": "You aren't in exactly one group here, so Campus Virtual shares one submission between you and everyone else like that.",
+      "byYou": "You've submitted it.",
+      "waiting_one": "It waits for {{count}} more member of the group to submit it.",
+      "waiting_few": "It waits for {{count}} more members of the group to submit it.",
+      "waiting_other": "It waits for {{count}} more members of the group to submit it.",
+      "waitingYou": "It only waits for you to submit it.",
+      "waitingYouAnd_one": "It waits for you and {{count}} more member of the group to submit it.",
+      "waitingYouAnd_few": "It waits for you and {{count}} more members of the group to submit it.",
+      "waitingYouAnd_other": "It waits for you and {{count}} more members of the group to submit it."
+    }
   },
   "language": {
     "en": "English",
