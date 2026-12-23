@@ -23,8 +23,11 @@ import type { DueItem } from './items'
 type CvItem = Extract<DueItem, { source: 'cv' }>
 type OwnItem = Extract<DueItem, { source: 'own' }>
 
-/** How long is left (or how late it is), and the day and time: the rows' trailing column. */
-function Trail({
+/**
+ * How long is left (or how late it is), and the day and time: under the name, on one line. Beside
+ * the name they took half of the row, and the name was cut off.
+ */
+function Due({
   dueAt,
   now,
   late,
@@ -43,7 +46,7 @@ function Trail({
   const label = useDueLabel()
   const first = top === undefined ? relative(dueAt, now) : top
   return (
-    <View style={styles.trail}>
+    <View style={styles.due}>
       {first !== null ? (
         <Text
           style={[type.labelL, styles.strong, { color: late ? color.error : color.onSurface }]}
@@ -150,20 +153,18 @@ export function CvDueRow({ item, now }: { item: CvItem; now: number }) {
           </View>
         )}
         <View style={styles.body}>
-          <Text style={[type.bodyL, styles.ink]} numberOfLines={2}>
-            {item.title}
-          </Text>
+          <Text style={[type.bodyL, styles.ink]}>{item.title}</Text>
           <Text style={[type.bodyM, styles.muted]} numberOfLines={1}>
             {supporting}
           </Text>
+          <Due
+            dueAt={item.dueAt}
+            now={now}
+            late={late}
+            top={item.closed ? t('cvRow.closed') : item.ended ? null : undefined}
+            dated={item.ended}
+          />
         </View>
-        <Trail
-          dueAt={item.dueAt}
-          now={now}
-          late={late}
-          top={item.closed ? t('cvRow.closed') : item.ended ? null : undefined}
-          dated={item.ended}
-        />
       </View>
     </Pressable>
   )
@@ -242,16 +243,14 @@ export function OwnDueRow({
           </View>
         )}
         <View style={styles.body}>
-          <Text style={[type.bodyL, item.done ? styles.doneTitle : styles.ink]} numberOfLines={2}>
-            {item.title}
-          </Text>
+          <Text style={[type.bodyL, item.done ? styles.doneTitle : styles.ink]}>{item.title}</Text>
           {supporting ? (
             <Text style={[type.bodyM, styles.muted]} numberOfLines={1}>
               {supporting}
             </Text>
           ) : null}
+          <Due dueAt={item.dueAt} now={now} late={late} top={item.done ? null : undefined} />
         </View>
-        <Trail dueAt={item.dueAt} now={now} late={late} top={item.done ? null : undefined} />
       </View>
     </Pressable>
   )
@@ -336,7 +335,7 @@ const styles = StyleSheet.create({
   doneTitle: { color: color.onSurfaceVariant, textDecorationLine: 'line-through' },
   strong: { fontFamily: 'RobotoFlex-Bold', fontVariant: ['tabular-nums'] },
   tabular: { fontVariant: ['tabular-nums'] },
-  trail: { alignItems: 'flex-end', gap: 2, maxWidth: '40%' },
+  due: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.sm },
   checkTarget: {
     width: 40,
     height: 40,

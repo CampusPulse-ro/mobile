@@ -11,7 +11,6 @@ import Animated, {
 import { Icon } from '@/components/Icon'
 import { Text } from '@/components/Text'
 import { springs } from '@/design/motion'
-import { mix } from '@/design/mix'
 import { hhmm } from '@/shared/timetable/dates'
 import { classKind, KIND_ICON, shortOf, type Cls, type Phase } from '@/shared/timetable/model'
 import { color, shadow } from '@/theme'
@@ -131,15 +130,7 @@ export const Cell = memo(function Cell({
       >
         {course && !lite && phase !== 'past' ? <Sheen color={look.ink} /> : null}
         {now ? (
-          <View
-            style={[
-              styles.elapsed,
-              {
-                height: `${Math.round(elapsed * 100)}%`,
-                borderColor: mix(look.ink, 'transparent', 0.45),
-              },
-            ]}
-          />
+          <View style={[styles.elapsed, { height: `${Math.round(elapsed * 100)}%` }]} />
         ) : null}
         <View style={[styles.text, narrow && styles.textNarrow]}>
           <CellText
@@ -257,8 +248,6 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
     backgroundColor: '#0000003d',
-    borderBottomWidth: 1,
-    borderStyle: 'dashed',
   },
   text: { flex: 1, paddingVertical: 4, paddingHorizontal: 6 },
   textNarrow: { padding: 2 },
