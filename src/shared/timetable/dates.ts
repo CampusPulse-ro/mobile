@@ -1,4 +1,4 @@
-// Copied from the web repo's src/timetable/dates.ts at 597b964 by `bun run shared:sync`. Do not edit here:
+// Copied from the web repo's src/timetable/dates.ts at 1812eae by `bun run shared:sync`. Do not edit here:
 // change it on the web, then sync (docs/design-system.md).
 /**
  * Calendar dates as the API sends them: `YYYY-MM-DD` campus (Timișoara) dates and `HH:mm:ss`

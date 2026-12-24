@@ -29,6 +29,7 @@ import {
   breaksOf,
   classesOn,
   dayOffOf,
+  isOutside,
   dayStateOf,
   nextClassFrom,
   shortOf,
@@ -356,12 +357,7 @@ function DayBody({
   return (
     <View style={styles.day}>
       {isToday ? (
-        <DayCard
-          state={dayStateOf(classes, semester, now)}
-          classes={classes}
-          now={now}
-          onOpen={(c) => onOpen(c)}
-        />
+        <DayCard state={dayStateOf(classes, semester, now)} now={now} onOpen={(c) => onOpen(c)} />
       ) : (
         <OtherDaySummary day={day} now={now} semester={semester} classes={classes} />
       )}
@@ -531,11 +527,15 @@ function OtherDaySummary({
     })
   } else {
     const next = nextClassFrom(classes, addDays(day, 1), 0)
+    // A free day of a week with classes is one, also in the coming semester.
+    const hasClasses = classes.some((c) => mondayOf(c.date) === mondayOf(day))
     const why = off?.name
       ? t('today.offNoClasses', { name: text.calendarName(off.name) })
-      : isWeekend(day)
-        ? t('today.weekendNoClasses')
-        : `${t('timetable.noClasses')}.`
+      : isOutside(semester, day) && !hasClasses
+        ? t('today.outsideNoClasses')
+        : isWeekend(day)
+          ? t('today.weekendNoClasses')
+          : `${t('timetable.noClasses')}.`
     line = next
       ? t('today.offNext', {
           why,
