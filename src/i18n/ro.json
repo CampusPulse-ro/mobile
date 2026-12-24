@@ -890,7 +890,9 @@
       "unlinkConfirm": "Elimină asocierea",
       "codeFirst": "Adresa de email a contului s-a schimbat de curând. Trimitem un cod la {{email}}, adresa pe care o avea înainte, ca să știm că ești tu.",
       "tooSoon": "Adresa de email a contului s-a schimbat de curând, așa că asocierea cu UPT nu se poate elimina încă.",
-      "tooSoonUntil": "Adresa de email a contului s-a schimbat de curând. Poți elimina asocierea cu UPT din {{date}}."
+      "tooSoonUntil": "Adresa de email a contului s-a schimbat de curând. Poți elimina asocierea cu UPT din {{date}}.",
+      "linkCode": "Ca să conectăm contul UPT, verificăm întâi că ești tu: trimitem un cod la {{email}}, adresa contului tău.",
+      "signInAgain": "Mai trebuie să te conectezi o dată la UPT. Codul e încă bun: scrie-l din nou."
     },
     "devices": {
       "title": "Deconectează celelalte dispozitive",
@@ -2218,7 +2220,8 @@
       "grace": "Timpul a expirat. Răspunsurile nu se mai pot schimba. Doar tu le poți trimite: fă-o până la {{time}}, altfel încercarea nu contează.",
       "abandon": "Timpul a expirat. Încercarea nu mai poate fi trimisă.",
       "offline": "Timpul a expirat cât erai offline. Când revii, trimitem răspunsurile nesalvate, dar s-ar putea ca Campus Virtual să nu le mai primească.",
-      "asking": "Timpul pentru trimitere s-a terminat. Întrebăm Campus Virtual cum s-a încheiat încercarea."
+      "asking": "Timpul pentru trimitere s-a terminat. Întrebăm Campus Virtual cum s-a încheiat încercarea.",
+      "thenSubmit": "După aceea, încercarea trebuie trimisă tot de tine."
     },
     "result": {
       "pending": "Trimis. Nota apare când o publică profesorul.",

@@ -75,6 +75,12 @@ export function unlinkRefusal(error: unknown): { emailHint: string; availableAt:
   }
 }
 
+/** `409 link-code-required` of linking UPT (`LinkUptProblem`): the masked address its code goes to. */
+export function linkCodeHint(error: unknown): string {
+  const hint = body<Schemas['LinkUptProblem']>(error)?.emailHint
+  return typeof hint === 'string' ? hint : ''
+}
+
 /**
  * `409 upt-previously-linked` (`EmailHintProblem`): the masked address of the account the UPT
  * account was unlinked from ("s***@gmail.com").

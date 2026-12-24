@@ -4,13 +4,15 @@
  * tokens aren't kept.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'expo-router'
 
 import { api, unwrap } from '@/api/client'
+import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { connectAfterUpt } from '@/campusVirtual/afterUpt'
 import { currentLanguage } from '@/i18n'
 
-import { microsoftAccessToken } from './microsoft'
+import { link, linkWithCode, sendLinkCode } from './linkUpt'
 
 export type Me = components['schemas']['MeResponse']
 
@@ -36,26 +38,43 @@ export function uptIdentity(me: Me | undefined) {
 /** What the student knows the account by: one made with UPT alone has no email of its own. */
 export const accountName = (me: Me) => me.email ?? uptIdentity(me)?.email ?? me.displayName
 
+function linked(me: Me): Me {
+  queryClient.setQueryData(meKey, me)
+  // Linked: Campus Virtual connects in the same go when it isn't already.
+  void connectAfterUpt()
+  return me
+}
+
 /**
- * Links a UPT account: Microsoft's page, then `POST /me/identities/upt-microsoft`. Resolves the
- * updated account, or null when the student closed the page. API errors (`identity-in-use`,
- * `already-linked`, `microsoft-token-invalid`) come back as `ApiError`s.
+ * Links a UPT account: Microsoft's page, then the API (`linkUpt.ts`). Resolves the updated account,
+ * null when the student closed the page, or `'code'` when the API first wants a code from the
+ * account's email: the screen for it is open then. API errors (`identity-in-use`, `already-linked`,
+ * `microsoft-token-invalid`) come back as `ApiError`s.
  */
 export function useLinkUpt() {
-  const queryClient = useQueryClient()
+  const router = useRouter()
   return useMutation({
-    mutationFn: async (): Promise<Me | null> => {
-      const accessToken = await microsoftAccessToken()
-      if (!accessToken) return null
-      return unwrap(await api.POST('/me/identities/upt-microsoft', { body: { accessToken } }))
-    },
-    onSuccess: (me) => {
-      if (!me) return
-      queryClient.setQueryData(meKey, me)
-      // Linked: Campus Virtual connects in the same go when it isn't already.
-      void connectAfterUpt()
+    mutationFn: async (): Promise<Me | 'code' | null> => {
+      const answer = await link()
+      if (!answer || 'id' in answer) return answer && linked(answer)
+      router.push({ pathname: '/link-upt', params: { to: answer.codeTo } })
+      return 'code'
     },
   })
+}
+
+/** Sends the code; null when none is needed any more, and UPT is linked. */
+export async function startLinkUpt() {
+  const answer = await sendLinkCode()
+  if ('emailHint' in answer) return answer
+  linked(answer)
+  return null
+}
+
+/** Links with the code; null when Microsoft's page had to open once more, and was closed. */
+export async function verifyLinkUpt(code: string): Promise<Me | null> {
+  const me = await linkWithCode(code)
+  return me && linked(me)
 }
 
 /** Unlinks UPT; the API refuses (`last-sign-in-method`) when the account has no email. */

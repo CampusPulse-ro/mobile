@@ -59,7 +59,9 @@ export function ConnectProblemSheet({
         onPress={() =>
           link.mutate(undefined, {
             onSuccess: (linked) => {
-              if (linked) again()
+              // Its screen is over this one.
+              if (linked === 'code') onClose()
+              else if (linked) again()
             },
           })
         }

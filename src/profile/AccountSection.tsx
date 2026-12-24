@@ -8,6 +8,7 @@ import { uptIdentity, useLinkUpt, useMe, useUnlinkUpt } from '@/auth/account'
 import { waitMinutes } from '@/auth/CodeFlow'
 import { signOutOthers } from '@/auth/devices'
 import { unlinkRefusal } from '@/auth/refusals'
+import { useLinkProblem } from '@/auth/useLinkProblem'
 import type { useCampusVirtual } from '@/campusVirtual/useCampusVirtual'
 import { Avatar } from '@/components/Avatar'
 import { Banner } from '@/components/Banner'
@@ -38,33 +39,22 @@ export function AccountSection({
   const format = useDateTimeFormat()
   const me = useMe()
   const link = useLinkUpt()
+  const { problem: linkProblem } = useLinkProblem()
   const unlink = useUnlinkUpt()
   const [message, setMessage] = useState<Message | null>(null)
   const [confirming, setConfirming] = useState(false)
   const upt = uptIdentity(me.data)
   const email = me.data?.email ?? null
 
-  const linkFailure = (error: unknown): string => {
-    const kind = problemType(error)
-    if (kind === 'identity-in-use') return t('account.identityInUse')
-    if (kind === 'already-linked') return t('account.alreadyLinked')
-    if (kind === 'microsoft-token-invalid') return t('account.uptRefused')
-    if (error instanceof ApiError && error.status === 503) return t('account.uptUnavailable')
-    if (error instanceof ApiError && error.status === 429) {
-      return t('account.wait', { minutes: waitMinutes(error) })
-    }
-    if (error instanceof ApiError) return t('api.serverError')
-    return isUnreachable(error) ? t('api.unreachable') : t('account.linkFailed')
-  }
-
   const linkNow = () => {
     setMessage(null)
     link.mutate(undefined, {
       onSuccess: (linked) => {
-        if (!linked) return // closed Microsoft's page
+        // Closed Microsoft's page, or a code is asked for on a screen of its own.
+        if (!linked || linked === 'code') return
         setMessage({ ok: true, text: t('account.upt.linked') })
       },
-      onError: (error) => setMessage({ ok: false, text: linkFailure(error) }),
+      onError: (error) => setMessage({ ok: false, text: linkProblem(error) }),
     })
   }
 

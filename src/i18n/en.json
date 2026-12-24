@@ -890,7 +890,9 @@
       "unlinkConfirm": "Unlink",
       "codeFirst": "Your account's email changed a short while ago. We'll send a code to {{email}}, the address it had before, to check it's you.",
       "tooSoon": "Your account's email changed a short while ago, so UPT can't be unlinked yet.",
-      "tooSoonUntil": "Your account's email changed a short while ago. You can unlink UPT from {{date}}."
+      "tooSoonUntil": "Your account's email changed a short while ago. You can unlink UPT from {{date}}.",
+      "linkCode": "To link your UPT account we first check that it's you: we'll send a code to {{email}}, your account's email.",
+      "signInAgain": "UPT's sign-in has to be done once more. Your code still works: enter it again."
     },
     "devices": {
       "title": "Sign out other devices",
@@ -2218,7 +2220,8 @@
       "grace": "Time's up. Your answers can't change any more. Only you can submit them: do it by {{time}}, or this attempt doesn't count.",
       "abandon": "Time's up. This attempt can't be submitted any more.",
       "offline": "Time ran out while you were offline. When you're back, we send the answers that weren't saved, but Campus Virtual may no longer take them.",
-      "asking": "The time to submit is over. We're asking Campus Virtual how this attempt ended."
+      "asking": "The time to submit is over. We're asking Campus Virtual how this attempt ended.",
+      "thenSubmit": "After that, you still have to submit the attempt yourself."
     },
     "result": {
       "pending": "Submitted. Your grade appears when your teacher releases it.",
