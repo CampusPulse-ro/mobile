@@ -12,11 +12,13 @@ import { Banner } from '@/components/Banner'
 import { Button, IconButton } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
 import { MenuButton, type MenuItem } from '@/components/Menu'
+import { isUnder } from '@/components/address'
 import { openLink } from '@/components/openLink'
 import { LoadingIndicator } from '@/components/Shape'
 import { useSnackbar, useSnackbarOffset } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, TopAppBar } from '@/components/TopAppBar'
+import { campusVirtualUrl } from '@/config'
 import { fileTypeOf } from '@/courses/model'
 import { useFileActions } from '@/files/actions'
 import { officeSource, STREAMED, viewerOf } from '@/files/kinds'
@@ -235,7 +237,8 @@ function FileView({ params }: { params: Partial<FileParams> }) {
       disabled: saving,
       onPress: () => void toggleSave(),
     })
-  if (params.cv && !entry && !local) {
+  // A link from elsewhere can bring any address along: only Campus Virtual's own is offered as it.
+  if (params.cv && isUnder(params.cv, campusVirtualUrl) && !entry && !local) {
     const cv = params.cv
     menu.push({ icon: 'openInNew', label: t('file.openOnCv'), onPress: () => openLink(cv) })
   }
