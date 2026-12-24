@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { Linking, StyleSheet, View } from 'react-native'
 
 import { extensionOf } from '@/activity/checks'
 import { moodleText } from '@/activity/html'
 import { DATE_WORDS, useKindLabel } from '@/activity/parts'
 import { useAssignmentText } from '@/activity/text'
+import { isContactAddress, isWebAddress } from '@/components/address'
 import { Icon } from '@/components/Icon'
 import { ListItem } from '@/components/List'
 import { openLink } from '@/components/openLink'
@@ -63,6 +64,8 @@ export function ItemRow({ item }: { item: Item }) {
   // A resource is its file: its type, size and icon.
   const file = item.modName === 'resource' && item.files.length === 1 ? item.files[0] : null
   const fileType = file ? fileTypeOf(file.name, file.mimeType) : null
+  // A link that isn't a web page (a file on the teacher's computer) opens the item's page.
+  const link = item.link && isWebAddress(item.link.url) ? item.link : null
   const date = item.dates.find((d) => Date.parse(d.at) > now) ?? item.dates[item.dates.length - 1]
   const supporting = !item.available
     ? item.restriction
@@ -75,8 +78,8 @@ export function ItemRow({ item }: { item: Item }) {
         ]
           .filter(Boolean)
           .join(', ')
-      : item.link
-        ? t('course.item.opensIn', { place: linkPlace(item.link) })
+      : link
+        ? t('course.item.opensIn', { place: linkPlace(link) })
         : date
           ? dateLine(date)
           : kind(item.modName)
@@ -87,8 +90,12 @@ export function ItemRow({ item }: { item: Item }) {
       openFile(file, item.cvUrl, courseId)
       return
     }
-    if (item.link) {
-      openLink(item.link.url)
+    if (link) {
+      openLink(link.url)
+      return
+    }
+    if (item.link && isContactAddress(item.link.url)) {
+      void Linking.openURL(item.link.url).catch(() => undefined)
       return
     }
     router.push({ pathname: '/activity/[cmid]', params: { cmid: String(item.cmid) } })
@@ -103,7 +110,7 @@ export function ItemRow({ item }: { item: Item }) {
     <Icon name="cloudDone" size={20} color={color.primary} />
   ) : item.done ? (
     <Icon name="checkCircle" size={20} color={color.primary} />
-  ) : item.link ? (
+  ) : link ? (
     <Icon name="openInNew" size={20} color={color.onSurfaceVariant} />
   ) : undefined
 
@@ -117,7 +124,7 @@ export function ItemRow({ item }: { item: Item }) {
       trailing={trailing}
       past={!item.available}
       onPress={item.available ? open : undefined}
-      accessibilityRole={item.link ? 'link' : 'button'}
+      accessibilityRole={link ? 'link' : 'button'}
       accessibilityLabel={[
         item.name,
         file || supporting === kind(item.modName) ? null : kind(item.modName),

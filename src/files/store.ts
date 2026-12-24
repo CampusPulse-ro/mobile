@@ -17,6 +17,8 @@ import { Directory, File, Paths } from 'expo-file-system'
 import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite'
 import { useSyncExternalStore } from 'react'
 
+import { isInside, isKeptId } from './ids'
+
 /** What the viewer needs to know about a file before reading it. */
 export interface FileRef {
   fileId: string
@@ -136,11 +138,29 @@ const scratchRoot = () => new Directory(Paths.cache, 'files-open')
 const rootOf = (where: Where) =>
   where === 'saved' ? savedRoot() : where === 'kept' ? keptRoot() : scratchRoot()
 
+/** A file's own folder. An id that isn't one never becomes a path. */
+function folderOf(root: Directory, fileId: string): Directory {
+  if (!isKeptId(fileId)) throw new Error('not a file id')
+  return new Directory(root, fileId)
+}
+
+/**
+ * A file the viewers may read without its id: one staged for a hand-in, or a zip on the phone that
+ * a file inside it is taken from. The address of the file screen says which.
+ */
+export const isOurFile = (uri: string): boolean =>
+  isInside(uri, [
+    keptRoot().uri,
+    savedRoot().uri,
+    scratchRoot().uri,
+    new Directory(Paths.document, 'staging').uri,
+  ])
+
 /** Deletes a file's folder wherever it is (kept, saved, scratch). */
 function deleteFolders(fileId: string) {
   for (const root of [keptRoot(), savedRoot(), scratchRoot()]) {
     try {
-      const dir = new Directory(root, fileId)
+      const dir = folderOf(root, fileId)
       if (dir.exists) dir.delete()
     } catch {
       // gone already
@@ -253,7 +273,7 @@ const tempRoot = () => new Directory(Paths.cache, 'files-tmp')
 export function tempFor(ref: FileRef): File {
   const dir = tempRoot()
   dir.create({ intermediates: true, idempotent: true })
-  return new File(dir, `${ref.fileId}-${Date.now()}`)
+  return new File(dir, `${safeName(ref.fileId)}-${Date.now()}`)
 }
 
 /**
@@ -267,8 +287,8 @@ export function place(
   where: Where,
   courseId: number | null = null,
 ): File {
+  const dir = folderOf(rootOf(where), ref.fileId)
   deleteFolders(ref.fileId)
-  const dir = new Directory(rootOf(where), ref.fileId)
   dir.create({ intermediates: true, idempotent: true })
   const target = new File(dir, safeName(ref.name))
   temp.moveSync(target)
@@ -309,7 +329,7 @@ function move(copy: KeptFile, to: 'kept' | 'saved', courseId: number | null) {
   const from = new File(copy.uri)
   // Its folder, taken before the move (a moved File points at its new place).
   const old = from.parentDirectory
-  const dir = new Directory(rootOf(to), copy.fileId)
+  const dir = folderOf(rootOf(to), copy.fileId)
   dir.create({ intermediates: true, idempotent: true })
   const target = new File(dir, safeName(copy.name))
   if (from.uri !== target.uri) {
@@ -376,7 +396,7 @@ export function dropScratchFile(file: File) {
 /** Deletes a file read with keeping off (its viewer closed). */
 export function dropScratch(fileId: string) {
   try {
-    const dir = new Directory(scratchRoot(), fileId)
+    const dir = folderOf(scratchRoot(), fileId)
     if (dir.exists) dir.delete()
   } catch {
     // already gone
