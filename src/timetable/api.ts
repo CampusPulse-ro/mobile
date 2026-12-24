@@ -16,6 +16,8 @@ import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { addDays, BLOCK_DAYS, blocksCovering } from '@/shared/timetable/dates'
 
+import { importedAt, toPickAgain } from './loaded'
+
 type Schemas = components['schemas']
 export type ActivityKind = Schemas['ActivityKind']
 export type CalendarName = Schemas['CalendarNameResponse']
@@ -27,6 +29,7 @@ export type Programme = Schemas['ProgrammeResponse']
 export type Semester = Schemas['SemesterResponse']
 export type StudentSettings = Schemas['StudentSettingsResponse']
 export type StudyGroup = Schemas['StudyGroupResponse']
+export type SubjectToPick = Schemas['SubjectToPick']
 
 const settingsQuery = queryOptions({
   queryKey: ['me', 'settings'],
@@ -143,6 +146,9 @@ export function useMyTimetable(from: string, to: string, { enabled = true } = {}
   return {
     /** Everything asked for is here (maybe from the stored copy). */
     data: complete ? { occurrences, notes } : undefined,
+    /** Subjects whose picked time an import took away: missing here until a new one is picked. */
+    pickTimeAgain: toPickAgain(loaded),
+    importedAt: (day: string) => importedAt(loaded, day),
     isPending: results.some((result) => result.isPending),
     isError: results.some((result) => result.isError),
     isFetching: results.some((result) => result.isFetching),

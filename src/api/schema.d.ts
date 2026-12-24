@@ -1956,6 +1956,8 @@ export interface components {
             courses: components["schemas"]["CampusVirtualAnnouncementCourse"][];
             /** Format: date-time */
             asOf: string;
+            /** @default false */
+            hasOlder: boolean;
         };
         CampusVirtualAssignment: {
             /** Format: int64 */
@@ -4101,6 +4103,8 @@ export interface components {
             noLongerOffered: boolean;
             /** @default false */
             fromAnotherSemester: boolean;
+            /** @default false */
+            pickTimeAgain: boolean;
         };
         StudyGroupResponse: {
             /** Format: uuid */
@@ -4114,6 +4118,12 @@ export interface components {
         };
         /** @enum {unknown} */
         SubjectChoice: "fixed" | "optional" | "pickSlot";
+        SubjectToPick: {
+            /** Format: uuid */
+            subjectId: string;
+            name: string;
+            shortName: null | string;
+        };
         SubmitForGradingRequest: {
             /** @default false */
             acceptStatement: boolean;
@@ -4148,6 +4158,9 @@ export interface components {
             chooseSubjects: boolean;
             /** Format: uuid */
             semesterId?: null | string;
+            /** Format: date-time */
+            importedAt?: null | string;
+            pickTimeAgain?: components["schemas"]["SubjectToPick"][];
         };
         TokenResponse: {
             accessToken: string;

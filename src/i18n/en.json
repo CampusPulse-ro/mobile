@@ -101,7 +101,8 @@
     "moreAnnouncements_few": "{{count}} more new",
     "moreAnnouncements_other": "{{count}} more new",
     "allAnnouncements": "All announcements",
-    "late": "Late"
+    "late": "Late",
+    "loadedOn": "Faculty timetable as loaded on {{date}}."
   },
   "timetable": {
     "title": "Timetable",
@@ -951,7 +952,8 @@
       "missingTimeTitle": "Pick a time",
       "missingTime": "Pick a time for: {{subjects}}.",
       "takeNone": "I take none",
-      "aboutAlone": "Turn on the optional subjects you take, and pick a time where there's a choice."
+      "aboutAlone": "Turn on the optional subjects you take, and pick a time where there's a choice.",
+      "timeMoved": "Your class time changed. Pick a new one."
     },
     "skip": "Skip",
     "done": "Done",
@@ -972,7 +974,9 @@
       "pickAhead": "Pick my group",
       "subjects": "Your optional subjects and lab times for this semester aren't chosen yet, so those classes are missing from your timetable.",
       "groupAhead": "Semester {{number}} starts on {{date}}, and its timetable doesn't have your group. Pick the one you'll be in.",
-      "subjectsAhead": "Semester {{number}} starts on {{date}}. Choose its optional subjects and lab times."
+      "subjectsAhead": "Semester {{number}} starts on {{date}}. Choose its optional subjects and lab times.",
+      "timeMoved": "{{subject}}: your class time changed. Pick a new one.",
+      "pickTime": "Pick a time"
     },
     "stepOf": "Step {{step}} of {{steps}}",
     "current": "Yours",

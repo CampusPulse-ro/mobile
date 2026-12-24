@@ -176,11 +176,15 @@ export default function SubjectsStep() {
   const renderSubject = (subject: ChoiceSubject) => {
     const pick = pickOf(subject)
     const picked = subject.offers.find((o) => o.id === pick.slot)
+    const saved = mine.data?.find((s) => s.subjectId === subject.id)
+    const moved = saved?.pickTimeAgain === true && !picked && pick.on
     const summary = picked
       ? [describeOffer(picked).title, picked.room].filter(Boolean).join(' · ')
-      : pick.on && subject.offers.length > 0
-        ? t('setup.subjects.pickTime')
-        : t('setup.subjects.notPicked')
+      : moved
+        ? t('setup.subjects.timeMoved')
+        : pick.on && subject.offers.length > 0
+          ? t('setup.subjects.pickTime')
+          : t('setup.subjects.notPicked')
     const toggle = () => setPick(subject, { ...pick, on: !pick.on })
     return (
       <View key={subject.id} style={styles.subject}>
@@ -194,7 +198,7 @@ export default function SubjectsStep() {
           >
             <View style={styles.subjectText}>
               <Text style={styles.subjectName}>{subject.name}</Text>
-              <Text style={styles.subjectSummary}>{summary}</Text>
+              <Text style={[styles.subjectSummary, moved && styles.moved]}>{summary}</Text>
             </View>
             <SwitchGraphic on={pick.on} />
           </Pressable>
@@ -202,7 +206,7 @@ export default function SubjectsStep() {
           <View style={styles.subjectHeader} accessible>
             <View style={styles.subjectText}>
               <Text style={styles.subjectName}>{subject.name}</Text>
-              <Text style={styles.subjectSummary}>{summary}</Text>
+              <Text style={[styles.subjectSummary, moved && styles.moved]}>{summary}</Text>
             </View>
           </View>
         )}
@@ -342,6 +346,7 @@ const styles = StyleSheet.create({
   offers: { gap: 2, padding: 4, paddingTop: 0 },
   subjectName: { ...type.bodyL, color: color.onSurface },
   subjectSummary: { ...type.bodyM, color: color.onSurfaceVariant },
+  moved: { color: color.error },
   footer: {
     backgroundColor: color.surfaceContainer,
     paddingHorizontal: space.lg,
