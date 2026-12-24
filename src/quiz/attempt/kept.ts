@@ -119,8 +119,15 @@ export interface RunningQuiz {
   overdue: AttemptInfo['overdue']
   /** With a grace period: until when the student can still hand it in, on this phone's clock. */
   submitBy: number | null
-  /** That time has begun: nothing can be answered any more, only handed in. */
-  toSubmit: boolean
+}
+
+/**
+ * What its time counts to now: the end of the answers, then, where only the student can hand it in
+ * after that (`toSubmit`), the end of the grace period.
+ */
+export function endOf({ endsAt, submitBy }: RunningQuiz, now: number) {
+  const toSubmit = submitBy !== null && endsAt !== null && (endsAt <= now || endsAt === submitBy)
+  return { at: toSubmit ? submitBy : endsAt, toSubmit }
 }
 
 const HOUR = 3_600_000

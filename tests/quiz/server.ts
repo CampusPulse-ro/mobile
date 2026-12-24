@@ -303,7 +303,7 @@ const quiz = (cmid = 1) => ({
   name: 'Lab test',
   attemptMode: 'inApp',
   attemptEnds: true,
-  rules: { graceSeconds: cv.grace / 1000 },
+  rules: { graceSeconds: cv.grace / 1000, overdue: cv.overdue },
   attempts: [
     { id: 6 + cmid, number: 1, state: cv.state, endsAt: iso(deadline()), handIn: isEnding() },
   ],

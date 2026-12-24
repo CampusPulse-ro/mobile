@@ -2204,9 +2204,10 @@
     "timeUp": {
       "ending": "Time's up. Submitting your answers…",
       "auto": "Time's up. Your answers were submitted.",
-      "grace": "Time's up. Your answers can't change any more, but you can still submit until the timer runs out.",
+      "grace": "Time's up. Your answers can't change any more. Only you can submit them: do it by {{time}}, or this attempt doesn't count.",
       "abandon": "Time's up. This attempt can't be submitted any more.",
-      "offline": "Time ran out while you were offline. When you're back, we send the answers that weren't saved, but Campus Virtual may no longer take them."
+      "offline": "Time ran out while you were offline. When you're back, we send the answers that weren't saved, but Campus Virtual may no longer take them.",
+      "asking": "The time to submit is over. We're asking Campus Virtual how this attempt ended."
     },
     "result": {
       "pending": "Submitted. Your grade appears when your teacher releases it.",
@@ -2284,6 +2285,7 @@
     },
     "closing": "The time is almost up: everything you've answered is submitted by itself.",
     "closingGrace": "Submit it now: the time for that is almost up.",
+    "closingSubmit": "The time is almost up. What you've answered is saved by itself; then you have to submit it.",
     "goesAtEnd": "Your last answers go in when the time is up.",
     "ended": {
       "abandoned": "Your attempt wasn't submitted in time",

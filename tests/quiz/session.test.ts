@@ -23,7 +23,7 @@ import {
   slowAnswers,
 } from './server'
 
-const { forgetAttempts, recallRunning, runningQuizzes } =
+const { endOf, forgetAttempts, recallRunning, runningQuizzes } =
   await import('../../src/quiz/attempt/kept')
 const { dropSessions, foundOver, openSession, resumeSession, sendKept, sessionOf } =
   await import('../../src/quiz/attempt/session')
@@ -1495,7 +1495,7 @@ describe('a phone with nothing left to send', () => {
     })
 
   test('hands in by itself after about 10 s, when nobody else did', async () => {
-    const session = await open({ limit: MINUTE, overdue: 'autoAbandon' })
+    const session = await open({ limit: MINUTE, overdue: 'autoSubmit' })
     await untilLeft(-9000)
     expect(cv.state).toBe('inProgress')
     await untilLeft(-OTHERS)
@@ -1615,12 +1615,12 @@ describe('a grace period', () => {
     const session = await open({ limit: 5 * MINUTE, overdue: 'gracePeriod', grace: 10 * MINUTE })
     const [before] = runningQuizzes()
     expect(before.overdue).toBe('gracePeriod')
-    expect(before.toSubmit).toBe(false)
+    expect(endOf(before, realNow())).toEqual({ at: before.endsAt, toSubmit: false })
     expect(before.submitBy! - before.endsAt!).toBe(10 * MINUTE)
     await untilLeft(-20_000)
     expect(session.state.timeUp).toBe('grace')
     const [after] = runningQuizzes()
-    expect(after.toSubmit).toBe(true)
+    expect(endOf(after, realNow())).toEqual({ at: before.submitBy, toSubmit: true })
     expect([after.endsAt, after.submitBy]).toEqual([before.submitBy, before.submitBy])
   })
 })
@@ -1762,16 +1762,17 @@ describe('ended while the student was elsewhere', () => {
     expect(endedAttempts()).toEqual([])
   })
 
-  test('its grace period ran out: told once, also when the server says it later', async () => {
+  test('its grace period ran out: told once Campus Virtual says so, not before', async () => {
     const session = await open({ limit: MINUTE, overdue: 'gracePeriod', grace: MINUTE })
     await pass(4 * MINUTE)
+    expect(session.state.timeUp).toBe('asking')
+    expect(runningQuizzes().length).toBe(1)
+    expect(endedAttempts()).toEqual([])
+    server.expire()
+    await pass(MINUTE + MOMENT)
     expect(session.state.timeUp).toBe('abandon')
     expect(endedAttempts().map((one) => one.state)).toEqual(['abandoned'])
-    forgetEnded(1)
-    server.expire()
-    void session.refresh()
-    await pass(MOMENT)
-    expect(endedAttempts()).toEqual([])
+    expect(runningQuizzes()).toEqual([])
   })
 
   test('nothing of it stays for the next student', async () => {
@@ -1780,5 +1781,238 @@ describe('ended while the student was elsewhere', () => {
     expect(endedAttempts().length).toBe(1)
     dropSessions()
     expect(endedAttempts()).toEqual([])
+  })
+})
+
+describe('what only Campus Virtual knows about a grace period', () => {
+  const inGrace = { limit: MINUTE, overdue: 'gracePeriod', grace: 5 * MINUTE } as const
+  const onLaptop = async () => {
+    void server.finishAttempt(1, 7, { confirm: true, timeUp: false, answers: [] })
+    await pass(MOMENT)
+  }
+
+  test('submitted on a laptop: it says that, not that the attempt is lost', async () => {
+    const session = await open(inGrace)
+    type(session, 1, 'one')
+    await untilLeft(-20_000)
+    await onLaptop()
+    await pass(6 * MINUTE)
+    expect(session.state.ended?.state).toBe('finished')
+    expect(endedAttempts().map((one) => [one.state, one.missing])).toEqual([['finished', []]])
+  })
+
+  test('the teacher gave more time in it: the student can go on submitting', async () => {
+    const session = await open(inGrace)
+    await untilLeft(-30_000)
+    cv.graceEndsAt! += 10 * MINUTE
+    await untilLeft(-7 * MINUTE)
+    expect(session.state.timeUp).toBe('grace')
+    expect(session.leftAt(0) > 7 * MINUTE).toBe(true)
+    expect(await submit(session)).toBe('done')
+    expect(cv.state).toBe('finished')
+  })
+
+  test('asked again as soon as the app or the connection is back', async () => {
+    const session = await open(inGrace)
+    await untilLeft(-20_000)
+    await online(false)
+    // Submitted on a laptop meanwhile.
+    cv.state = 'finished'
+    await pass(20 * MINUTE)
+    expect(session.state.timeUp).toBe('asking')
+    await online(true)
+    await pass(MOMENT)
+    expect(session.state.ended?.state).toBe('finished')
+  })
+
+  test('from the first moment it says that only the student can submit, who can at once', async () => {
+    const session = await open(inGrace)
+    type(session, 1, 'one')
+    const said: unknown[] = []
+    session.subscribe(() => said.push(session.state.timeUp))
+    await untilLeft(-300)
+    expect(session.state.timeUp).toBe('grace')
+    expect(session.leftAt(0) > 4 * MINUTE).toBe(true)
+    expect(await submit(session)).toBe('done')
+    expect(said.includes('ending')).toBe(false)
+    expect([cv.state, cv.questions[1].text]).toEqual(['finished', 'one'])
+  })
+
+  test('more time for the answers, given just before the end: they go on', async () => {
+    const session = await open(inGrace)
+    await untilLeft(2000)
+    cv.endsAt! += 10 * MINUTE
+    await untilLeft(10 * MINUTE - 5000)
+    expect(session.state.timeUp).toBeNull()
+    expect(cv.state).toBe('inProgress')
+  })
+})
+
+describe('how long others go first', () => {
+  const handedIn = async (overdue: 'autoSubmit' | 'autoAbandon') => {
+    const session = await open({ limit: MINUTE, overdue })
+    let after = 0
+    await untilLeft(0)
+    while (!session.state.ended && after < MINUTE) {
+      await pass(100)
+      after += 100
+    }
+    return after
+  }
+
+  test('a few seconds only where a late attempt does not count', async () => {
+    const after = await handedIn('autoAbandon')
+    expect(after >= 3000 && after < 4500).toBe(true)
+  })
+
+  test('ten and more where it is submitted by itself', async () => {
+    const after = await handedIn('autoSubmit')
+    expect(after >= 10_000 && after < 14_500).toBe(true)
+  })
+
+  test('the same after the app was closed', async () => {
+    for (const [overdue, least, most] of [
+      ['autoAbandon', 3000, 4600],
+      ['autoSubmit', 10_000, 14_600],
+    ] as const) {
+      const session = await open({ limit: 5 * MINUTE, overdue })
+      type(session, 1, 'one')
+      await pass(5000)
+      await untilLeft(6000)
+      const stop = await reopen()
+      await untilLeft(-least + 100)
+      expect(cv.state).toBe('inProgress')
+      await untilLeft(-most)
+      expect(cv.state).toBe('finished')
+      stop()
+      dropSessions()
+      await forgetAttempts()
+      await recallRunning()
+    }
+  })
+
+  test('back 56 seconds after it on a slow connection: straight to the hand-in', async () => {
+    const session = await open({ limit: MINUTE, overdue: 'autoAbandon', takes: 1500 })
+    type(session, 1, 'one')
+    await pass(15_000)
+    await untilLeft(12_000)
+    appState('background')
+    await frozen(12_000 + 56_000, { sleeping: true })
+    appState('active')
+    await pass(20_000)
+    expect(cv.state).toBe('finished')
+    expect(session.state.ended?.state).toBe('finished')
+  })
+})
+
+describe('done, but not read again', () => {
+  const essay = async () => {
+    const session = await open()
+    cv.questions[1].kind = 'essay'
+    void session.refresh()
+    await pass(MOMENT)
+    return session
+  }
+  const files = (session: AttemptSession) =>
+    session.state.questions.get(1)!.input!.essay!.files.map((file) => file.name)
+  const attach = async (session: AttemptSession, keep: string[], ...names: string[]) => {
+    const job = session.attach(1, keep, names.map((name) => ({ name })) as never).then(
+      () => null,
+      (error: Error) => error,
+    )
+    await pass(3000)
+    return job
+  }
+
+  test("an essay's photo shows up all the same", async () => {
+    const session = await essay()
+    unreadable.attach = 1
+    expect(await attach(session, [], 'one.jpg')).toBeNull()
+    expect(files(session)).toEqual(['one.jpg'])
+  })
+
+  test("while it can't be shown, another one doesn't take its place", async () => {
+    const session = await essay()
+    unreadable.attach = 1
+    loseRequests.read = 1
+    expect(await attach(session, [], 'one.jpg')).not.toBeNull()
+    expect(files(session)).toEqual([])
+    // Still not to be read: nothing goes that would replace it.
+    loseRequests.read = 1
+    expect(await attach(session, [], 'two.jpg')).not.toBeNull()
+    expect(cv.questions[1].files).toEqual(['one.jpg'])
+    expect(await attach(session, [], 'two.jpg')).toBeNull()
+    expect(cv.questions[1].files).toEqual(['one.jpg', 'two.jpg'])
+    expect(files(session)).toEqual(['one.jpg', 'two.jpg'])
+    // Seen now: taken away, it stays away.
+    expect(await attach(session, ['two.jpg'])).toBeNull()
+    expect(cv.questions[1].files).toEqual(['two.jpg'])
+  })
+
+  test('the same when the reply itself was lost', async () => {
+    const session = await essay()
+    loseAnswers.attach = 1
+    loseRequests.read = 1
+    expect(await attach(session, [], 'one.jpg')).not.toBeNull()
+    // Added again, as it was said to have failed.
+    expect(await attach(session, [], 'one.jpg', 'two.jpg')).toBeNull()
+    expect(cv.questions[1].files).toEqual(['one.jpg', 'two.jpg'])
+  })
+
+  test('a flag stays as it was set', async () => {
+    const session = await open()
+    unreadable.flag = 1
+    await Promise.all([session.flag(1, true), pass(MOMENT)])
+    expect(session.state.questions.get(1)!.flagged).toBe(true)
+  })
+})
+
+describe('after the app was closed', () => {
+  test("the hand-in's reply is lost: asked again, it says that all is in", async () => {
+    const session = await open({ limit: MINUTE })
+    await untilLeft(3000)
+    type(session, 1, 'last')
+    await pass(500)
+    dropSessions()
+    await untilLeft(-3000)
+    loseAnswers.finish = 1
+    const stop = await reopen()
+    await pass(10_000)
+    expect(cv.questions[1].text).toBe('last')
+    expect(endedAttempts().map((one) => [one.state, one.missing])).toEqual([['finished', []]])
+    expect(unsaved()).toEqual([])
+    stop()
+  })
+
+  test('closed once more before it could ask: the next start asks', async () => {
+    const session = await open({ limit: MINUTE })
+    await untilLeft(3000)
+    type(session, 1, 'last')
+    await pass(500)
+    dropSessions()
+    await untilLeft(-3000)
+    loseAnswers.finish = 1
+    ;(await reopen())()
+    await pass(500)
+    const stop = await reopen()
+    await pass(3000)
+    expect(endedAttempts().map((one) => [one.state, one.missing])).toEqual([['finished', []]])
+    expect(runningQuizzes()).toEqual([])
+    stop()
+  })
+
+  test('more time was given meanwhile: it is not ended early', async () => {
+    const session = await open({ limit: 2 * MINUTE })
+    type(session, 1, 'one')
+    await pass(5000)
+    dropSessions()
+    cv.endsAt! += 10 * MINUTE
+    await untilLeft(7500)
+    const stop = await reopen()
+    await untilLeft(100)
+    expect(cv.state).toBe('inProgress')
+    await untilLeft(-OTHERS)
+    expect(cv.state).toBe('finished')
+    stop()
   })
 })

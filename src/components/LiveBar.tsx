@@ -14,7 +14,7 @@ import {
 } from '@/activity/assign/handIns'
 import { useSaveJobs, type SaveJob } from '@/files/saveJobs'
 import { countdown, useLeftSpoken, useSeconds } from '@/quiz/attempt/clock'
-import { countsDown, useRunningQuizzes } from '@/quiz/attempt/kept'
+import { countsDown, endOf, useRunningQuizzes } from '@/quiz/attempt/kept'
 import { color, space, type } from '@/theme'
 
 import { Icon } from './Icon'
@@ -96,7 +96,8 @@ export function LiveBar() {
                 })
               : t(item.drafts ? 'assign.send.liveDraft' : 'assign.send.live', { name: item.name })
       : t('assign.send.liveSaving', { name: item.name, done: item.done, total: item.total })
-  const left = quiz?.endsAt != null && countsDown(quiz, now) ? Math.max(0, quiz.endsAt - now) : null
+  const end = quiz && endOf(quiz, now)
+  const left = end?.at != null && countsDown(quiz!, now) ? Math.max(0, end.at - now) : null
   // Beside the name, never cut off with it: how long it still runs.
   const quizState = !quiz
     ? null
@@ -105,7 +106,7 @@ export function LiveBar() {
       : left === 0
         ? t('quiz.running.timeUp')
         : quiz.timed
-          ? t(quiz.toSubmit ? 'quiz.running.toSubmit' : 'quiz.running.left', {
+          ? t(end?.toSubmit ? 'quiz.running.toSubmit' : 'quiz.running.left', {
               time: countdown(left),
             })
           : spoken(left)

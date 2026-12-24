@@ -2204,9 +2204,10 @@
     "timeUp": {
       "ending": "Timpul a expirat. Trimitem răspunsurile…",
       "auto": "Timpul a expirat. Răspunsurile au fost trimise.",
-      "grace": "Timpul a expirat. Răspunsurile nu se mai pot schimba, dar mai poți trimite până se termină cronometrul.",
+      "grace": "Timpul a expirat. Răspunsurile nu se mai pot schimba. Doar tu le poți trimite: fă-o până la {{time}}, altfel încercarea nu contează.",
       "abandon": "Timpul a expirat. Încercarea nu mai poate fi trimisă.",
-      "offline": "Timpul a expirat cât erai offline. Când revii, trimitem răspunsurile nesalvate, dar s-ar putea ca Campus Virtual să nu le mai primească."
+      "offline": "Timpul a expirat cât erai offline. Când revii, trimitem răspunsurile nesalvate, dar s-ar putea ca Campus Virtual să nu le mai primească.",
+      "asking": "Timpul pentru trimitere s-a terminat. Întrebăm Campus Virtual cum s-a încheiat încercarea."
     },
     "result": {
       "pending": "Trimis. Nota apare când o publică profesorul.",
@@ -2284,6 +2285,7 @@
     },
     "closing": "Timpul e aproape gata: tot ce ai răspuns se trimite singur.",
     "closingGrace": "Trimite-o acum: timpul pentru asta e aproape gata.",
+    "closingSubmit": "Timpul e aproape gata. Ce ai răspuns se salvează singur; apoi trebuie să trimiți încercarea.",
     "goesAtEnd": "Ultimele răspunsuri se trimit când se termină timpul.",
     "ended": {
       "abandoned": "Încercarea ta nu a fost trimisă la timp",

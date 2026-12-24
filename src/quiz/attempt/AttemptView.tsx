@@ -55,6 +55,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
   const insets = useSafeAreaInsets()
   const snackbar = useSnackbar()
   const online = useOnline()
+  const format = useDateTimeFormat()
   const state = useSyncExternalStore(session.subscribe, session.snapshot)
   const { attempt, page, nextPage, timeUp, ended, refused, uploading } = state
   const { quiz } = session
@@ -106,7 +107,15 @@ export function AttemptView({ session }: { session: AttemptSession }) {
   }
   useBack(back)
 
-  const closing = t(attempt.state === 'overdue' ? 'quiz.closingGrace' : 'quiz.closing')
+  /** Its time is up, and only the student can hand it in, as it is. */
+  const toSubmit = attempt.state === 'overdue' || timeUp === 'grace'
+  const closing = t(
+    attempt.state === 'overdue'
+      ? 'quiz.closingGrace'
+      : attempt.overdue === 'gracePeriod'
+        ? 'quiz.closingSubmit'
+        : 'quiz.closing',
+  )
   /**
    * What went wrong; or nothing did: it is the end that comes, and the answers go with it, or it was
    * done and only couldn't be read again.
@@ -222,7 +231,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
     setChecking(null)
   }
 
-  const noMore = timeUp === 'ending' || timeUp === 'abandon' || timeUp === 'offline'
+  const noMore = timeUp !== null && timeUp !== 'grace'
   const canNext = attempt.sequential ? online : canOpen(page + 1)
   const openHere = questions.some(
     (q) => q.input && !q.input.readOnly && !isAnswered(q, state.drafts.get(q.slot) ?? {}),
@@ -251,10 +260,16 @@ export function AttemptView({ session }: { session: AttemptSession }) {
           ) : null}
           {timeUp && timeUp !== 'auto' && !ended ? (
             <Banner
-              tone={timeUp === 'ending' ? 'info' : timeUp === 'grace' ? 'warning' : 'error'}
+              tone={
+                timeUp === 'ending' || timeUp === 'asking'
+                  ? 'info'
+                  : timeUp === 'grace'
+                    ? 'warning'
+                    : 'error'
+              }
               alert
             >
-              {t(`quiz.timeUp.${timeUp}`)}
+              {t(`quiz.timeUp.${timeUp}`, { time: format.time(session.submitBy ?? 0) })}
             </Banner>
           ) : null}
           {state.unsaved.length > 0 && !ended ? <UnsavedCard answers={state.unsaved} /> : null}
@@ -267,12 +282,11 @@ export function AttemptView({ session }: { session: AttemptSession }) {
             />
           ) : view === 'summary' ? (
             summary ? (
-              <Summary
-                summary={summary}
-                open={attempt.sequential || attempt.state === 'overdue' ? null : go}
-              />
+              <Summary summary={summary} open={attempt.sequential || toSubmit ? null : go} />
             ) : (
-              <Text style={[type.bodyL, styles.ink]}>{closing}</Text>
+              <Text style={[type.bodyL, styles.ink]}>
+                {timeUp === 'grace' ? t('quiz.submit.unknown') : closing}
+              </Text>
             )
           ) : (
             <>
@@ -380,7 +394,7 @@ export function AttemptView({ session }: { session: AttemptSession }) {
                   <View style={styles.busy}>
                     <LoadingIndicator size={28} contained={false} tint={color.primary} />
                   </View>
-                ) : last || attempt.state === 'overdue' ? (
+                ) : last || toSubmit ? (
                   <Button
                     label={t('quiz.finish')}
                     loading={busy === 'summary'}
@@ -579,7 +593,7 @@ function useLeft(session: AttemptSession, state: AttemptState) {
   const told = useSeconds(endsAt !== null)
   if (endsAt === null) return null
   const left = session.leftAt(told)
-  const timed = state.attempt.timed || state.attempt.state === 'overdue'
+  const timed = state.attempt.timed || state.timeUp === 'grace'
   return countsDown({ endsAt: left, timed }, 0) ? left : null
 }
 
@@ -628,10 +642,10 @@ function Status({
   const format = useDateTimeFormat()
   const spoken = useLeftSpoken()
   const left = useLeft(session, state)
-  const { startedAt, state: standing } = state.attempt
+  const { startedAt } = state.attempt
   // From its own start: the teacher can give one student more time than the quiz's limit.
   const span =
-    standing === 'overdue'
+    state.timeUp === 'grace'
       ? (session.quiz.rules.graceSeconds ?? 0) * 1000
       : session.endsAt !== null && startedAt
         ? session.endsAt - Date.parse(startedAt)

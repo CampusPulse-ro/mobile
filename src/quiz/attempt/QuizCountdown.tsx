@@ -6,7 +6,7 @@ import { device } from '@/device'
 import { useDateTimeFormat } from '@/i18n/format'
 
 import { EndedDialog } from './EndedDialog'
-import { countsDown, useRunningQuizzes, type RunningQuiz } from './kept'
+import { countsDown, endOf, useRunningQuizzes, type RunningQuiz } from './kept'
 import { sendKept } from './session'
 
 const ID = 'quiz'
@@ -35,7 +35,7 @@ export function QuizCountdown() {
           id: ID,
           title: first.name,
           // With a grace period it counts down to its end: until then the student can submit it.
-          text: first.toSubmit
+          text: endOf(first, now).toSubmit
             ? t('quiz.running.notificationSubmit')
             : first.submitBy !== null
               ? t('quiz.running.notificationGrace', { time: format.time(first.endsAt!) })

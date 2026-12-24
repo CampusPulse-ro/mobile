@@ -85,7 +85,6 @@ test('a quiz that is still running is named, though nothing of it waits', () => 
     waiting: 0,
     overdue: 'autoSubmit' as const,
     submitBy: null,
-    toSubmit: false,
   }
   setRunning({ ...quiz, endsAt: null, timed: false })
   expect(unsentWork().quizzes).toEqual(['Lab test 2'])
