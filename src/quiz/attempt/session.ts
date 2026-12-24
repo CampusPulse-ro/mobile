@@ -191,6 +191,7 @@ export class AttemptSession {
   private hurry: (() => void) | null = null
   /** Its screen is there: what happens to it is said on it. */
   private onScreen = false
+  private isTold = false
   /** How many answers were replaced by newer ones from elsewhere. */
   private replaced = 0
   private saveTimer: ReturnType<typeof setTimeout> | undefined
@@ -445,6 +446,7 @@ export class AttemptSession {
       // The grace period ran out too.
       this.set({ timeUp: 'abandon' })
       this.tellRunning()
+      this.tellOver('abandoned')
       return
     }
     this.ending = true
@@ -620,6 +622,7 @@ export class AttemptSession {
     if (info.state === 'overdue') {
       this.giveUp([...waiting])
       this.set({ timeUp: this.leftToHandIn > 0 ? 'grace' : 'abandon' })
+      if (this.state.timeUp === 'abandon') this.tellOver('abandoned')
     } else if (info.state === 'inProgress' && left > 0 && !this.ending && this.state.timeUp)
       this.set({ timeUp: null })
     this.watchClock()
@@ -806,13 +809,15 @@ export class AttemptSession {
     })
     void this.keepNow()
     notRunning(this.cmid)
+    this.tellOver(finished.state === 'abandoned' ? 'abandoned' : 'finished')
+  }
+
+  /** Once, wherever the student is; its own screen says it by itself. */
+  private tellOver(state: 'finished' | 'abandoned') {
+    if (this.isTold || this.disposed) return
+    this.isTold = true
     if (!this.onScreen)
-      tellEnded({
-        cmid: this.cmid,
-        name: this.quiz.name,
-        state: finished.state === 'abandoned' ? 'abandoned' : 'finished',
-        missing: this.state.unsaved,
-      })
+      tellEnded({ cmid: this.cmid, name: this.quiz.name, state, missing: this.state.unsaved })
   }
 
   // --- saving ---

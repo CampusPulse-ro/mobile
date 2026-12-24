@@ -1762,6 +1762,18 @@ describe('ended while the student was elsewhere', () => {
     expect(endedAttempts()).toEqual([])
   })
 
+  test('its grace period ran out: told once, also when the server says it later', async () => {
+    const session = await open({ limit: MINUTE, overdue: 'gracePeriod', grace: MINUTE })
+    await pass(4 * MINUTE)
+    expect(session.state.timeUp).toBe('abandon')
+    expect(endedAttempts().map((one) => one.state)).toEqual(['abandoned'])
+    forgetEnded(1)
+    server.expire()
+    void session.refresh()
+    await pass(MOMENT)
+    expect(endedAttempts()).toEqual([])
+  })
+
   test('nothing of it stays for the next student', async () => {
     await open({ limit: MINUTE })
     await untilLeft(-OTHERS)
