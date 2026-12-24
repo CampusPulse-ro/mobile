@@ -270,6 +270,9 @@ export function AttemptView({ session }: { session: AttemptSession }) {
               alert
             >
               {t(`quiz.timeUp.${timeUp}`, { time: format.time(session.submitBy ?? 0) })}
+              {timeUp === 'offline' && attempt.overdue === 'gracePeriod'
+                ? ` ${t('quiz.timeUp.thenSubmit')}`
+                : null}
             </Banner>
           ) : null}
           {state.unsaved.length > 0 && !ended ? <UnsavedCard answers={state.unsaved} /> : null}

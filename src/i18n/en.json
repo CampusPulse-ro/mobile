@@ -2220,7 +2220,8 @@
       "grace": "Time's up. Your answers can't change any more. Only you can submit them: do it by {{time}}, or this attempt doesn't count.",
       "abandon": "Time's up. This attempt can't be submitted any more.",
       "offline": "Time ran out while you were offline. When you're back, we send the answers that weren't saved, but Campus Virtual may no longer take them.",
-      "asking": "The time to submit is over. We're asking Campus Virtual how this attempt ended."
+      "asking": "The time to submit is over. We're asking Campus Virtual how this attempt ended.",
+      "thenSubmit": "After that, you still have to submit the attempt yourself."
     },
     "result": {
       "pending": "Submitted. Your grade appears when your teacher releases it.",

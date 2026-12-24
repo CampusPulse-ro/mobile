@@ -2220,7 +2220,8 @@
       "grace": "Timpul a expirat. Răspunsurile nu se mai pot schimba. Doar tu le poți trimite: fă-o până la {{time}}, altfel încercarea nu contează.",
       "abandon": "Timpul a expirat. Încercarea nu mai poate fi trimisă.",
       "offline": "Timpul a expirat cât erai offline. Când revii, trimitem răspunsurile nesalvate, dar s-ar putea ca Campus Virtual să nu le mai primească.",
-      "asking": "Timpul pentru trimitere s-a terminat. Întrebăm Campus Virtual cum s-a încheiat încercarea."
+      "asking": "Timpul pentru trimitere s-a terminat. Întrebăm Campus Virtual cum s-a încheiat încercarea.",
+      "thenSubmit": "După aceea, încercarea trebuie trimisă tot de tine."
     },
     "result": {
       "pending": "Trimis. Nota apare când o publică profesorul.",
