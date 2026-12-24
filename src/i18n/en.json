@@ -91,7 +91,8 @@
       "allOver_one": "Your one class is over",
       "allOver_few": "All {{count}} classes are over",
       "allOver_other": "All {{count}} classes are over",
-      "opensClass": "Opens the class"
+      "opensClass": "Opens the class",
+      "sameTime": "At the same time:"
     },
     "otherDay_one": "One class, at {{time}}{{place}}.",
     "otherDay_few": "{{count}} classes, the first at {{time}}{{place}}.",
@@ -102,6 +103,8 @@
     "moreAnnouncements_other": "{{count}} more new",
     "allAnnouncements": "All announcements",
     "late": "Late",
+    "outsideNoClasses": "No classes. CampusPulse doesn't have your exam dates.",
+    "noExamDates": "CampusPulse doesn't have your exam dates.",
     "loadedOn": "Faculty timetable as loaded on {{date}}."
   },
   "timetable": {

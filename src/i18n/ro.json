@@ -91,7 +91,8 @@
       "allOver_one": "Singura ta oră s-a terminat",
       "allOver_few": "Toate cele {{count}} ore s-au terminat",
       "allOver_other": "Toate cele {{count}} de ore s-au terminat",
-      "opensClass": "Deschide ora"
+      "opensClass": "Deschide ora",
+      "sameTime": "În același timp:"
     },
     "otherDay_one": "O oră, la {{time}}{{place}}.",
     "otherDay_few": "{{count}} ore, prima la {{time}}{{place}}.",
@@ -102,6 +103,8 @@
     "moreAnnouncements_other": "Încă {{count}} noi",
     "allAnnouncements": "Toate anunțurile",
     "late": "Întârziate",
+    "outsideNoClasses": "Fără ore. CampusPulse nu are datele examenelor tale.",
+    "noExamDates": "CampusPulse nu are datele examenelor tale.",
     "loadedOn": "Orarul facultății, încărcat pe {{date}}."
   },
   "timetable": {

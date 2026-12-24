@@ -1,4 +1,4 @@
-// Copied from the web repo's src/timetable/model.ts at 597b964 by `bun run shared:sync`. Do not edit here:
+// Copied from the web repo's src/timetable/model.ts at 1812eae by `bun run shared:sync`. Do not edit here:
 // change it on the web, then sync (docs/design-system.md).
 /**
  * What the timetable screens know about classes: each class with its minutes, where it stands
@@ -46,6 +46,9 @@ export function classesOn(classes: Cls[], date: string): Cls[] {
 }
 
 /** A subject's short name, or its name when the timetable gives none. */
+/** UPT writes "Online" where a room would be. */
+export const isOnline = (room: string) => /^on-?line\b/i.test(room.trim())
+
 export const shortOf = (o: Pick<Occurrence, 'shortName' | 'subject'>) => o.shortName ?? o.subject
 
 /** Course, or an "activity" (lab, seminar, project): the two treatments a calendar cell has. */
@@ -117,6 +120,12 @@ export function semesterSpan(semester: Semester): { from: string; to: string } |
   return first && last ? { from: first.startsOn, to: addDays(last.startsOn, 6) } : null
 }
 
+/** Before the semester's first week or after its last: exams, or a holiday. The calendar doesn't say which. */
+export function isOutside(semester: Semester | null | undefined, date: string): boolean {
+  const span = semester ? semesterSpan(semester) : null
+  return span !== null && (date < span.from || date > span.to)
+}
+
 /* ── The day's state: what Today's card says ────────────────────────────────────────────── */
 
 /** Within this many minutes, the next class is "starting soon". */
@@ -129,12 +138,12 @@ export interface HolidayOnTheWay {
 }
 
 export type DayState =
-  /** In a class. */
+  /** In a class. `next`: the day's next other class, or one that is on at the same time. */
   | { kind: 'now'; cls: Cls; left: number; progress: number; next: Cls | null; after: Cls | null }
-  /** The next class starts within 15 minutes. */
-  | { kind: 'soon'; cls: Cls; until: number; first: boolean }
+  /** The next class starts within 15 minutes; `then`: the one after it, or at the same time. */
+  | { kind: 'soon'; cls: Cls; until: number; first: boolean; then: Cls | null }
   /** Before the day's first class, more than 15 minutes out. */
-  | { kind: 'later'; cls: Cls; until: number }
+  | { kind: 'later'; cls: Cls; until: number; then: Cls | null }
   /** Between two classes, more than 15 minutes free. */
   | { kind: 'break'; cls: Cls; until: number; since: number }
   /** The day's classes are over. */
@@ -142,7 +151,8 @@ export type DayState =
   /** No classes today. */
   | {
       kind: 'off'
-      why: 'weekend' | 'holiday' | 'break' | 'none'
+      /** `outside`: not in the semester's weeks (`isOutside`). */
+      why: 'weekend' | 'holiday' | 'break' | 'outside' | 'none'
       dayOff: DayOff | null
       next: Cls | null
       holidays: HolidayOnTheWay[]
@@ -171,9 +181,11 @@ export function dayStateOf(
 ): DayState {
   const today = classesOn(classes, now.date)
   const t = now.minutes
+  // Classes can overlap: what comes with `cls` is any other one of the day that isn't over.
+  const other = (cls: Cls) => today.find((c) => c.key !== cls.key && c.end > t) ?? null
   const current = today.find((c) => c.start <= t && t < c.end)
   if (current) {
-    const next = today.find((c) => c.start >= current.end) ?? null
+    const next = other(current)
     return {
       kind: 'now',
       cls: current,
@@ -187,9 +199,11 @@ export function dayStateOf(
   if (upcoming) {
     const before = today.filter((c) => c.end <= t)
     const until = upcoming.start - t
-    if (until <= SOON) return { kind: 'soon', cls: upcoming, until, first: before.length === 0 }
-    if (before.length === 0) return { kind: 'later', cls: upcoming, until }
-    return { kind: 'break', cls: upcoming, until, since: before[before.length - 1].end }
+    const then = other(upcoming)
+    if (until <= SOON)
+      return { kind: 'soon', cls: upcoming, until, first: before.length === 0, then }
+    if (before.length === 0) return { kind: 'later', cls: upcoming, until, then }
+    return { kind: 'break', cls: upcoming, until, since: Math.max(...before.map((c) => c.end)) }
   }
   const next = nextClassFrom(classes, addDays(now.date, 1), 0)
   const holidays = next ? holidaysBetween(semester, now.date, next.date) : []
@@ -197,7 +211,13 @@ export function dayStateOf(
   const dayOff = dayOffOf(semester, now.date)
   return {
     kind: 'off',
-    why: dayOff ? dayOff.kind : isWeekend(now.date) ? 'weekend' : 'none',
+    why: dayOff
+      ? dayOff.kind
+      : isOutside(semester, now.date)
+        ? 'outside'
+        : isWeekend(now.date)
+          ? 'weekend'
+          : 'none',
     dayOff,
     next,
     holidays,
