@@ -1,6 +1,6 @@
 import { Slider } from '@expo/ui/community/slider'
 import DateTimePicker from '@expo/ui/community/datetime-picker'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Keyboard, Pressable, StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -92,15 +92,21 @@ export function ListField({
   label,
   disabled = false,
   onChange,
+  opener,
 }: {
   items: ChoiceItem[]
   value: string | undefined
   label: string
   disabled?: boolean
   onChange: (value: string | undefined) => void
+  /** Told how to open the list from elsewhere (a blank tapped in the text). */
+  opener?: (open: () => void) => void
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!disabled) opener?.(() => setOpen(true))
+  }, [opener, disabled])
   const picked = items.find((item) => item.value === value)
   return (
     <>

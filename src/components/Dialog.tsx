@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -15,10 +16,15 @@ import { color, radius, type } from '@/theme'
 import { Icon, type IconName } from './Icon'
 import { ShapeBadge } from './Shape'
 
+/** How long a new question's buttons don't react. */
+const STEADY = 500
+
 /**
  * An M3 basic dialog in its own window (TalkBack stays inside; system Back is Cancel): the scrim
  * at 40 %, the dialog scaling 0.9 → 1 while it fades in (`spatialDefault` / `effectsDefault`).
- * For the confirmations that name what changes (L2, L3). `actions` are buttons, Cancel first.
+ * For the confirmations that name what changes (L2, L3). `actions` are buttons, Cancel first; they
+ * don't react while it closes, nor for a moment after its question (`title`) changed: a double tap
+ * on "Continue" is no answer to the "Submit now?" that takes its place.
  */
 export function Dialog({
   open,
@@ -39,6 +45,10 @@ export function Dialog({
   busy?: boolean
 }) {
   const reduced = useReducedMotion()
+  const asked = useRef({ title, at: -Infinity })
+  useLayoutEffect(() => {
+    if (asked.current.title !== title) asked.current = { title, at: performance.now() }
+  }, [title])
   const [mounted, setMounted] = useState(open)
   if (open && !mounted) setMounted(true)
   const t = useSharedValue(0)
@@ -54,6 +64,9 @@ export function Dialog({
       )
   }, [open, mounted, reduced, t])
   const scrim = useAnimatedStyle(() => ({ opacity: Math.min(1, t.get()) * 0.4 }))
+  // A field in it stays above the keyboard: the dialog centres in what is left of the screen.
+  const keyboard = useReanimatedKeyboardAnimation()
+  const room = useAnimatedStyle(() => ({ paddingBottom: 24 - keyboard.height.get() }))
   const card = useAnimatedStyle(() => ({
     opacity: Math.min(1, t.get() * 1.4),
     transform: [{ scale: reduced ? 1 : 0.9 + 0.1 * t.get() }],
@@ -70,7 +83,7 @@ export function Dialog({
         if (!busy) onClose()
       }}
     >
-      <View style={styles.center}>
+      <Animated.View style={[styles.center, room]}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrim]}>
           <Pressable
             style={StyleSheet.absoluteFill}
@@ -99,9 +112,16 @@ export function Dialog({
           ) : (
             children
           )}
-          <View style={styles.actions}>{actions}</View>
+          <View
+            style={styles.actions}
+            onStartShouldSetResponderCapture={() =>
+              !open || performance.now() - asked.current.at < STEADY
+            }
+          >
+            {actions}
+          </View>
         </Animated.View>
-      </View>
+      </Animated.View>
     </Modal>
   )
 }

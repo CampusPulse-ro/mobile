@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 
 import { hasPicture, moodleText } from '@/activity/html'
@@ -15,6 +16,11 @@ export interface ChoiceItem {
   html?: string
   /** "Other": choosing it opens a text of its own. */
   other?: boolean
+  /** Its number or letter, as the teacher set it ("a."). */
+  prefix?: string
+  /** A checked quiz question: whether it is right, and what the teacher says about it. */
+  correct?: boolean | null
+  feedbackHtml?: string | null
 }
 
 export const nameOf = (item: ChoiceItem) => item.label ?? moodleText(item.html ?? '')
@@ -51,6 +57,7 @@ export function ChoiceRows({
   onChoose: (values: string[]) => void
   other?: { value: string; label: (option: string) => string; onChange: (text: string) => void }
 }) {
+  const { t } = useTranslation()
   return (
     <View
       style={styles.rows}
@@ -65,7 +72,16 @@ export function ChoiceRows({
             <Pressable
               accessibilityRole={several ? 'checkbox' : 'radio'}
               accessibilityState={{ checked: on, disabled }}
-              accessibilityLabel={text}
+              accessibilityLabel={[
+                item.prefix,
+                text,
+                item.correct == null
+                  ? null
+                  : t(item.correct ? 'quiz.state.correct' : 'quiz.state.incorrect'),
+                item.feedbackHtml ? moodleText(item.feedbackHtml) : null,
+              ]
+                .filter(Boolean)
+                .join(' ')}
               disabled={disabled}
               onPress={() => {
                 haptic('selection')
@@ -86,11 +102,28 @@ export function ChoiceRows({
                 color={on ? color.primary : color.onSurfaceVariant}
               />
               <View style={styles.flex}>
-                {item.html && hasPicture(item.html) ? (
-                  <HtmlContent html={item.html} lines={null} courseId={courseId} />
-                ) : (
-                  <Text style={[type.bodyL, styles.ink]}>{text}</Text>
+                <View style={styles.line}>
+                  {item.prefix ? (
+                    <Text style={[type.bodyL, styles.muted]}>{item.prefix}</Text>
+                  ) : null}
+                  <View style={styles.flex}>
+                    {item.html && hasPicture(item.html) ? (
+                      <HtmlContent html={item.html} lines={null} courseId={courseId} />
+                    ) : (
+                      <Text style={[type.bodyL, styles.ink]}>{text}</Text>
+                    )}
+                  </View>
+                </View>
+                {item.correct == null ? null : (
+                  <Text
+                    style={[type.labelM, { color: item.correct ? color.success : color.error }]}
+                  >
+                    {t(item.correct ? 'quiz.state.correct' : 'quiz.state.incorrect')}
+                  </Text>
                 )}
+                {item.feedbackHtml ? (
+                  <Text style={[type.bodyM, styles.muted]}>{moodleText(item.feedbackHtml)}</Text>
+                ) : null}
               </View>
             </Pressable>
             {item.other && on && other ? (
@@ -203,6 +236,8 @@ const styles = StyleSheet.create({
   },
   pillOn: { borderColor: 'transparent', backgroundColor: color.secondaryContainer },
   apart: { marginLeft: space.sm },
+  line: { flexDirection: 'row', gap: space.sm },
   flex: { flex: 1 },
   ink: { color: color.onSurface },
+  muted: { color: color.onSurfaceVariant },
 })

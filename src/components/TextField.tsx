@@ -4,6 +4,7 @@ import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
 import { alpha } from '@/design/mix'
 import { color, radius, type } from '@/theme'
 
+import { useSecure } from './secure'
 import { Text } from './Text'
 
 /**
@@ -22,6 +23,8 @@ export const TextField = forwardRef<
     /** Inside a dialog or a sheet (already a container): the box takes the next tone up. */
     raised?: boolean
     multiline?: boolean
+    /** Code. */
+    monospaced?: boolean
   }
 >(function TextField(
   {
@@ -31,6 +34,7 @@ export const TextField = forwardRef<
     error,
     raised = false,
     multiline = false,
+    monospaced = false,
     editable = true,
     onFocus,
     onBlur,
@@ -39,6 +43,7 @@ export const TextField = forwardRef<
   ref,
 ) {
   const [focused, setFocused] = useState(false)
+  const secure = useSecure()
   const edge = error ? color.error : focused ? color.primary : 'transparent'
   return (
     <View style={styles.wrap}>
@@ -53,6 +58,7 @@ export const TextField = forwardRef<
         accessibilityHint={error ?? hint}
         editable={editable}
         multiline={multiline}
+        contextMenuHidden={secure}
         placeholderTextColor={color.onSurfaceVariant}
         selectionColor={alpha(color.primary, 0.4)}
         cursorColor={color.primary}
@@ -77,6 +83,7 @@ export const TextField = forwardRef<
             color: editable ? color.onSurface : alpha(color.onSurface, 0.38),
           },
           multiline && styles.multiline,
+          monospaced && styles.code,
         ]}
         {...rest}
       />
@@ -101,6 +108,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 2,
   },
+  code: { fontFamily: 'RobotoMono-Regular', fontSize: 14, lineHeight: 20 },
   multiline: { minHeight: 120, textAlignVertical: 'top' },
   hint: { color: color.onSurfaceVariant, paddingHorizontal: 4 },
   error: { color: color.error, paddingHorizontal: 4 },
