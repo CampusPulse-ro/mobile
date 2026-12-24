@@ -248,7 +248,9 @@ export function DeadlineSheet({ editing, onClose }: { editing: Editing; onClose:
             multiline
             raised
           />
-          <Text style={[type.bodyS, styles.muted]}>{t('deadlines.form.private')}</Text>
+          <Text style={[type.bodyS, styles.muted]}>
+            {t('deadlines.form.noNotification')} {t('deadlines.form.private')}
+          </Text>
           {problem ? (
             <Banner tone="error" alert>
               {problem}

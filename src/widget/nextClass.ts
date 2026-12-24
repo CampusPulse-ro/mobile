@@ -5,14 +5,17 @@
 import { readStoredUnder } from '@/api/cacheStore'
 import type { Occurrence } from '@/timetable/api'
 import { campusClock, campusToday } from '@/timetable/dates'
-import { daysFrom, minutesOf } from '@/shared/timetable/dates'
+import { addDays, BLOCK_DAYS, daysFrom, minutesOf } from '@/shared/timetable/dates'
 import { toClasses, type Cls } from '@/shared/timetable/model'
 
+/** `readAt`: when the timetable it comes from was read (ms), once that is more than a day ago. */
 export type NextClass =
-  | { kind: 'now'; c: Cls }
-  | { kind: 'next'; c: Cls; days: number }
-  | { kind: 'none' }
+  | { kind: 'now'; c: Cls; readAt?: number }
+  | { kind: 'next'; c: Cls; days: number; readAt?: number }
+  | { kind: 'none'; readAt?: number }
   | { kind: 'noData' }
+
+const DAY = 24 * 60 * 60_000
 
 export async function nextClass(at: Date = new Date()): Promise<NextClass> {
   const rows = await readStoredUnder(['me', 'timetable'])
@@ -32,10 +35,27 @@ export async function nextClass(at: Date = new Date()): Promise<NextClass> {
   const today = campusToday(at)
   const minutes = minutesOf(campusClock(at))
   const classes = toClasses(occurrences)
+  /** Up to `date` nothing else is on, by copies that may be this old. */
+  const age = (date?: string) => {
+    const used = rows.filter(({ queryKey }) => {
+      const from = String(queryKey[2])
+      return addDays(from, BLOCK_DAYS) > today && (date === undefined || from <= date)
+    })
+    const readAt = Math.min(...used.map((row) => row.dataUpdatedAt))
+    return at.getTime() - readAt > DAY && Number.isFinite(readAt) ? { readAt } : null
+  }
   const now = classes.find((c) => c.date === today && c.start <= minutes && minutes < c.end)
-  if (now) return { kind: 'now', c: now }
+  if (now) return { kind: 'now', c: now, ...age(today) }
   const next = classes.find((c) => c.date > today || (c.date === today && c.start > minutes))
-  return next ? { kind: 'next', c: next, days: daysFrom(today, next.date) } : { kind: 'none' }
+  return next
+    ? { kind: 'next', c: next, days: daysFrom(today, next.date), ...age(next.date) }
+    : { kind: 'none', ...age() }
+}
+
+/** How the day a copy was read is written: a week ago has today's weekday, so it takes its date. */
+export function readDay(readAt: number, now: number): Intl.DateTimeFormatOptions {
+  const days = daysFrom(campusToday(new Date(readAt)), campusToday(new Date(now)))
+  return days < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long' }
 }
 
 /** How long what the widget says stays true (ms): until the class starts or ends, or the day does. */

@@ -1,14 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { shortCodeOf } from '@/activity/course'
 import { LoadFailed } from '@/components/LoadFailed'
 import { Banner } from '@/components/Banner'
-import { IconButton } from '@/components/Button'
+import { Button, IconButton } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { EmptyState } from '@/components/EmptyState'
 import { List, SectionTitle } from '@/components/List'
@@ -24,8 +24,9 @@ import {
   type Announcement,
 } from '@/forums/api'
 import { Rows } from '@/forums/ForumView'
+import { hasOlder } from '@/forums/older'
 import { daysFrom } from '@/shared/timetable/dates'
-import { color, space } from '@/theme'
+import { color, space, type } from '@/theme'
 import { useNow } from '@/timetable/classes'
 import { campusToday } from '@/timetable/dates'
 
@@ -122,6 +123,22 @@ export default function AnnouncementsScreen() {
             </View>
           )
         })}
+        {!hasOlder(feed.data) ? null : course === null ? (
+          <Text style={[type.bodyM, styles.older]}>{t('news.older')}</Text>
+        ) : (
+          <Button
+            variant="text"
+            icon="history"
+            label={t('news.showOlder')}
+            onPress={() =>
+              router.push({
+                pathname: '/activity/[cmid]',
+                params: { cmid: String(items[0].forumCmid) },
+              })
+            }
+            style={styles.olderButton}
+          />
+        )}
       </>
     )
 
@@ -202,4 +219,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.surface },
   content: { paddingHorizontal: space.lg },
   chips: { gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm },
+  older: { color: color.onSurfaceVariant, marginTop: space.lg },
+  olderButton: { alignSelf: 'flex-start', marginTop: space.md },
 })

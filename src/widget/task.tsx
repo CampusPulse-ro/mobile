@@ -2,9 +2,10 @@ import type { WidgetTaskHandlerProps } from 'react-native-android-widget'
 
 import { device } from '@/device'
 import i18n, { loadSavedLanguage } from '@/i18n'
+import { formatDateTime } from '@/i18n/format'
 
 import { COMPACT_HEIGHT, NextClassWidget, type WidgetText } from './NextClassWidget'
-import { msToNextChange, nextClass } from './nextClass'
+import { msToNextChange, nextClass, readDay } from './nextClass'
 
 async function widgetText(): Promise<WidgetText> {
   await loadSavedLanguage().catch(() => undefined)
@@ -39,6 +40,8 @@ async function widgetText(): Promise<WidgetText> {
     noDataBody: t('widget.noDataBody'),
     kind: (kinds) => kinds.map((k) => kindName(k)).join(' / '),
     noRoom: t('widget.noRoom'),
+    asOf: (readAt) =>
+      t('widget.asOf', { day: formatDateTime(readAt, readDay(readAt, Date.now())) }),
   }
 }
 

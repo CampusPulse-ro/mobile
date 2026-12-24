@@ -24,6 +24,8 @@ export interface WidgetText {
   noDataBody: string
   kind: (kinds: string[]) => string
   noRoom: string
+  /** How old the copy is: "as of Monday". */
+  asOf: (readAt: number) => string
 }
 
 /**
@@ -51,7 +53,9 @@ export function NextClassWidget({
     flexDirection: 'column' as const,
     justifyContent: 'center' as const,
   }
+  const asOf = 'readAt' in state && state.readAt ? text.asOf(state.readAt) : null
   if (state.kind === 'none' || state.kind === 'noData') {
+    const body = state.kind === 'none' ? text.noneBody : text.noDataBody
     return (
       <FlexWidget style={shell} clickAction="OPEN_APP">
         <TextWidget
@@ -59,7 +63,7 @@ export function NextClassWidget({
           style={{ fontSize: 16, fontFamily: 'RobotoFlex-Medium', color: hex(color.onSurface) }}
         />
         <TextWidget
-          text={state.kind === 'none' ? text.noneBody : text.noDataBody}
+          text={asOf ? `${body} · ${asOf}` : body}
           style={{
             fontSize: 13,
             fontFamily: 'RobotoFlex-Regular',
@@ -108,14 +112,15 @@ export function NextClassWidget({
         maxLines={1}
       />
       <TextWidget
-        text={`${shortOf(c.o)} · ${c.o.subject}`}
+        // Without the last line, an old copy's age takes the place of the subject's long name.
+        text={`${shortOf(c.o)} · ${compact && asOf ? asOf : c.o.subject}`}
         style={{ fontSize: 15, fontFamily: 'RobotoFlex-Medium', color: hex(color.onSurface) }}
         maxLines={1}
         truncate="END"
       />
       {compact ? null : (
         <TextWidget
-          text={`${text.kind(c.o.kinds)}, ${timeRange(c)}`}
+          text={asOf ? `${timeRange(c)} · ${asOf}` : `${text.kind(c.o.kinds)}, ${timeRange(c)}`}
           style={{
             fontSize: 13,
             fontFamily: 'RobotoFlex-Regular',

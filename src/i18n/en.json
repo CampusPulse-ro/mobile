@@ -348,7 +348,8 @@
       "limit": "You have 500 deadlines, the most an account can hold. Delete some old ones first.",
       "optional": "Optional",
       "campusTime": "Timișoara time.",
-      "private": "Only you see it: it stays on your CampusPulse account."
+      "private": "Only you see it: it stays on your CampusPulse account.",
+      "noNotification": "You won't get a notification for this."
     },
     "subtitle": "Your own deadlines, in Timișoara time.",
     "subtitleBoth": "Campus Virtual's and your own",
@@ -1056,7 +1057,8 @@
     "noneBody": "Nothing in the timetable for the next weeks.",
     "noDataTitle": "Your next class shows here",
     "noDataBody": "Open CampusPulse once, and your timetable comes along.",
-    "noRoom": "No room"
+    "noRoom": "No room",
+    "asOf": "as of {{day}}"
   },
   "week": {
     "title": "Week {{week}}",
@@ -1775,7 +1777,9 @@
     "rowLine": "{{subject}}, {{when}}",
     "today": "Today",
     "week": "This week",
-    "earlier": "Earlier"
+    "earlier": "Earlier",
+    "older": "Older ones are on Campus Virtual.",
+    "showOlder": "Older announcements"
   },
   "html": {
     "picture": "Picture",
