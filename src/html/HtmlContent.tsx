@@ -20,8 +20,9 @@ import { useOpenFile } from '@/files/open'
 import { color, radius, space, type } from '@/theme'
 
 import { fileIdIn, targetOf, useOpenTarget, type LinkTarget } from './links'
-import { parseHtml, type HtmlElement, type HtmlNode } from './parse'
-import { pictureHeight, spanOf } from './sizes'
+import { isElement, parseHtml, type HtmlElement, type HtmlNode } from './parse'
+import { pictureHeight } from './sizes'
+import { rowsOfTable } from './table'
 
 /** What starts a block of its own; everything else runs along in a paragraph. */
 const BLOCKS = new Set(
@@ -39,7 +40,6 @@ const HEADINGS: Record<string, TextStyle> = {
   h6: type.titleS,
 }
 
-const isElement = (node: HtmlNode): node is HtmlElement => typeof node !== 'string'
 const holdsBlock = (node: HtmlNode): boolean =>
   isElement(node) && (BLOCKS.has(node.tag) || node.children.some(holdsBlock))
 
@@ -425,36 +425,11 @@ function ListBlock({ element, context }: { element: HtmlElement; context: Contex
   )
 }
 
-/** The rows of a table, from its sections too. */
-const rowsOf = (nodes: HtmlNode[]): HtmlElement[] =>
-  nodes
-    .filter(isElement)
-    .flatMap((node) =>
-      node.tag === 'tr'
-        ? [node]
-        : ['thead', 'tbody', 'tfoot'].includes(node.tag)
-          ? rowsOf(node.children)
-          : [],
-    )
-
 function TableBlock({ element, context }: { element: HtmlElement; context: Context }) {
-  const rows = rowsOf(element.children).map((row) =>
-    row.children
-      .filter(isElement)
-      .filter((cell) => cell.tag === 'td' || cell.tag === 'th')
-      .map((cell) => ({ cell, span: spanOf(cell.attrs.colspan) })),
-  )
-  const columns = rows.reduce(
-    (most, row) =>
-      Math.max(
-        most,
-        row.reduce((n, c) => n + c.span, 0),
-      ),
-    0,
-  )
+  const { rows, columns } = rowsOfTable(element)
   // One column is a layout table (Moodle's editor makes them): its content, without a grid.
   if (columns <= 1)
-    return <Blocks nodes={rows.flat().flatMap((c) => c.cell.children)} context={context} />
+    return <Blocks nodes={rows.flat().flatMap((s) => s.cell?.children ?? [])} context={context} />
   const caption = element.children.find(
     (node): node is HtmlElement => isElement(node) && node.tag === 'caption',
   )
@@ -463,7 +438,7 @@ function TableBlock({ element, context }: { element: HtmlElement; context: Conte
   for (const row of rows) {
     let at = 0
     for (const { cell, span } of row) {
-      const words = textOf(cell.children).trim()
+      const words = cell ? textOf(cell.children).trim() : ''
       if (span === 1) widths[at] = Math.max(widths[at], Math.min(220, 28 + words.length * 10))
       at += span
     }
@@ -478,20 +453,25 @@ function TableBlock({ element, context }: { element: HtmlElement; context: Conte
           {rows.map((row, r) => {
             let at = 0
             return (
-              <View key={r} style={[styles.row, r > 0 && styles.rowLine]}>
-                {row.map(({ cell, span }, c) => {
+              <View key={r} style={styles.row}>
+                {row.map(({ cell, span, merged }, c) => {
                   const width = widths.slice(at, at + span).reduce((n, w) => n + w, 0)
                   at += span
                   return (
-                    <View key={c} style={[styles.cell, { width }]}>
-                      <Blocks
-                        nodes={
-                          cell.tag === 'th'
-                            ? [{ tag: 'b', attrs: {}, children: cell.children }]
-                            : cell.children
-                        }
-                        context={context}
-                      />
+                    <View
+                      key={c}
+                      style={[styles.cell, r > 0 && !merged && styles.rowLine, { width }]}
+                    >
+                      {cell ? (
+                        <Blocks
+                          nodes={
+                            cell.tag === 'th'
+                              ? [{ tag: 'b', attrs: {}, children: cell.children }]
+                              : cell.children
+                          }
+                          context={context}
+                        />
+                      ) : null}
                     </View>
                   )
                 })}

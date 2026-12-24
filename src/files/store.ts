@@ -18,6 +18,7 @@ import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite'
 import { useSyncExternalStore } from 'react'
 
 import { isInside, isKeptId } from './ids'
+import { isCurrent } from './versions'
 
 /** What the viewer needs to know about a file before reading it. */
 export interface FileRef {
@@ -32,6 +33,7 @@ export interface KeptFile extends FileRef {
   uri: string
   size: number
   openedAt: number
+  storedAt: number
   /** Saved for offline by the student (else kept automatically). */
   saved: boolean
   courseId: number | null
@@ -114,6 +116,7 @@ type Row = {
   kind: string
   course_id: number | null
   opened_at: number
+  stored_at: number
 }
 
 const fromRow = (row: Row): KeptFile => ({
@@ -124,6 +127,7 @@ const fromRow = (row: Row): KeptFile => ({
   modifiedAt: row.modified_at,
   uri: row.uri,
   openedAt: row.opened_at,
+  storedAt: row.stored_at,
   saved: row.kind === 'saved',
   courseId: row.course_id,
 })
@@ -260,11 +264,6 @@ export function savedIds(): Set<string> {
       .getAllSync<{ file_id: string }>("SELECT file_id FROM files WHERE kind = 'saved'")
       .map((row) => row.file_id),
   )
-}
-
-/** Whether a kept copy is the version Campus Virtual has now (an unknown date counts as yes). */
-export function isCurrent(copy: KeptFile, ref: FileRef): boolean {
-  return !ref.modifiedAt || !copy.modifiedAt || copy.modifiedAt === ref.modifiedAt
 }
 
 const tempRoot = () => new Directory(Paths.cache, 'files-tmp')

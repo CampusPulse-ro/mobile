@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import Animated, { useAnimatedRef, LinearTransition } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useOnline } from '@/api/online'
 import { useMe } from '@/auth'
 import { UptNudge } from '@/auth/UptNudge'
 import { AccountButton } from '@/components/Avatar'
@@ -13,6 +14,7 @@ import { Button, IconButton } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { Icon } from '@/components/Icon'
 import { Pager } from '@/components/Pager'
+import { useDateTimeFormat } from '@/i18n/format'
 import { useSavedWhen } from '@/i18n/savedWhen'
 import { ShapeBadge } from '@/components/Shape'
 import { Skeleton, useSkeletonGate } from '@/components/Skeleton'
@@ -29,6 +31,7 @@ import {
   breaksOf,
   classesOn,
   dayOffOf,
+  isOutside,
   dayStateOf,
   nextClassFrom,
   shortOf,
@@ -54,6 +57,7 @@ import { ClassSheet } from '@/timetable/ClassSheet'
 import { DayCard } from '@/timetable/DayCard'
 import { useCampusClock, useSubjectLooks, useTimetableText } from '@/timetable/hooks'
 import { SetupPrompt } from '@/timetable/SetupPrompt'
+import { TimeMoved } from '@/timetable/TimeMoved'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -197,6 +201,7 @@ export default function TodayScreen() {
           {settings.data?.studyGroup ? (
             <SetupPrompt settings={settings.data} from={day} to={day} />
           ) : null}
+          <TimeMoved subjects={timetable.pickTimeAgain} />
           <DayPages
             index={index}
             onIndexChange={(i) => go(dayAt(now.date, i))}
@@ -235,7 +240,7 @@ export default function TodayScreen() {
               ))}
             </View>
           ) : null}
-          {timetable.data ? <UpdatedLine timetable={timetable} /> : null}
+          {timetable.data ? <LoadedLine timetable={timetable} day={day} /> : null}
         </View>
       </Animated.ScrollView>
       <TopAppBar
@@ -356,12 +361,7 @@ function DayBody({
   return (
     <View style={styles.day}>
       {isToday ? (
-        <DayCard
-          state={dayStateOf(classes, semester, now)}
-          classes={classes}
-          now={now}
-          onOpen={(c) => onOpen(c)}
-        />
+        <DayCard state={dayStateOf(classes, semester, now)} now={now} onOpen={(c) => onOpen(c)} />
       ) : (
         <OtherDaySummary day={day} now={now} semester={semester} classes={classes} />
       )}
@@ -531,11 +531,15 @@ function OtherDaySummary({
     })
   } else {
     const next = nextClassFrom(classes, addDays(day, 1), 0)
+    // A free day of a week with classes is one, also in the coming semester.
+    const hasClasses = classes.some((c) => mondayOf(c.date) === mondayOf(day))
     const why = off?.name
       ? t('today.offNoClasses', { name: text.calendarName(off.name) })
-      : isWeekend(day)
-        ? t('today.weekendNoClasses')
-        : `${t('timetable.noClasses')}.`
+      : isOutside(semester, day) && !hasClasses
+        ? t('today.outsideNoClasses')
+        : isWeekend(day)
+          ? t('today.weekendNoClasses')
+          : `${t('timetable.noClasses')}.`
     line = next
       ? t('today.offNext', {
           why,
@@ -563,16 +567,33 @@ function OtherDaySummary({
   )
 }
 
-/** "From the official timetable. Last updated: 14:32", with the day when it wasn't today. */
-function UpdatedLine({ timetable }: { timetable: MyTimetable }) {
+/**
+ * "Faculty timetable as loaded on 3 October": how old the faculty's file is that CampusPulse has, not
+ * when the app last asked. When this is the phone's copy, also from when that is.
+ */
+function LoadedLine({ timetable, day }: { timetable: MyTimetable; day: string }) {
   const { t } = useTranslation()
+  const format = useDateTimeFormat()
   const savedWhen = useSavedWhen()
+  const online = useOnline()
+  const when = savedWhen(timetable.dataUpdatedAt)
+  const loaded = timetable.importedAt(day)
+  const line = !loaded
+    ? t('today.updated', { when })
+    : [
+        t('today.loadedOn', { date: format.dayMonth(Date.parse(loaded)) }),
+        !online
+          ? t('saved.offline', { when })
+          : timetable.isError
+            ? t('saved.unreachable', { when })
+            : null,
+      ]
+        .filter(Boolean)
+        .join(' ')
   return (
     <View style={styles.updated}>
       <Icon name="history" size={16} color={color.onSurfaceVariant} />
-      <Text style={[type.bodyS, styles.muted, styles.flex]}>
-        {t('today.updated', { when: savedWhen(timetable.dataUpdatedAt) })}
-      </Text>
+      <Text style={[type.bodyS, styles.muted, styles.flex]}>{line}</Text>
     </View>
   )
 }

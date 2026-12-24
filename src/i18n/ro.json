@@ -91,7 +91,8 @@
       "allOver_one": "Singura ta oră s-a terminat",
       "allOver_few": "Toate cele {{count}} ore s-au terminat",
       "allOver_other": "Toate cele {{count}} de ore s-au terminat",
-      "opensClass": "Deschide ora"
+      "opensClass": "Deschide ora",
+      "sameTime": "În același timp:"
     },
     "otherDay_one": "O oră, la {{time}}{{place}}.",
     "otherDay_few": "{{count}} ore, prima la {{time}}{{place}}.",
@@ -101,7 +102,10 @@
     "moreAnnouncements_few": "Încă {{count}} noi",
     "moreAnnouncements_other": "Încă {{count}} noi",
     "allAnnouncements": "Toate anunțurile",
-    "late": "Întârziate"
+    "late": "Întârziate",
+    "outsideNoClasses": "Fără ore. CampusPulse nu are datele examenelor tale.",
+    "noExamDates": "CampusPulse nu are datele examenelor tale.",
+    "loadedOn": "Orarul facultății, încărcat pe {{date}}."
   },
   "timetable": {
     "title": "Orar",
@@ -954,7 +958,8 @@
       "missingTimeTitle": "Alege o oră",
       "missingTime": "Alege o oră pentru: {{subjects}}.",
       "takeNone": "Nu iau niciuna",
-      "aboutAlone": "Activează materiile opționale pe care le urmezi și alege ora acolo unde ai de ales."
+      "aboutAlone": "Activează materiile opționale pe care le urmezi și alege ora acolo unde ai de ales.",
+      "timeMoved": "S-a schimbat ora. Alege din nou."
     },
     "skip": "Sari peste",
     "done": "Gata",
@@ -975,7 +980,9 @@
       "pickAhead": "Alege grupa",
       "subjects": "Nu ți-ai ales încă materiile opționale și orele de laborator din semestrul acesta, așa că orele lor lipsesc din orar.",
       "groupAhead": "Semestrul {{number}} începe pe {{date}}, iar grupa ta nu apare în orarul lui. Alege grupa în care vei fi.",
-      "subjectsAhead": "Semestrul {{number}} începe pe {{date}}. Alege-ți materiile opționale și orele de laborator."
+      "subjectsAhead": "Semestrul {{number}} începe pe {{date}}. Alege-ți materiile opționale și orele de laborator.",
+      "timeMoved": "{{subject}}: s-a schimbat ora. Alege din nou.",
+      "pickTime": "Alege ora"
     },
     "stepOf": "Pasul {{step}} din {{steps}}",
     "current": "A ta",

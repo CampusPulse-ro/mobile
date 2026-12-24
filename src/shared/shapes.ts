@@ -1,4 +1,4 @@
-// Copied from the web repo's src/design/shapes.ts at 597b964 by `bun run shared:sync`. Do not edit here:
+// Copied from the web repo's src/design/shapes.ts at 1812eae by `bun run shared:sync`. Do not edit here:
 // change it on the web, then sync (docs/design-system.md).
 /**
  * A small part of the M3 Expressive shape library (cookies, sunny, burst, clover, pill…), drawn as

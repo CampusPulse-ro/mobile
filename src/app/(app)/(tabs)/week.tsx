@@ -46,6 +46,7 @@ import { color, radius, space } from '@/theme'
 import { useMyTimetable, useSemester, useSettings } from '@/timetable'
 import { ClassSheet } from '@/timetable/ClassSheet'
 import { SetupPrompt } from '@/timetable/SetupPrompt'
+import { TimeMoved } from '@/timetable/TimeMoved'
 import { WeekAgenda } from '@/timetable/WeekAgenda'
 import { useCampusNow, useClassLabel, useSubjectLooks, useTimetableText } from '@/timetable/hooks'
 import { HOUR, WeekGrid, type GridText } from '@/timetable/WeekGrid'
@@ -438,6 +439,7 @@ export default function WeekScreen() {
           {group && settings.data ? (
             <SetupPrompt settings={settings.data} from={monday} to={addDays(monday, 6)} />
           ) : null}
+          <TimeMoved subjects={timetable.pickTimeAgain} />
           {body}
         </View>
       </Animated.ScrollView>
