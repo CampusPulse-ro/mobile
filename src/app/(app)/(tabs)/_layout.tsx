@@ -6,7 +6,7 @@ import { StyleSheet, View, type GestureResponderEvent } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 
 import { useServerSync } from '@/campusVirtual/useServerSync'
-import { useSnackbarOffset } from '@/components/Snackbar'
+import { useLiveBarHeight, useSnackbarOffset } from '@/components/Snackbar'
 import { useConnected } from '@/courses/api'
 import { useUnread } from '@/messages/api'
 import { NavBar, NavItem, type NavItemProps } from '@/tabs/NavBar'
@@ -51,6 +51,7 @@ export default function TabsLayout() {
   useServerSync()
   // Snackbars sit above the nav bar (its height without the system bar's, which the host adds).
   useSnackbarOffset(NAV_BAR_HEIGHT)
+  const live = useLiveBarHeight()
   const { connected } = useConnected()
   const unread = useUnread({ enabled: connected }).data?.messages
   const count = 5
@@ -62,7 +63,7 @@ export default function TabsLayout() {
   }, [])
   return (
     <Tabs style={styles.root}>
-      <View style={styles.slot}>
+      <View style={[styles.slot, { marginBottom: live }]}>
         <TabSlot
           detachInactiveScreens={false}
           renderFn={(descriptor, { isFocused, loaded }) =>

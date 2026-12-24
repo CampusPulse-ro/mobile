@@ -17,7 +17,7 @@ import { Icon } from '@/components/Icon'
 import { MenuButton, type MenuItem } from '@/components/Menu'
 import { SavedNotice } from '@/components/SavedNotice'
 import { Skeleton } from '@/components/Skeleton'
-import { useSnackbar, useSnackbarOffset } from '@/components/Snackbar'
+import { useLiveBarHeight, useSnackbar, useSnackbarOffset } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { BAR, TopAppBar } from '@/components/TopAppBar'
 import { Waiting } from '@/components/Waiting'
@@ -170,6 +170,7 @@ function Chat({
 }) {
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
+  const live = useLiveBarHeight()
   const navigation = useNavigation()
   const snackbar = useSnackbar()
   const now = useNow().getTime()
@@ -401,7 +402,7 @@ function Chat({
       </View>
       {/* Over the list's end by the chip's height: Android gives no touches to what sticks out. */}
       <KeyboardStickyView
-        offset={{ closed: 0, opened: insets.bottom }}
+        offset={{ closed: 0, opened: insets.bottom + live }}
         style={styles.foot}
         pointerEvents="box-none"
       >
