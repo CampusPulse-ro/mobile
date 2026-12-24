@@ -890,7 +890,9 @@
       "unlinkConfirm": "Unlink",
       "codeFirst": "Your account's email changed a short while ago. We'll send a code to {{email}}, the address it had before, to check it's you.",
       "tooSoon": "Your account's email changed a short while ago, so UPT can't be unlinked yet.",
-      "tooSoonUntil": "Your account's email changed a short while ago. You can unlink UPT from {{date}}."
+      "tooSoonUntil": "Your account's email changed a short while ago. You can unlink UPT from {{date}}.",
+      "linkCode": "To link your UPT account we first check that it's you: we'll send a code to {{email}}, your account's email.",
+      "signInAgain": "UPT's sign-in has to be done once more. Your code still works: enter it again."
     },
     "devices": {
       "title": "Sign out other devices",
