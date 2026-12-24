@@ -2,6 +2,7 @@ import { Stack } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 
 import { LiveBar } from '@/components/LiveBar'
+import { useLiveBarHeight } from '@/components/Snackbar'
 import { NotSentNotice } from '@/messages/NotSentNotice'
 import { color } from '@/theme'
 
@@ -14,16 +15,21 @@ export const unstable_settings = { initialRouteName: '(tabs)' }
  * what was tapped brings them in (the Flight layer), or a shared-axis push when there is none.
  */
 export default function AppLayout() {
+  const live = useLiveBarHeight()
   return (
     <View style={styles.fill}>
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: color.surface },
+          // A pushed screen ends above the live bar; the tabs do above their nav bar (their layout).
+          contentStyle: { backgroundColor: color.surface, paddingBottom: live },
           animation: 'fade_from_bottom',
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
+        <Stack.Screen
+          name="(tabs)"
+          options={{ animation: 'none', contentStyle: { backgroundColor: color.surface } }}
+        />
         <Stack.Screen name="profile/index" options={{ animation: 'none' }} />
         <Stack.Screen name="profile/native" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="profile/storage" options={{ animation: 'slide_from_right' }} />

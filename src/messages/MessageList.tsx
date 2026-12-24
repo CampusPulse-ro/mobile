@@ -10,6 +10,7 @@ import {
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller'
 
 import { Skeleton } from '@/components/Skeleton'
+import { useLiveBarHeight } from '@/components/Snackbar'
 import { Text } from '@/components/Text'
 import { useDateTimeFormat } from '@/i18n/format'
 import { color, radius, space, type } from '@/theme'
@@ -69,6 +70,7 @@ export function MessageList({
   const format = useDateTimeFormat()
   const dayLabel = useDayLabel()
   const scroll = useRef<ScrollView>(null)
+  const live = useLiveBarHeight()
   // Where the list is, for deciding: nothing here is drawn.
   const at = useRef({ y: 0, viewport: 0, content: 0, end: true, moved: false, newY: -1 })
   const [placed, setPlaced] = useState(false)
@@ -129,7 +131,7 @@ export function MessageList({
   return (
     <KeyboardChatScrollView
       ref={scroll as never}
-      offset={bottomInset}
+      offset={bottomInset + live}
       keyboardLiftBehavior="always"
       // Android keeps the first visible row where it is when older ones are added above it.
       maintainVisibleContentPosition={MAINTAIN}
