@@ -123,7 +123,7 @@ export default function AnnouncementsScreen() {
             </View>
           )
         })}
-        {!hasOlder(items) ? null : course === null ? (
+        {!hasOlder(feed.data) ? null : course === null ? (
           <Text style={[type.bodyM, styles.older]}>{t('news.older')}</Text>
         ) : (
           <Button
