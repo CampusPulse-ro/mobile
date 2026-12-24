@@ -11,6 +11,9 @@ import { afterWrite, api, ApiError, problemType, unwrap } from '@/api/client'
 import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { apiBase } from '@/config'
+import { semesterNow } from '@/timetable/api'
+
+import { lateFrom, readTimeline } from './timeline'
 
 type Schemas = components['schemas']
 export type CampusVirtualStatus = Schemas['CampusVirtualStatus']
@@ -86,8 +89,6 @@ export async function disconnectCampusVirtual(): Promise<void> {
 }
 
 const DAY = 86_400_000
-/** Overdue work that is still open goes back this far (the web's; Moodle's own timeline: 14 days). */
-const LOOK_BACK = 30 * DAY
 /** The rest of the semester and its exams (the API takes at most a year). */
 const LOOK_AHEAD = 180 * DAY
 
@@ -101,20 +102,19 @@ export function useCampusVirtualDeadlines({ enabled = true }: { enabled?: boolea
     queryFn: ({ signal }): Promise<Deadline[]> =>
       read(async () => {
         const now = Date.now()
-        const part = async (from: number, to: number) =>
+        const part = async (from: string, to: string) =>
           unwrap(
             await api.GET('/me/campus-virtual/deadlines', {
-              params: {
-                query: { from: new Date(from).toISOString(), to: new Date(to).toISOString() },
-              },
+              params: { query: { from, to } },
               signal,
             }),
           )
-        // Two reads: Campus Virtual answers at most 50 entries, oldest first, so a student with a
-        // lot overdue would lose what comes next.
+        // Side by side: what comes doesn't wait for what is overdue, which can be long.
         const [late, ahead] = await Promise.all([
-          part(now - LOOK_BACK, now),
-          part(now, now + LOOK_AHEAD),
+          semesterNow().then((semester) =>
+            readTimeline(lateFrom(semester?.weeks[0]?.startsOn, now), now, part),
+          ),
+          readTimeline(now, now + LOOK_AHEAD, part),
         ])
         const known = new Set(late.map((d) => d.id))
         const list = [...late, ...ahead.filter((d) => !known.has(d.id))]

@@ -9,6 +9,7 @@ export interface HtmlElement {
   children: HtmlNode[]
 }
 export type HtmlNode = string | HtmlElement
+export const isElement = (node: HtmlNode): node is HtmlElement => typeof node !== 'string'
 
 const VOID = new Set(['br', 'hr', 'img', 'input', 'col', 'wbr', 'source', 'track', 'embed'])
 

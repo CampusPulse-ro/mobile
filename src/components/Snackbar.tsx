@@ -36,9 +36,13 @@ const Ctx = createContext<{
   setLive: (dp: number) => void
 } | null>(null)
 
-/** How far a FAB moves up: the live bar's and the snackbar's height while they show. */
+/** How far a FAB moves up: the snackbar's height while it shows. */
 const Raise = createContext(0)
 export const useRaise = () => useContext(Raise)
+
+const Live = createContext(0)
+/** The live bar's height while it shows: the screens end above it (the two `_layout.tsx`). */
+export const useLiveBarHeight = () => useContext(Live)
 
 /** `useSnackbar()(text, action?)`: a short confirmation with at most one action (Undo). */
 export function useSnackbar(): Show {
@@ -88,7 +92,9 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   }, [])
   return (
     <Ctx.Provider value={{ show, setOffset, setLive }}>
-      <Raise.Provider value={live + (snack ? height + 12 : 0)}>{children}</Raise.Provider>
+      <Live.Provider value={live}>
+        <Raise.Provider value={snack ? height + 12 : 0}>{children}</Raise.Provider>
+      </Live.Provider>
       <View
         pointerEvents="box-none"
         onLayout={(e) => setHeight(e.nativeEvent.layout.height)}

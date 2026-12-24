@@ -104,7 +104,8 @@
     "allAnnouncements": "Toate anunțurile",
     "late": "Întârziate",
     "outsideNoClasses": "Fără ore. CampusPulse nu are datele examenelor tale.",
-    "noExamDates": "CampusPulse nu are datele examenelor tale."
+    "noExamDates": "CampusPulse nu are datele examenelor tale.",
+    "loadedOn": "Orarul facultății, încărcat pe {{date}}."
   },
   "timetable": {
     "title": "Orar",
@@ -351,7 +352,8 @@
       "limit": "Ai 500 de termene, cele mai multe pe care le poate avea un cont. Șterge mai întâi câteva vechi.",
       "optional": "Opțional",
       "campusTime": "Ora Timișoarei.",
-      "private": "Doar tu îl vezi: rămâne în contul tău CampusPulse."
+      "private": "Doar tu îl vezi: rămâne în contul tău CampusPulse.",
+      "noNotification": "Nu primești notificare pentru asta."
     },
     "subtitle": "Termenele tale, în ora Timișoarei.",
     "subtitleBoth": "Din Campus Virtual și ale tale",
@@ -956,7 +958,8 @@
       "missingTimeTitle": "Alege o oră",
       "missingTime": "Alege o oră pentru: {{subjects}}.",
       "takeNone": "Nu iau niciuna",
-      "aboutAlone": "Activează materiile opționale pe care le urmezi și alege ora acolo unde ai de ales."
+      "aboutAlone": "Activează materiile opționale pe care le urmezi și alege ora acolo unde ai de ales.",
+      "timeMoved": "S-a schimbat ora. Alege din nou."
     },
     "skip": "Sari peste",
     "done": "Gata",
@@ -977,7 +980,9 @@
       "pickAhead": "Alege grupa",
       "subjects": "Nu ți-ai ales încă materiile opționale și orele de laborator din semestrul acesta, așa că orele lor lipsesc din orar.",
       "groupAhead": "Semestrul {{number}} începe pe {{date}}, iar grupa ta nu apare în orarul lui. Alege grupa în care vei fi.",
-      "subjectsAhead": "Semestrul {{number}} începe pe {{date}}. Alege-ți materiile opționale și orele de laborator."
+      "subjectsAhead": "Semestrul {{number}} începe pe {{date}}. Alege-ți materiile opționale și orele de laborator.",
+      "timeMoved": "{{subject}}: s-a schimbat ora. Alege din nou.",
+      "pickTime": "Alege ora"
     },
     "stepOf": "Pasul {{step}} din {{steps}}",
     "current": "A ta",
@@ -1059,7 +1064,8 @@
     "noneBody": "Nimic în orar în săptămânile următoare.",
     "noDataTitle": "Ora ta următoare apare aici",
     "noDataBody": "Deschide CampusPulse o dată și orarul vine aici.",
-    "noRoom": "Fără sală"
+    "noRoom": "Fără sală",
+    "asOf": "orar din {{day}}"
   },
   "week": {
     "title": "Săptămâna {{week}}",
@@ -1778,7 +1784,9 @@
     "rowLine": "{{subject}}, {{when}}",
     "today": "Azi",
     "week": "Săptămâna aceasta",
-    "earlier": "Mai devreme"
+    "earlier": "Mai devreme",
+    "older": "Cele mai vechi sunt pe Campus Virtual.",
+    "showOlder": "Anunțuri mai vechi"
   },
   "html": {
     "picture": "Imagine",
