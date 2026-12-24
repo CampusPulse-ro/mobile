@@ -13,6 +13,8 @@ import {
   type HandIn,
 } from '@/activity/assign/handIns'
 import { useSaveJobs, type SaveJob } from '@/files/saveJobs'
+import { countdown, useLeftSpoken, useSeconds } from '@/quiz/attempt/clock'
+import { countsDown, endOf, useRunningQuizzes } from '@/quiz/attempt/kept'
 import { color, space, type } from '@/theme'
 
 import { Icon } from './Icon'
@@ -30,7 +32,8 @@ const HEIGHT = 56
  * report, 42 %") or a course being saved for offline ("Saving DSA files, 12 of 48"); with both, the
  * hand-in leads and the save is its second line. Tapping it goes back to what owns it; TalkBack
  * hears one button. Snackbars sit above it. A hand-in that ends while its screen is closed says so
- * in a snackbar ("Lab 6 report: handed in", View), since the bar just goes.
+ * in a snackbar ("Lab 6 report: handed in", View), since the bar just goes. A quiz attempt leads
+ * everything ("Lab test 2, 08:41 left"): wherever the student goes, this is the way back to it.
  */
 export function LiveBar() {
   const { t } = useTranslation()
@@ -40,6 +43,12 @@ export function LiveBar() {
   const segments = useSegments() as string[]
   const handIns = useHandIns()
   const saves = useSaveJobs()
+  // The one that ends first. Not over an attempt: its own bar (Next, Finish) is there.
+  const inAttempt = /^\/quiz\/\d+\/attempt$/.test(pathname)
+  const quiz = useRunningQuizzes().at(0) ?? null
+  const ticking = quiz !== null && quiz.endsAt !== null && !inAttempt
+  const now = useSeconds(ticking, quiz?.timed ? 1000 : 30_000)
+  const spoken = useLeftSpoken()
   const snackbar = useSnackbar()
 
   // Signed in, at start: a hand-in the app was closed on goes on here, before its screen opens.
@@ -87,21 +96,40 @@ export function LiveBar() {
                 })
               : t(item.drafts ? 'assign.send.liveDraft' : 'assign.send.live', { name: item.name })
       : t('assign.send.liveSaving', { name: item.name, done: item.done, total: item.total })
-  const first = hand ?? save ?? null
-  const second = hand && save ? save : null
-  const height = first ? HEIGHT + (second ? 20 : 0) : 0
+  const end = quiz && endOf(quiz, now)
+  const left = end?.at != null && countsDown(quiz!, now) ? Math.max(0, end.at - now) : null
+  // Beside the name, never cut off with it: how long it still runs.
+  const quizState = !quiz
+    ? null
+    : left === null
+      ? t('quiz.running.inProgress')
+      : left === 0
+        ? t('quiz.running.timeUp')
+        : quiz.timed
+          ? t(end?.toSubmit ? 'quiz.running.toSubmit' : 'quiz.running.left', {
+              time: countdown(left),
+            })
+          : spoken(left)
+  const others = [hand, save].filter((job) => job !== undefined)
+  const first = quiz ?? others[0] ?? null
+  const second = others.find((job) => job !== first) ?? null
+  const height = first && !inAttempt ? HEIGHT + (second ? 20 : 0) : 0
   useLiveBarOffset(height)
-  if (!first) return null
+  if (!first || inAttempt) return null
 
   const open = () =>
-    'step' in first
-      ? router.push({ pathname: '/activity/[cmid]', params: { cmid: String(first.cmid) } })
-      : router.navigate({
-          pathname: '/courses/[courseId]',
-          params: { courseId: String(first.courseId) },
-        })
+    'attemptId' in first
+      ? router.push({ pathname: '/quiz/[cmid]/attempt', params: { cmid: String(first.cmid) } })
+      : 'step' in first
+        ? router.push({ pathname: '/activity/[cmid]', params: { cmid: String(first.cmid) } })
+        : router.navigate({
+            pathname: '/courses/[courseId]',
+            params: { courseId: String(first.courseId) },
+          })
   const inTabs = segments.includes('(tabs)')
-  const line = lineOf(first)
+  const line = 'attemptId' in first ? first.name : lineOf(first)
+  // Not read again every second: TalkBack hears the minutes.
+  const said = 'attemptId' in first ? `${line}, ${left ? spoken(left) : quizState}` : line
   return (
     // Its place is the plain view's: a view that came in with a layout animation keeps the place
     // it came in at.
@@ -119,14 +147,24 @@ export function LiveBar() {
           onPress={open}
           accessibilityRole="button"
           accessibilityLabel={t('assign.send.liveReturn', {
-            what: second ? `${line}. ${lineOf(second)}` : line,
+            what: second ? `${said}. ${lineOf(second)}` : said,
           })}
         >
-          <LoadingIndicator size={28} contained={false} tint={color.primary} />
+          {quiz ? (
+            <Icon name="quiz" size={28} color={color.live} />
+          ) : (
+            <LoadingIndicator size={28} contained={false} tint={color.primary} />
+          )}
           <View style={styles.flex}>
-            <Text style={[type.labelL, styles.ink]} numberOfLines={1}>
-              {line}
-            </Text>
+            <View style={styles.line}>
+              <Text
+                style={[type.labelL, styles.shrink, quiz ? styles.live : styles.ink]}
+                numberOfLines={1}
+              >
+                {line}
+              </Text>
+              {quizState ? <Text style={[type.labelL, styles.live]}>{quizState}</Text> : null}
+            </View>
             {second ? (
               <Animated.View entering={FadeIn}>
                 <Text style={[type.bodyS, styles.muted]} numberOfLines={1}>
@@ -158,6 +196,9 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
   },
   flex: { flex: 1 },
+  line: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },
+  shrink: { flexShrink: 1 },
   ink: { color: color.onSurface },
+  live: { color: color.live, fontVariant: ['tabular-nums'] },
   muted: { color: color.onSurfaceVariant },
 })

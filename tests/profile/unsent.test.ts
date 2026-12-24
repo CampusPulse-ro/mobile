@@ -6,11 +6,15 @@ import { disk } from '../assign/phone'
 
 let waiting = 0
 mock.module('@/messages/outbox', () => ({ waitingMessages: () => waiting }))
+mock.module('@react-native-async-storage/async-storage', () => ({
+  default: { getItem: async () => null, getAllKeys: async () => [], multiRemove: async () => null },
+}))
 const { addFiles, clearAllStages, putTextAside, setText } =
   await import('../../src/activity/assign/staging')
 const { queryClient } = await import('@/api/queryClient')
 const { forgetKept, keepAnswers } = await import('../../src/forms/kept')
-const { isAnything, unsentWork } = await import('../../src/profile/unsent')
+const { notRunning, setRunning } = await import('../../src/quiz/attempt/kept')
+const { isAnything, isUnsent, unsentWork } = await import('../../src/profile/unsent')
 
 beforeEach(() => {
   clearAllStages()
@@ -68,5 +72,24 @@ test('names every assignment, and counts messages and drafts', () => {
     answers: [],
     messages: 2,
     drafts: 2,
+    quizzes: [],
   })
+})
+
+test('a quiz that is still running is named, though nothing of it waits', () => {
+  const quiz = {
+    cmid: 9,
+    attemptId: 7,
+    name: 'Lab test 2',
+    page: 0,
+    waiting: 0,
+    overdue: 'autoSubmit' as const,
+    submitBy: null,
+  }
+  setRunning({ ...quiz, endsAt: null, timed: false })
+  expect(unsentWork().quizzes).toEqual(['Lab test 2'])
+  expect(isUnsent(unsentWork())).toBe(false)
+  expect(isAnything(unsentWork())).toBe(true)
+  notRunning(9)
+  expect(isAnything(unsentWork())).toBe(false)
 })
