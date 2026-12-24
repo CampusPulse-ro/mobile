@@ -95,11 +95,12 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
  * unused, and after that it counts as stolen and ends the session. So a refresh that never got an
  * answer is tried again within that minute (three tries take at most ~52 s).
  */
-async function refreshSession(refreshToken: string): Promise<TokenResponse | 'ended'> {
+async function refreshSession(refreshToken: string): Promise<TokenResponse | 'left' | 'ended'> {
   for (let attempt = 1; ; attempt++) {
     try {
       const result = await plainApi.POST('/auth/refresh', { body: { refreshToken } })
-      if (result.response.status === 401) return 'ended'
+      if (result.response.status === 401)
+        return result.error?.type === 'session-ended' ? 'left' : 'ended'
       const tokens = unwrap(result)
       // A phone that signed in with an app before `workOwner` learns it here.
       const student = subjectOf(tokens.accessToken)
@@ -186,7 +187,7 @@ const keeper = createTokenKeeper({
   store,
   refresh: refreshSession,
   recover: exchangeMicrosoftSession,
-  onEnded: (reason) => signOut(reason === 'expired' ? 'expired' : null),
+  onEnded: (reason) => signOut(reason === 'expired' ? 'expired' : null, reason === 'left'),
 })
 
 // --- what the rest of the app uses ---
@@ -271,14 +272,15 @@ export async function beginSession(tokens: TokenResponse): Promise<void> {
  * Drops the tokens, and the Campus Virtual connection with them: its token is full access to the
  * student's Moodle account and must not stay for whoever signs in next. `notice` says why on the
  * sign-in screen (deleted elsewhere, expired); without one it's the student's own sign-out: it is
- * done on this phone at once, and the server hears of it when it can (`ending.ts`). A session that
- * ended by itself keeps what they hadn't sent (`workOwner.ts`).
+ * done on this phone at once, and the server hears of it when it can (`ending.ts`), unless it said so
+ * itself (`isOver`: they signed out here from another device). A session that ended by itself keeps
+ * what they hadn't sent (`workOwner.ts`).
  */
-export async function signOut(notice: SignOutNotice = null): Promise<void> {
+export async function signOut(notice: SignOutNotice = null, isOver = false): Promise<void> {
   offerPersonalEmail(false)
   try {
     const refreshToken = await keeper.forget()
-    if (refreshToken && notice === null) void endSession(refreshToken)
+    if (refreshToken && notice === null && !isOver) void endSession(refreshToken)
     await (notice === 'expired' || notice === 'uptUnlinked' ? keepWork() : disownWork())
     await Promise.allSettled([clearMicrosoftRefreshToken(), forgetLegacyToken()])
   } finally {
