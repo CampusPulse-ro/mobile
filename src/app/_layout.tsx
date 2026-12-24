@@ -34,6 +34,9 @@ import { forgetOutbox } from '@/messages/outbox'
 import { usePushes } from '@/notifications/usePushes'
 import { finishLeavingPush, leavePush, makeChannels, registerForPush } from '@/push'
 import { forgetSeenGrades } from '@/activity/assign/Feedback'
+import { forgetAttempts } from '@/quiz/attempt/kept'
+import { cancelCountdown } from '@/quiz/attempt/QuizCountdown'
+import { dropSessions } from '@/quiz/attempt/session'
 import { forgetRemindOff } from '@/quiz/RemindSwitch'
 import { color } from '@/theme'
 import { useSettings } from '@/timetable'
@@ -61,6 +64,8 @@ const theme = {
 async function forgetData() {
   queryClient.clear()
   stopAllSaving()
+  dropSessions()
+  cancelCountdown()
   clearAllFiles()
   forgetRemindOff()
   forgetSeenGrades()
@@ -77,6 +82,8 @@ function forgetUnsent() {
   forgetPosting()
   forgetSends()
   forgetKept()
+  dropSessions()
+  void forgetAttempts()
   forgetOutbox()
 }
 

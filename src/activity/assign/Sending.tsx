@@ -2,18 +2,10 @@ import * as Clipboard from 'expo-clipboard'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Share, StyleSheet, View } from 'react-native'
-import Animated, {
-  Easing,
-  FadeIn,
-  useAnimatedProps,
-  useSharedValue,
-  withDelay,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated'
-import Svg, { Circle, Path } from 'react-native-svg'
+import Animated, { FadeIn, useSharedValue, withDelay, withSpring } from 'react-native-reanimated'
 
 import { Button } from '@/components/Button'
+import { DrawnCheck } from '@/components/DrawnCheck'
 import { Icon } from '@/components/Icon'
 import { LoadingIndicator } from '@/components/Shape'
 import { useSnackbar } from '@/components/Snackbar'
@@ -25,32 +17,6 @@ import { color, radius, space, type } from '@/theme'
 import { countWords } from '../checks'
 import { useAssignmentText } from '../text'
 import { receiptText, type HandIn, type HandInStep } from './handIns'
-
-const AnimatedPath = Animated.createAnimatedComponent(Path)
-
-/** The receipt's check, drawn in 0.4 s (`DrawnCheck`), the receipt rising 8 dp beneath it. */
-function DrawnCheck() {
-  const drawn = useSharedValue(0)
-  useEffect(() => {
-    drawn.set(withTiming(1, { duration: 400, easing: Easing.out(Easing.cubic) }))
-  }, [drawn])
-  const props = useAnimatedProps(() => ({ strokeDashoffset: 30 * (1 - drawn.get()) }))
-  return (
-    <Svg width={48} height={48} viewBox="0 0 48 48" accessible={false}>
-      <Circle cx={24} cy={24} r={22} fill={color.primaryContainer} />
-      <AnimatedPath
-        d="M14 25 L21 32 L34 17"
-        stroke={color.onPrimaryContainer}
-        strokeWidth={4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-        strokeDasharray={30}
-        animatedProps={props}
-      />
-    </Svg>
-  )
-}
 
 /**
  * The three steps while a hand-in goes (`mobile-d/04` §4.6): uploading with its percentage (and
