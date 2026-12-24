@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { LiveBar } from '@/components/LiveBar'
 import { NotSentNotice } from '@/messages/NotSentNotice'
+import { QuizCountdown } from '@/quiz/attempt/QuizCountdown'
 import { color } from '@/theme'
 
 /** A link straight to a pushed screen (Profile after Campus Virtual) still has the tabs beneath. */
@@ -40,12 +41,17 @@ export default function AppLayout() {
           name="quiz/[cmid]/review/[attemptId]"
           options={{ animation: 'slide_from_right' }}
         />
+        <Stack.Screen
+          name="questionnaire/[cmid]/[submissionId]"
+          options={{ animation: 'slide_from_right' }}
+        />
         <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="conversation/[id]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="file/[fileId]" options={{ animation: 'slide_from_right' }} />
       </Stack>
       {/* Over every screen of the signed-in app: it lives as long as what it shows. */}
       <LiveBar />
+      <QuizCountdown />
       <NotSentNotice />
     </View>
   )
