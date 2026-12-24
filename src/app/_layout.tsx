@@ -1,3 +1,6 @@
+// First: nothing animated may mount before it.
+import '@/design/settled'
+
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { DarkTheme, Stack, ThemeProvider, useRouter } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
