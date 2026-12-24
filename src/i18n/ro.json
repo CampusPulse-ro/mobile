@@ -101,7 +101,8 @@
     "moreAnnouncements_few": "Încă {{count}} noi",
     "moreAnnouncements_other": "Încă {{count}} noi",
     "allAnnouncements": "Toate anunțurile",
-    "late": "Întârziate"
+    "late": "Întârziate",
+    "loadedOn": "Orarul facultății, încărcat pe {{date}}."
   },
   "timetable": {
     "title": "Orar",
@@ -954,7 +955,8 @@
       "missingTimeTitle": "Alege o oră",
       "missingTime": "Alege o oră pentru: {{subjects}}.",
       "takeNone": "Nu iau niciuna",
-      "aboutAlone": "Activează materiile opționale pe care le urmezi și alege ora acolo unde ai de ales."
+      "aboutAlone": "Activează materiile opționale pe care le urmezi și alege ora acolo unde ai de ales.",
+      "timeMoved": "S-a schimbat ora. Alege din nou."
     },
     "skip": "Sari peste",
     "done": "Gata",
@@ -975,7 +977,9 @@
       "pickAhead": "Alege grupa",
       "subjects": "Nu ți-ai ales încă materiile opționale și orele de laborator din semestrul acesta, așa că orele lor lipsesc din orar.",
       "groupAhead": "Semestrul {{number}} începe pe {{date}}, iar grupa ta nu apare în orarul lui. Alege grupa în care vei fi.",
-      "subjectsAhead": "Semestrul {{number}} începe pe {{date}}. Alege-ți materiile opționale și orele de laborator."
+      "subjectsAhead": "Semestrul {{number}} începe pe {{date}}. Alege-ți materiile opționale și orele de laborator.",
+      "timeMoved": "{{subject}}: s-a schimbat ora. Alege din nou.",
+      "pickTime": "Alege ora"
     },
     "stepOf": "Pasul {{step}} din {{steps}}",
     "current": "A ta",
