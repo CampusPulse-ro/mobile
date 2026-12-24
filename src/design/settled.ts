@@ -26,8 +26,8 @@ const LATE = 900
  * again, which makes it new, and the next rounds hand it over. Imported before anything animated
  * mounts. Goes with Reanimated 4.5.3 or later, which keeps a value until React has it.
  *
- * (Stopping the collector altogether also keeps every value, but then each render goes over all of
- * them again: about a tenth more CPU per tab change.)
+ * (Stopping the collector altogether also keeps every value, but then all of them stay in the
+ * library's list for as long as their views live, and each render goes over it.)
  */
 const collect = collector.syncPropsBackToReact
 let last = 0
