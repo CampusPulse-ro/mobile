@@ -15,12 +15,14 @@ let onSend: (text: string) => void = () => undefined
 let sends = 0
 let readable = true
 let nextId = 100
+/** What the phone's copy of the conversation has. */
+let known: Message[] = []
 const post = (text: string, sentAt = new Date(Date.now()).toISOString()) =>
   there.push({ id: String(nextId++), text, own: true, sentAt } as Message)
 
 mock.module('@/messages/api', () => ({
   conversationIdOf: async () => '7',
-  knownMessages: () => [],
+  knownMessages: () => known,
   readLatest: async () => {
     if (!readable) throw new TypeError('Network request failed')
     return { messages: there }
@@ -32,7 +34,9 @@ mock.module('@/messages/api', () => ({
     onSend(text)
   },
 }))
-const { arrived, forgetOutbox, send, tryAgain } = await import('../../src/messages/outbox')
+const { heardServerTime } = await import('../../src/api/serverTime')
+const { arrived, forgetOutbox, reconcile, send, tryAgain } =
+  await import('../../src/messages/outbox')
 
 const TO = { key: 'c7', conversationId: '7', userId: null, name: 'Ana' }
 const waiting = (): Pending[] => JSON.parse(disk.get('doc/outbox.json') ?? '{}').c7 ?? []
@@ -42,6 +46,8 @@ beforeEach(() => {
   forgetOutbox()
   disk.clear()
   there = []
+  known = []
+  heardServerTime(new Date(Date.now()).toUTCString())
   sends = 0
   readable = true
   onSend = (text) => post(text)
@@ -121,4 +127,56 @@ test("only Campus Virtual's own no is called that", async () => {
   expect(await outcome(new ApiError(401, null))).toEqual({ refused: false, minutes: null })
   const gone = new ApiError(409, { type: 'campus-virtual-reconnect' })
   expect(await outcome(gone)).toEqual({ refused: false, minutes: null })
+})
+
+const MINUTE = 60_000
+/** The phone's clock is this far from the real time, which Campus Virtual and our server have. */
+const phoneIsAhead = (ms: number) => {
+  heardServerTime(new Date(Date.now() - ms).toUTCString())
+  onSend = (text) => {
+    post(text, new Date(Date.now() - ms).toISOString())
+    throw new TypeError('Network request failed')
+  }
+}
+
+test("a phone's clock that is hours off: a message that arrived is found, and not sent twice", async () => {
+  for (const ahead of [3 * MINUTE, 120 * MINUTE, -120 * MINUTE]) {
+    phoneIsAhead(ahead)
+    send(TO, `off by ${ahead}`)
+    await pass(20_000)
+    expect(waiting()).toEqual([])
+  }
+  expect(sends).toBe(3)
+})
+
+test('an earlier message with the same words, not on the phone yet, is still not this one', async () => {
+  phoneIsAhead(120 * MINUTE)
+  // From a laptop, an hour ago.
+  post('da', new Date(Date.now() - 180 * MINUTE).toISOString())
+  onSend = () => {
+    throw new TypeError('Network request failed')
+  }
+  send(TO, 'da')
+  await pass(20_000)
+  expect(waiting().map((p) => [p.state, p.unsure])).toEqual([['failed', true]])
+})
+
+test("without the server's time the order says it", () => {
+  const mine = { text: 'da', after: 99, at: Date.now() + 60 * MINUTE, wentAt: null } as Pending
+  post('da')
+  const [message] = there
+  expect(arrived(mine, [{ ...message, id: '100' }])?.id).toBe('100')
+  expect(arrived(mine, [{ ...message, id: '99' }])).toBe(undefined)
+})
+
+test('a message that surely did not go stays, whatever has the same words', async () => {
+  onSend = () => {
+    throw new ApiError(502, { type: 'campus-virtual-unavailable' })
+  }
+  send(TO, 'da')
+  await pass(20_000)
+  expect(waiting()[0].unsure).toBe(false)
+  post('da')
+  reconcile(TO.key, there)
+  expect(waiting().length).toBe(1)
 })

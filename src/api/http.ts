@@ -9,6 +9,7 @@ import createClient from 'openapi-fetch'
 import { apiBase } from '@/config'
 
 import type { components, paths } from './schema'
+import { heardServerTime } from './serverTime'
 
 /** Every problem `type` the API documents (its contract's `ProblemType`). */
 export type ProblemType = components['schemas']['ProblemType']
@@ -75,6 +76,10 @@ export function fetchWithTimeout(request: Request): Promise<Response> {
   else outer?.addEventListener('abort', followOuter)
 
   return fetch(request, { signal: controller.signal })
+    .then((response) => {
+      heardServerTime(response.headers.get('Date'))
+      return response
+    })
     .catch((error: unknown) => {
       throw timedOut ? new TimeoutError(ms) : error
     })
