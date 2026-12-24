@@ -355,7 +355,7 @@ export class AttemptSession {
 
   /** A quiz with a grace period: at the end of its time only the student can hand it in. */
   private get hasGrace() {
-    return this.state.attempt.overdue === 'gracePeriod'
+    return this.inGrace || this.state.attempt.overdue === 'gracePeriod'
   }
 
   /** How long the grace period is that comes after `left`; 0 when it runs already. */
@@ -522,7 +522,11 @@ export class AttemptSession {
     this.ending = true
     this.set({ timeUp: 'asking' })
     for (let pause = ASK_AGAIN; !this.disposed; pause = Math.min(ASK_AGAIN_AT_MOST, pause * 2)) {
-      if (onlineManager.isOnline()) await this.isOver()
+      if (onlineManager.isOnline()) {
+        // The phone's clock may have been corrected meanwhile, and there is time left.
+        if (this.unsure) await this.sync()
+        if (this.leftToHandIn <= 0) await this.isOver()
+      }
       if (this.disposed || this.state.ended || this.leftToHandIn > 0) break
       const woken = new Promise<void>((resolve) => (this.wake = resolve))
       await Promise.race([wait(pause), woken])
@@ -1496,12 +1500,13 @@ async function endLate(quiz: Quiz, attempt: QuizAttempt, whose: object): Promise
   // By this phone's clock as the server's was last known here, or as the quiz says it now: the later
   // one, since there may be more time since. Either can be wrong: the end is at most this far away,
   // and if it isn't there yet, the API says so.
-  const known = runningQuizzes().find((one) => one.attemptId === id)?.endsAt ?? 0
-  const endsAt = Math.max(known, attempt.endsAt ? Date.parse(attempt.endsAt) : 0)
+  const last = runningQuizzes().find((one) => one.attemptId === id)
+  const endsAt = Math.max(last?.endsAt ?? 0, attempt.endsAt ? Date.parse(attempt.endsAt) : 0)
   const left = Math.min(HAND_IN, endsAt - Date.now())
   if (left > 0) await wait(left)
   if (answers.length + filesKept.length === 0)
-    await untilLeaving(othersFirst(quiz.rules.overdue) + Math.min(0, left))
+    // Campus Virtual hides the rule of a quiz that has closed.
+    await untilLeaving(othersFirst(quiz.rules.overdue ?? last?.overdue) + Math.min(0, left))
   /** An answer was refused: the attempt ends without them. */
   let bare = false
   let lost = 0
@@ -1602,7 +1607,7 @@ export async function resumeSession(cmid: number, password: string | null): Prom
     if (problemOf(error).type !== ONLY_HAND_IN) throw error
     // Its last seconds began just now, or those of its grace period.
     if (attempt.state === 'inProgress' && (await endLate(quiz, attempt, whose))) return false
-    page = lastSeconds(quiz, attempt)
+    page = lastSeconds(quiz, attempt, last)
   }
   const session = await openSession(quiz, page, askedAt, whose)
   // Back to the page the student was on, where the quiz lets them.
@@ -1614,10 +1619,15 @@ export async function resumeSession(cmid: number, password: string | null): Prom
 const openAttempt = (quiz: Quiz) =>
   quiz.attempts.find((a) => a.state === 'inProgress' || a.state === 'overdue')
 
-/** An attempt at the end of its grace period: nothing of it can be read, but it can be handed in. */
-function lastSeconds(quiz: Quiz, attempt: QuizAttempt): AttemptPage {
+/**
+ * An attempt at the end of its grace period, or up to a minute after it: nothing of it can be read,
+ * but it can be handed in. How much is left this phone knows (`last`): seconds at most, or none.
+ */
+function lastSeconds(quiz: Quiz, attempt: QuizAttempt, last?: RunningQuiz): AttemptPage {
   const { rules } = quiz
-  const endsAt = attempt.endsAt ?? null
+  const end = attempt.endsAt ? Date.parse(attempt.endsAt) : Date.now()
+  const left = Math.min(HAND_IN, (last?.submitBy ?? end) - Date.now())
+  const endsAt = new Date(end).toISOString()
   const info: AttemptInfo = {
     id: attempt.id,
     quizId: quiz.id,
@@ -1631,7 +1641,7 @@ function lastSeconds(quiz: Quiz, attempt: QuizAttempt): AttemptPage {
     sequential: rules.sequential === true,
     pageCount: 1,
     currentPage: 0,
-    serverTime: new Date(endsAt ? Date.parse(endsAt) - HAND_IN : Date.now()).toISOString(),
+    serverTime: new Date(end - left).toISOString(),
   }
   return { attempt: info, page: 0, nextPage: null, questions: [] }
 }

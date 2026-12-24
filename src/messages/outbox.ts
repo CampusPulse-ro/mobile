@@ -12,6 +12,7 @@ import { useSyncExternalStore } from 'react'
 
 import { sameWords } from '@/activity/html'
 import { fateOf, tooManyUntil, turnedDown } from '@/api/client'
+import { serverNow } from '@/api/serverTime'
 import { haptic } from '@/design/haptics'
 
 import {
@@ -42,8 +43,10 @@ export interface Pending {
    * didn't know the conversation; then the time says it.
    */
   after: number
-  /** When it was written (ms). */
+  /** When it was written (ms, this phone's clock). */
   at: number
+  /** When it last went out, by the server's clock (ms); null when that wasn't known. */
+  wentAt?: number | null
 }
 
 /** Where a message goes: a conversation, or a person there is none with yet. */
@@ -124,19 +127,26 @@ export function onNotSent(listener: (to: Recipient) => void) {
   }
 }
 
-/** Campus Virtual's clock may be a little behind the phone's. */
+/** Campus Virtual's clock may be a little behind our server's. */
 const CLOCKS_APART = 2 * 60_000
 
-/** The message as Campus Virtual has it, or undefined. */
-export const arrived = (pending: Pending, messages: Message[]) =>
-  messages.find(
+/**
+ * The message as Campus Virtual has it, or undefined: newer than what the conversation had, and not
+ * from before this one went out (an earlier "da" isn't it, though the phone's copy didn't have it).
+ * Without the server's time the order alone says it: the phone's clock may be wrong.
+ */
+export function arrived(pending: Pending, messages: Message[]) {
+  const since = pending.wentAt ?? (pending.after > 0 ? null : pending.at)
+  return messages.find(
     (m) =>
       m.own &&
       sameWords(m.text, pending.text) &&
       Number(m.id) > pending.after &&
-      // Written before this one: an earlier "da" isn't it, though the phone's copy didn't have it.
-      (m.sentAt === null ? pending.after > 0 : Date.parse(m.sentAt) >= pending.at - CLOCKS_APART),
+      (since === null || m.sentAt === null
+        ? pending.after > 0
+        : Date.parse(m.sentAt) >= since - CLOCKS_APART),
   )
+}
 
 const newest = (messages: Message[]) => messages.reduce((n, m) => Math.max(n, Number(m.id)), 0)
 
@@ -189,7 +199,9 @@ async function deliver(to: Recipient, id: string) {
   }
   const known = to.conversationId ?? made.get(to.key) ?? null
   const after = Math.max(pending.after, newest(knownMessages(known)))
-  patch(to.key, id, { after })
+  const wentAt = serverNow()
+  const sent = { ...pending, after, wentAt }
+  patch(to.key, id, { after, wentAt })
   try {
     if (known) await sendMessage(known, pending.text)
     else if (to.userId) {
@@ -205,7 +217,7 @@ async function deliver(to: Recipient, id: string) {
       for (const pause of [0, ...LOOK_AFTER]) {
         await wait(pause)
         if (mine !== session) return
-        if (await look(to, { ...pending, after }).catch(() => false)) break
+        if (await look(to, sent).catch(() => false)) break
       }
       refreshLists()
       return drop(to.key, id)
@@ -215,7 +227,7 @@ async function deliver(to: Recipient, id: string) {
       await wait(pause)
       if (mine !== session) return
       try {
-        if (await look(to, { ...pending, after })) return drop(to.key, id)
+        if (await look(to, sent)) return drop(to.key, id)
       } catch {
         return fail({ unsure: true, unread: true })
       }
@@ -253,9 +265,12 @@ export function tryAgain(to: Recipient, id: string) {
 /** The student gives it up (Delete draft). */
 export const discard = (key: string, id: string) => drop(key, id)
 
-/** What the conversation shows now: an unsent one that is there after all goes from the list. */
+/** What the conversation shows now: one that is there after all goes from the list. */
 export function reconcile(key: string, messages: Message[]) {
-  const there = (load()[key] ?? none).filter((p) => p.state === 'failed' && arrived(p, messages))
+  const there = (load()[key] ?? none).filter(
+    // One that surely didn't go isn't there, whatever has the same words.
+    (p) => p.state === 'failed' && p.unsure && arrived(p, messages),
+  )
   if (there.length > 0) set(key, (list) => list.filter((p) => !there.includes(p)))
 }
 

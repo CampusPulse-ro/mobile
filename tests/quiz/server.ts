@@ -34,6 +34,8 @@ interface Settings {
   pages: number[][]
   /** How long a request takes. */
   takes: number
+  /** It ends because the quiz closes, not by its time limit. */
+  closes: boolean
 }
 
 const defaults: Settings = {
@@ -43,6 +45,7 @@ const defaults: Settings = {
   grace: 60_000,
   pages: [[1], [2], [3]],
   takes: 50,
+  closes: false,
 }
 
 export let cv: Settings & {
@@ -50,6 +53,8 @@ export let cv: Settings & {
   current: number
   endsAt: number | null
   graceEndsAt: number | null
+  /** When Moodle began the grace period (`timecheckstate`; its own clockwork corrects that later). */
+  began: number | null
   questions: Record<number, Stored>
   started: number
   /** An essay's files that arrived when the attempt could only be handed in. */
@@ -75,6 +80,7 @@ export function openQuiz(settings: Partial<Settings> = {}) {
     current: 0,
     endsAt: all.limit === null ? null : realNow() + all.limit,
     graceEndsAt: null,
+    began: null,
     questions: Object.fromEntries(
       all.pages.flat().map((slot) => [
         slot,
@@ -118,8 +124,18 @@ const refused = (refusal: string, endsAt?: string | null) =>
   new ApiError(409, { type: 'campus-virtual-quiz-not-allowed', refusal, endsAt })
 /** From here on an attempt can only be handed in (`QuizRules.EndingMargin`, `IsEnding`). */
 const MARGIN = 8000
-const deadline = () =>
+/**
+ * Once a quiz has closed, and its grace period is over, Moodle hides its settings: the API can't say
+ * its rules any more (measured: `mod/quiz/accessrule/openclosedate`, `prevent_access`).
+ */
+const isHidden = () =>
+  cv.closes &&
+  cv.endsAt !== null &&
+  realNow() >= cv.endsAt + (cv.overdue === 'gracePeriod' ? cv.grace : 0)
+/** When the attempt really ends, and when the API thinks so. */
+const ends = () =>
   cv.state === 'inProgress' ? cv.endsAt : cv.state === 'overdue' ? cv.graceEndsAt : null
+const deadline = () => (cv.state === 'overdue' && isHidden() ? cv.began : ends())
 function isEnding() {
   const end = deadline()
   if (end === null) return false
@@ -143,11 +159,11 @@ const info = (id = 7) => ({
   number: 1,
   state: cv.state,
   startedAt: null,
-  endsAt: iso(cv.endsAt),
-  graceEndsAt: iso(cv.graceEndsAt),
-  timed: cv.limit !== null,
-  overdue: cv.overdue,
-  sequential: cv.sequential,
+  endsAt: iso(cv.state === 'overdue' && isHidden() ? null : cv.endsAt),
+  graceEndsAt: iso(cv.state === 'overdue' ? deadline() : null),
+  timed: cv.limit !== null && !cv.closes,
+  overdue: isHidden() ? null : cv.overdue,
+  sequential: cv.sequential && !isHidden(),
   pageCount: cv.pages.length,
   currentPage: cv.current,
   serverTime: iso(realNow()),
@@ -194,7 +210,10 @@ export function expire() {
     cv.state = { autoSubmit: 'finished', gracePeriod: 'overdue', autoAbandon: 'abandoned' }[
       cv.overdue
     ] as typeof cv.state
-    if (cv.overdue === 'gracePeriod') cv.graceEndsAt = cv.endsAt + cv.grace
+    if (cv.overdue === 'gracePeriod') {
+      cv.graceEndsAt = cv.endsAt + cv.grace
+      cv.began = realNow()
+    }
   } else if (cv.state === 'overdue' && realNow() >= (cv.graceEndsAt ?? 0)) cv.state = 'abandoned'
 }
 function open() {
@@ -303,7 +322,9 @@ const quiz = (cmid = 1) => ({
   name: 'Lab test',
   attemptMode: 'inApp',
   attemptEnds: true,
-  rules: { graceSeconds: cv.grace / 1000, overdue: cv.overdue },
+  rules: isHidden()
+    ? { graceSeconds: null, overdue: null }
+    : { graceSeconds: cv.grace / 1000, overdue: cv.overdue },
   attempts: [
     { id: 6 + cmid, number: 1, state: cv.state, endsAt: iso(deadline()), handIn: isEnding() },
   ],
@@ -419,7 +440,7 @@ export const finishAttempt = (
       throw refused('timeNotUp', iso(end))
     if (body.answers.length > 0 && cv.state === 'overdue') throw refused('overdue')
     // Too long after its end Moodle has ended it by itself, as the quiz says.
-    if (end !== null && realNow() > end + 60_000) {
+    if (end !== null && realNow() > ends()! + 60_000) {
       expire()
       return result()
     }
@@ -433,9 +454,11 @@ export const finishAttempt = (
     store(answers, true)
     for (const [slot, names] of Object.entries(cv.files)) cv.questions[Number(slot)].files = names
     taken = [...answers.map((a) => a.slot), ...Object.keys(cv.files).map(Number)]
-    if (!body.confirm && cv.overdue === 'gracePeriod') {
+    // Of a closed quiz the API doesn't know that it has a grace period.
+    if (!body.confirm && cv.overdue === 'gracePeriod' && !isHidden()) {
       cv.state = 'overdue'
       cv.graceEndsAt = (cv.endsAt ?? 0) + cv.grace
+      cv.began = realNow()
     } else cv.state = 'finished'
     return result()
   })

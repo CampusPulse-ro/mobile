@@ -32,11 +32,14 @@ export type Recovered = { tokens: TokenResponse; onStored: () => Promise<void> }
 
 export type TokenKeeperDeps = {
   store: RefreshTokenStore
-  /** `POST /auth/refresh`: the new tokens, or `'ended'` for its 401 `refresh-invalid`. Throws otherwise. */
-  refresh: (refreshToken: string) => Promise<TokenResponse | 'ended'>
+  /**
+   * `POST /auth/refresh`: the new tokens, `'left'` for its 401 `session-ended` (the student ended this
+   * session, on another device say), or `'ended'` for any other 401. Throws otherwise.
+   */
+  refresh: (refreshToken: string) => Promise<TokenResponse | 'left' | 'ended'>
   recover: () => Promise<Recovered | 'ended' | null>
-  /** The session is over (`'expired'`), or there never was one (`'none'`): sign out. */
-  onEnded: (reason: 'expired' | 'none') => Promise<void>
+  /** The session is over (`'expired'`, or `'left'`), or there never was one (`'none'`): sign out. */
+  onEnded: (reason: 'expired' | 'left' | 'none') => Promise<void>
   now?: () => number
 }
 
@@ -148,8 +151,8 @@ export function createTokenKeeper({
     if (stored) {
       const answer = await refresh(stored)
       if (started !== epoch) return null
-      if (answer === 'ended') {
-        await onEnded('expired')
+      if (answer === 'ended' || answer === 'left') {
+        await onEnded(answer === 'left' ? 'left' : 'expired')
         return null
       }
       tokens = answer

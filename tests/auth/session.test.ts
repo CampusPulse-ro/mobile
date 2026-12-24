@@ -9,7 +9,7 @@ const notes = new Map<string, string>()
 /** What the server answers, by path; `null`: no answer. */
 let answers: Record<
   string,
-  (body: { refreshToken: string }) => { status: number; data?: unknown } | null
+  (body: { refreshToken: string }) => { status: number; data?: unknown; error?: unknown } | null
 >
 const asked: string[] = []
 let readable = true
@@ -118,6 +118,20 @@ describe('signing out', () => {
     expect(asked).toEqual(['/auth/sign-out ana-1', '/auth/sign-out ana-1'])
     expect(secure.size).toBe(0)
   })
+})
+
+test('ended by the student on another device: as if they had signed out here', async () => {
+  await session.beginSession(tokens('ana'))
+  answers['/auth/refresh'] = () => ({ status: 401, error: { type: 'session-ended' } })
+  ended = 0
+  await pass(14 * 60_000)
+  expect(await session.getAccessToken()).toBe(null)
+  await settle()
+  expect(await workOwner()).toBe(null)
+  expect(ended).toBe(1)
+  // The server knows.
+  expect(asked).toEqual(['/auth/refresh ana-1'])
+  expect(secure.size).toBe(0)
 })
 
 describe('a session that ends by itself', () => {
