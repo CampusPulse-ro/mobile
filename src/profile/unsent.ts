@@ -1,7 +1,7 @@
 /**
  * What signing out would lose: work that is on this phone and not on Campus Virtual. An assignment
  * with files, handed-in files taken out or another text; answers that didn't arrive; messages that
- * didn't go yet; messages and posts that were started.
+ * didn't go yet; messages and posts that were started. And a quiz that is still running.
  */
 import { allStages, stageKey, type Stage } from '@/activity/assign/staging'
 import { queryClient } from '@/api/queryClient'
@@ -13,6 +13,7 @@ import {
 } from '@/campusVirtual/api'
 import { keptNames } from '@/forms/kept'
 import { waitingMessages } from '@/messages/outbox'
+import { runningQuizzes } from '@/quiz/attempt/kept'
 
 export interface Unsent {
   /** One per assignment: its name, or null when it isn't known here. */
@@ -21,6 +22,8 @@ export interface Unsent {
   answers: string[]
   messages: number
   drafts: number
+  /** Quizzes with a running attempt: its time goes on without the student. */
+  quizzes: string[]
 }
 
 /** `<course>-<assignment>`; the others are messages and posts (`chat-…`, `post-…`, `forum-…`). */
@@ -50,8 +53,11 @@ export function unsentWork(): Unsent {
       if (assignment) handIns.push(assignment.name)
     } else if (stage.files.length > 0 || stage.text?.trim() || stage.subject.trim()) drafts++
   }
-  return { handIns, answers: keptNames(), messages: waitingMessages(), drafts }
+  const quizzes = runningQuizzes().map((quiz) => quiz.name)
+  return { handIns, answers: keptNames(), messages: waitingMessages(), drafts, quizzes }
 }
 
-export const isAnything = ({ handIns, answers, messages, drafts }: Unsent) =>
+/** Something of theirs that is only on this phone. */
+export const isUnsent = ({ handIns, answers, messages, drafts }: Unsent) =>
   handIns.length + answers.length + messages + drafts > 0
+export const isAnything = (unsent: Unsent) => isUnsent(unsent) || unsent.quizzes.length > 0
