@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { Keyboard, StyleSheet, View } from 'react-native'
 
 import { problemType } from '@/api/client'
 import { meKey, startUnlinkUpt, verifyUnlinkUpt } from '@/auth/account'
@@ -38,6 +38,8 @@ export default function UnlinkUptScreen() {
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/profile'))
   const done = () => {
+    // While its field is still there: Android would keep the keyboard over Profile.
+    Keyboard.dismiss()
     void queryClient.invalidateQueries({ queryKey: meKey })
     snackbar(t('account.upt.unlinked'))
     leave()

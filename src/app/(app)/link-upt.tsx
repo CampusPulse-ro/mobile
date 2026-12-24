@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { Keyboard, StyleSheet, View } from 'react-native'
 
 import { startLinkUpt, verifyLinkUpt } from '@/auth/account'
 import {
@@ -38,6 +38,8 @@ export default function LinkUptScreen() {
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/profile'))
   const done = () => {
+    // While its field is still there: Android would keep the keyboard over Profile.
+    Keyboard.dismiss()
     snackbar(t('account.upt.linked'))
     leave()
   }
