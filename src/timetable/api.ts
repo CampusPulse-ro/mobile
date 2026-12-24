@@ -59,18 +59,19 @@ function askAgainWhenNone<T>(query: UseQueryResult<T>, none: (data: T) => boolea
 const noSemester = (semester: Semester | null) => semester === null
 const noProgrammes = (programmes: Programme[]) => programmes.length === 0
 
+const semesterQuery = queryOptions({
+  queryKey: ['semester', 'current'],
+  queryFn: async ({ signal }) => {
+    const result = await api.GET('/semesters/current', { signal })
+    return result.response.status === 404 ? null : unwrap(result)
+  },
+  staleTime: ({ state }) => (state.data ? HOUR : 0),
+})
+
 /** The current semester's calendar; `null` when no semester has been imported yet (404). */
-export function useSemester() {
-  const query = useQuery({
-    queryKey: ['semester', 'current'],
-    queryFn: async ({ signal }) => {
-      const result = await api.GET('/semesters/current', { signal })
-      return result.response.status === 404 ? null : unwrap(result)
-    },
-    staleTime: ({ state }) => (state.data ? HOUR : 0),
-  })
-  return askAgainWhenNone(query, noSemester)
-}
+export const useSemester = () => askAgainWhenNone(useQuery(semesterQuery), noSemester)
+/** The same for a query that needs it: the copy at hand, or read now; null when it can't be. */
+export const semesterNow = () => queryClient.fetchQuery(semesterQuery).catch(() => null)
 
 /**
  * Programmes → years → study groups, to pick a group from: this semester's, or `semesterId`'s. Empty
