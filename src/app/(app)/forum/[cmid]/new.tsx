@@ -6,6 +6,7 @@ import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAssignmentText } from '@/activity/text'
+import { serverNow } from '@/api/serverTime'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { Chip } from '@/components/Chip'
@@ -55,7 +56,7 @@ export default function NewDiscussionScreen() {
 
   const send = async () => {
     setConfirming(false)
-    const started = Date.now()
+    const started = serverNow() ?? Date.now()
     const made = await posting.send<Pick<Discussion, 'id' | 'name'>>(
       (draft) => startDiscussion(cmid, draft),
       { groupId, landed: (draft) => justStarted(cmid, draft, started) },

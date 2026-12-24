@@ -211,7 +211,7 @@ export async function startDiscussion(cmid: number, draft: Draft) {
 }
 
 /**
- * The student's own discussion with this subject and text, started since `since` (ms): did one sent
+ * The student's own discussion with this subject and text, started since `since` (`serverNow`): did one sent
  * without an answer land? The list doesn't say whose they are, so the ones that could be it are read.
  */
 export async function justStarted(cmid: number, draft: Draft, since: number) {
@@ -223,7 +223,7 @@ export async function justStarted(cmid: number, draft: Draft, since: number) {
     ),
   )
   newsChanged(cmid)
-  // Campus Virtual's clock may be a little behind the phone's.
+  // Campus Virtual's clock may be a little behind our server's.
   const like = page.discussions.filter(
     (d) =>
       sameWords(d.name, draft.subject ?? '') &&
