@@ -2016,3 +2016,109 @@ describe('after the app was closed', () => {
     stop()
   })
 })
+
+describe('a quiz that ends because it closes: Campus Virtual hides its rules after that', () => {
+  const closing = { limit: 5 * MINUTE, closes: true, grace: 5 * MINUTE } as const
+  /** What the phone shows as left, against what there is. */
+  const isRight = (session: AttemptSession) =>
+    Math.abs(session.leftAt(0) - (cv.graceEndsAt! - realNow())) < 2000
+
+  test('its grace period runs its full time here too', async () => {
+    const session = await open({ ...closing, overdue: 'gracePeriod' })
+    type(session, 1, 'one')
+    await untilLeft(2000)
+    appState('background')
+    await frozen(70_000, { sleeping: true })
+    // Moodle's own clockwork began it.
+    server.expire()
+    appState('active')
+    await pass(20_000)
+    expect(cv.state).toBe('overdue')
+    expect(session.state.timeUp).toBe('grace')
+    expect(isRight(session)).toBe(true)
+    expect(session.submitBy !== null).toBe(true)
+    await untilLeft(-4 * MINUTE)
+    expect(session.state.timeUp).toBe('grace')
+    expect(await submit(session)).toBe('done')
+    expect(cv.state).toBe('finished')
+  })
+
+  test('and after the app was closed and opened again', async () => {
+    const before = await open({ ...closing, overdue: 'gracePeriod' })
+    type(before, 1, 'one')
+    await pass(5000)
+    dropSessions()
+    await untilLeft(-70_000)
+    server.expire()
+    const stop = await reopen()
+    await pass(MOMENT)
+    const session = sessionOf(1)!
+    expect(session.state.timeUp).toBe('grace')
+    expect(isRight(session)).toBe(true)
+    await pass(3 * MINUTE)
+    expect(session.state.timeUp).toBe('grace')
+    expect(await submit(session)).toBe('done')
+    expect(cv.state).toBe('finished')
+    stop()
+  })
+
+  test('where a late attempt does not count it is handed in after 3 to 4 seconds', async () => {
+    const session = await open({ ...closing, overdue: 'autoAbandon' })
+    type(session, 1, 'one')
+    await pass(5000)
+    dropSessions()
+    await untilLeft(-500)
+    const stop = await reopen()
+    await untilLeft(-2900)
+    expect(cv.state).toBe('inProgress')
+    await untilLeft(-4700)
+    expect(cv.state).toBe('finished')
+    stop()
+  })
+})
+
+describe('the time shown at the end of a grace period', () => {
+  test('opened after it: none is left, and Submit is still tried', async () => {
+    const before = await open({ limit: MINUTE, overdue: 'gracePeriod', grace: MINUTE })
+    await untilLeft(-20_000)
+    expect(before.state.timeUp).toBe('grace')
+    dropSessions()
+    await untilLeft(-80_000)
+    const stop = await reopen()
+    await pass(MOMENT)
+    const session = sessionOf(1)!
+    expect(session.leftAt(0)).toBe(0)
+    expect(session.state.timeUp).toBe('grace')
+    expect(await submit(session)).toBe('done')
+    expect(cv.state).toBe('finished')
+    stop()
+  })
+
+  test('the same when the quiz has closed and hides its rules: until when is still said', async () => {
+    await open({ limit: MINUTE, overdue: 'gracePeriod', grace: MINUTE, closes: true })
+    await untilLeft(-20_000)
+    dropSessions()
+    await untilLeft(-66_000)
+    const stop = await reopen()
+    await pass(MOMENT)
+    const session = sessionOf(1)!
+    expect(session.leftAt(0)).toBe(0)
+    expect(session.submitBy !== null).toBe(true)
+    expect(await submit(session)).toBe('done')
+    expect(cv.state).toBe('finished')
+    stop()
+  })
+
+  test("the phone's clock was set forward meanwhile: right again after one answer", async () => {
+    const session = await open({ limit: MINUTE, overdue: 'gracePeriod', grace: 5 * MINUTE })
+    await untilLeft(-20_000)
+    appState('background')
+    await pass(MINUTE)
+    correctClock(20 * MINUTE)
+    appState('active')
+    await pass(MOMENT)
+    expect(session.state.timeUp).toBe('grace')
+    expect(Math.abs(session.leftAt(0) - (cv.graceEndsAt! - realNow())) < 2000).toBe(true)
+    expect(session.state.ended).toBeNull()
+  })
+})
