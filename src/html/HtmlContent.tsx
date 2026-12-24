@@ -20,6 +20,7 @@ import { color, radius, space, type } from '@/theme'
 
 import { fileIdIn, targetOf, useOpenTarget, type LinkTarget } from './links'
 import { parseHtml, type HtmlElement, type HtmlNode } from './parse'
+import { pictureHeight, spanOf } from './sizes'
 
 /** What starts a block of its own; everything else runs along in a paragraph. */
 const BLOCKS = new Set(
@@ -398,9 +399,16 @@ function TableBlock({ element, context }: { element: HtmlElement; context: Conte
     row.children
       .filter(isElement)
       .filter((cell) => cell.tag === 'td' || cell.tag === 'th')
-      .map((cell) => ({ cell, span: Math.max(1, Number(cell.attrs.colspan) || 1) })),
+      .map((cell) => ({ cell, span: spanOf(cell.attrs.colspan) })),
   )
-  const columns = Math.max(0, ...rows.map((row) => row.reduce((n, c) => n + c.span, 0)))
+  const columns = rows.reduce(
+    (most, row) =>
+      Math.max(
+        most,
+        row.reduce((n, c) => n + c.span, 0),
+      ),
+    0,
+  )
   // One column is a layout table (Moodle's editor makes them): its content, without a grid.
   if (columns <= 1)
     return <Blocks nodes={rows.flat().flatMap((c) => c.cell.children)} context={context} />
@@ -475,9 +483,7 @@ function Picture({ element, context }: { element: HtmlElement; context: Context 
       source={uri ? { uri, cacheKey: fileId ?? undefined } : null}
       style={[
         styles.picture,
-        size && width
-          ? { width, height: (width * size.height) / size.width }
-          : styles.pictureWaiting,
+        size && width ? { width, height: pictureHeight(width, size) } : styles.pictureWaiting,
       ]}
       contentFit="contain"
       transition={150}
