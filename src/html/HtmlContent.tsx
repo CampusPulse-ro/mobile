@@ -13,6 +13,7 @@ import {
 } from 'react-native'
 
 import { Button } from '@/components/Button'
+import { useSecure } from '@/components/secure'
 import { Text } from '@/components/Text'
 import { useFileLinks } from '@/files/links'
 import { useOpenFile } from '@/files/open'
@@ -55,6 +56,17 @@ interface Run {
   code?: boolean
   small?: boolean
   link?: LinkTarget
+  /** A blank to fill in, by its id (`gaps`). */
+  gap?: string
+}
+
+/** A blank in the text of a quiz question: what is in it now, and what a tap does. */
+export interface GapText {
+  /** What the student put in it; without it, its number (null when it is the only one). */
+  value: string | null
+  number: number | null
+  correct: boolean | null
+  onPress: () => void
 }
 
 /**
@@ -80,6 +92,12 @@ function runsOf(nodes: HtmlNode[]): Run[] {
               text: part,
               link: i % 2 === 1 ? (targetOf(part) ?? undefined) : undefined,
             })
+      return
+    }
+    const gap = node.attrs['data-cp-gap']
+    if (gap) {
+      atStart = false
+      runs.push({ ...style, text: '', gap })
       return
     }
     const next = { ...style }
@@ -141,6 +159,7 @@ function runsOf(nodes: HtmlNode[]): Run[] {
   for (const node of nodes) walk(node, {})
   while (runs.length > 0) {
     const last = runs[runs.length - 1]
+    if (last.gap) break
     last.text = last.text.replace(/[ \n]+$/, '')
     if (last.text) break
     runs.pop()
@@ -176,6 +195,8 @@ interface Context {
   base: StyleProp<TextStyle>
   courseId?: number | null
   onLink: (target: LinkTarget, text: string) => void
+  gaps?: ReadonlyMap<string, GapText>
+  selectable: boolean
 }
 
 /**
@@ -191,14 +212,18 @@ export function HtmlContent({
   textStyle = type.bodyL,
   courseId,
   style,
+  gaps,
 }: {
   html: string
   lines?: number | null
   textStyle?: TextStyle
   courseId?: number | null
   style?: StyleProp<ViewStyle>
+  /** The blanks in a quiz question's text, by id. */
+  gaps?: ReadonlyMap<string, GapText>
 }) {
   const { t } = useTranslation()
+  const secure = useSecure()
   const nodes = useMemo(() => parseHtml(html), [html])
   const links = useFileLinks(useMemo(() => pictures(nodes), [nodes]))
   const open = useOpenTarget()
@@ -212,6 +237,8 @@ export function HtmlContent({
     base: [textStyle, styles.ink],
     courseId,
     onLink: (target, text) => open(target, text, courseId),
+    gaps,
+    selectable: !secure,
   }
   return (
     <View style={style}>
@@ -271,12 +298,28 @@ function Paragraph({
 }) {
   return (
     <Text
-      style={[context.base, style]}
-      selectable
+      style={[context.base, style, runs.some((run) => run.gap) && styles.withGaps]}
+      selectable={context.selectable}
       accessibilityRole={header ? 'header' : undefined}
     >
       {runs.map((run, i) => {
         const { link } = run
+        const gap = run.gap ? context.gaps?.get(run.gap) : undefined
+        if (gap)
+          return (
+            <Text
+              key={i}
+              style={[
+                styles.gap,
+                gap.value ? styles.gapFilled : null,
+                gap.correct !== null && { color: gap.correct ? color.success : color.error },
+              ]}
+              onPress={gap.onPress}
+              suppressHighlighting
+            >
+              {`\u00a0${gap.value ?? `\u00a0${gap.number ?? '…'}\u00a0`}\u00a0`}
+            </Text>
+          )
         return (
           <Text
             key={i}
@@ -334,7 +377,7 @@ function Block({ element, context }: { element: HtmlElement; context: Context })
     case 'pre':
       return (
         <ScrollView horizontal style={styles.pre} contentContainerStyle={styles.preInner}>
-          <Text style={[context.base, styles.code]} selectable>
+          <Text style={[context.base, styles.code]} selectable={context.selectable}>
             {textOf(children).replace(/^\n|\s+$/g, '')}
           </Text>
         </ScrollView>
@@ -551,4 +594,8 @@ const styles = StyleSheet.create({
   picture: { width: '100%', borderRadius: radius.sm },
   pictureWaiting: { height: 160, backgroundColor: color.surfaceContainerHigh },
   start: { alignItems: 'flex-start' },
+  // Room between the lines to tap a blank.
+  withGaps: { lineHeight: 40 },
+  gap: { color: color.onSurfaceVariant, backgroundColor: color.surfaceContainerHighest },
+  gapFilled: { color: color.primary, fontFamily: type.titleM.fontFamily },
 })
